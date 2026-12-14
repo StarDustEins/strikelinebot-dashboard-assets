@@ -171,7 +171,6 @@ window.StrikeDashboardStarted = true;
     "30 天": ["30 d", "30日"],
     累计已实现收益: ["Cumulative P&L", "累計実現損益"],
     筛选策略: ["Filter strategy", "戦略を絞り込む"],
-    策略曲线: ["Strategy lines", "戦略ライン"],
     全部策略: ["All strategies", "全戦略"],
     回到最新: ["Latest", "最新へ"],
     已实现收益曲线: ["Realized P&L chart", "実現損益チャート"],
@@ -4686,8 +4685,11 @@ function selectStrategy(index) {
   $("#strategy").value = id;
   page = 0;
   render();
+  revealStrategy(index);
+}
+function revealStrategy(index) {
   const list = $("#list");
-  const row = list.querySelector('[data-strategy="' + id + '"]');
+  const row = list.querySelector('[data-strategy="' + index + '"]');
   if (row) {
     const top =
       row.getBoundingClientRect().top - list.getBoundingClientRect().top;
@@ -4695,6 +4697,21 @@ function selectStrategy(index) {
       list.scrollTop += top - (list.clientHeight - row.offsetHeight) / 2;
   }
 }
+// Overlay scrollbars can disappear on macOS and phones. Mirror the native
+// scroll area with a persistent, draggable track without intercepting touch.
+const rankList = $("#list"), rankScroll = $("#rank-scrollbar");
+function syncRankScroll() {
+  const height = rankList.clientHeight;
+  const content = rankList.scrollHeight;
+  const limit = content - height;
+  rankScroll.max = limit;
+  rankScroll.disabled = !limit;
+  rankScroll.style.setProperty("--thumb", (content ? 100 * height / content : 100) + "%");
+  rankScroll.value = rankList.scrollTop;
+}
+rankScroll.oninput = () => { rankList.scrollTop = rankScroll.valueAsNumber; };
+rankList.onscroll = () => { rankScroll.value = rankList.scrollTop; };
+if (window.ResizeObserver) new ResizeObserver(syncRankScroll).observe(rankList);
 let descending = true;
 $("#rank").onclick = () => {
   descending = !descending;
@@ -4934,6 +4951,7 @@ function renderRoster(all) {
       .querySelector('[data-key="' + focus + '"]')
       ?.focus({ preventScroll: true });
   list.scrollTop = offset;
+  syncRankScroll();
   const menu = $("#strategy");
   menu.textContent = "";
   menu.append(...options);
@@ -4974,8 +4992,7 @@ function render() {
       return item;
     }),
   );
-  series = buildSeries(all.windows, data.names);
-  renderLegend();
+  series = buildSeries(all.windows);
   let total = 0;
   points = view.windows
     .slice()
@@ -5089,7 +5106,7 @@ function scheduleChartPulse() {
     });
   }, chartFrameDelay);
 }
-function buildSeries(windows, names) {
+function buildSeries(windows) {
   const grouped = new Map();
   for (const row of windows) {
     const bucket = grouped.get(row[1]);
@@ -5106,7 +5123,6 @@ function buildSeries(windows, names) {
         .map((r) => [r[0], (total += r[6])]);
       return {
         i,
-        name: names[i],
         ink: strategyInk(i, pts[pts.length - 1][1] < 0 ? "#ff63a4" : "#18ffe3"),
         points: pts,
       };
@@ -5124,38 +5140,6 @@ function settlementAt(pts, t) {
 }
 function valueAt(pts, t) {
   return settlementAt(pts, t)?.[1] ?? 0;
-}
-function renderLegend() {
-  const legend = $("#chart-legend");
-  if (!legend) return;
-  legend.textContent = "";
-  const entries = series.length > 1
-    ? [{ i: -1, name: tr("全部策略"), ink: totalInk }, ...series]
-    : series;
-  for (const s of entries) {
-    const item = element("button", "", "legend-item");
-    item.type = "button";
-    item.style.setProperty("--pet", s.ink);
-    item.dataset.active = String(s.i === id);
-    item.setAttribute("aria-pressed", String(s.i === id));
-    item.title = s.name + " · " + tr("筛选策略");
-    item.append(element("span", s.name));
-    if (s.i >= 0) {
-      const value = element("b", "");
-      value.dataset.seriesValue = s.i;
-      item.append(value);
-    }
-    item.onclick = () => selectStrategy(id === s.i ? -1 : s.i);
-    legend.append(item);
-  }
-}
-function updateLegend(t) {
-  for (const s of series) {
-    const el = document.querySelector('[data-series-value="' + s.i + '"]');
-    if (!el) continue;
-    const text = signed(valueAt(s.points, t));
-    if (el.textContent !== text) el.textContent = text;
-  }
 }
 function curvePointAt(pts, cum, dist) {
   for (let i = 1; i < cum.length; i++) {
@@ -5186,14 +5170,12 @@ function draw(ts) {
   slider.value = t;
   slider.disabled = !points.length;
   $("#latest").disabled = selectedTime === null;
-  $("#asof").textContent =
-    tr(selectedTime === null ? "最新" : "回看") +
-    " " +
-    date(t) +
-    " " +
-    tr("北京时间");
+  const asof = $("#asof");
+  asof.title = date(t) + " " + tr("北京时间");
+  asof.textContent = selectedTime === null
+    ? tr("最新") + " " + date(t).slice(0, 5) + " · " + tr("北京时间")
+    : tr("回看") + " " + asof.title;
   const v = valueAt(points, t);
-  updateLegend(t);
   if (selectedTime !== null || Math.abs(v - (totalTarget ?? NaN)) > 1e-6)
     setTotal(v, points.length > 0, false);
   else if (!totalFrame) paintTotal(v, points.length > 0);
@@ -5340,36 +5322,39 @@ function draw(ts) {
     neonNode(ctx, px, py, s.ink, primary ? 5 : 3, primary);
   }
 }
+// Anchor labels to whole hours in Beijing time, independently of the scrubber.
+function hourTicks(first, span, width) {
+  const hours = span / 3600;
+  const count = Math.max(2, Math.floor(width / (hours > 24 ? 94 : 64)));
+  const step = [1, 2, 3, 4, 6, 8, 12, 24, 48, 72, 96, 120, 168, 336, 720]
+    .find((h) => h * count >= hours) ?? 720;
+  const start = Math.ceil((first + 28800) / (3600 * step)) * step;
+  const ticks = [];
+  for (let hour = start; hour * 3600 - 28800 <= first + span; hour += step) {
+    const stamp = hour * 3600 - 28800;
+    const text = date(stamp);
+    const label = step >= 24 ? text.slice(0, 5)
+      : hours >= 24 && hour % 24 === 0 ? text.slice(0, 11) : text.slice(6, 11);
+    ticks.push({ stamp, label });
+  }
+  return ticks;
+}
 function drawChartGrid(ctx, x, y, min, max, first, span, w, h) {
   const left = x(first), right = x(first + span);
   const top = y(max), bottom = y(min), zero = y(0);
-  const ticks = w < 500 || (span > 3 * 86400 && span < 4 * 86400) ? 2 : 4;
-  const timeLabel = (stamp) => {
-    const text = date(stamp);
-    if (span > 3 * 86400) return text.slice(0, 5);
-    if (span >= 86400) return w < 365 ? text.slice(0, 8) + "h" : text.slice(0, 11);
-    if (span < 300) return text.slice(6);
-    return text.slice(6, 11);
-  };
-
   // The grid shares the exact time and P&L transforms used by the curves.
   ctx.save();
   ctx.lineWidth = 1;
   ctx.strokeStyle = "#79cfff2b";
   ctx.fillStyle = "#a0bbdb";
   ctx.beginPath();
-  for (let i = 0; i <= ticks * 4; i++) {
-    const stamp = first + (span * i) / (ticks * 4);
+  ctx.textAlign = "center";
+  for (const { stamp, label } of hourTicks(first, span, right - left)) {
     const px = x(stamp);
-    if (i % 4 === 0) {
-      ctx.textAlign = i === 0 ? "left" : i === ticks * 4 ? "right" : "center";
-      const labelWidth = (right - left) / ticks;
-      const edge = i === 0 || i === ticks * 4;
-      ctx.fillText(timeLabel(stamp), px, h - 7, labelWidth * (edge ? 0.61 : 0.70));
-      ctx.moveTo(px, top);
-      ctx.lineTo(px, bottom);
-    }
-    ctx.fillRect(px, bottom + 4, 1, i % 4 === 0 ? 5 : 2);
+    const half = ctx.measureText(label).width / 2;
+    ctx.fillText(label, Math.max(left + half, Math.min(right - half, px)), h - 7);
+    ctx.moveTo(px, top);
+    ctx.lineTo(px, bottom + 5);
   }
   ctx.textAlign = "right";
   for (let i = 0; i <= 4; i++) {
@@ -5688,7 +5673,7 @@ function createRadar() {
     const tile = document.createElement("canvas");
     tile.className = "signal";
     tile.style.setProperty("--phase", (i + 0.5) / slots);
-    feed.append(tile);
+    feed.insertBefore(tile, agent);
     const refill = () => {
       const signal = next(shown);
       signal.wave = Array.from({ length: 19 }, () => (Math.random() - 0.5) * 19);
@@ -5736,6 +5721,7 @@ function createRadar() {
       return;
     }
     paint();
+    revealStrategy(index);
     window.strategyPets?.order?.(index);
     window.sceneSound?.order?.();
     setTimeout(() => {
