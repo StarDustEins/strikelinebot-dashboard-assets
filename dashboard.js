@@ -9,6 +9,10 @@
       "Elysion's Predict · Dashboard",
       "Elysion's Predict · 戦略ボード",
     ],
+    "Elysion's Polymarket · 策略看板": [
+      "Elysion's Polymarket · Dashboard",
+      "Elysion's Polymarket · 戦略ボード",
+    ],
     "Predict.fun 推广链接，在新标签页打开": [
       "Predict.fun referral link, opens in a new tab",
       "Predict.fun 紹介リンク（新しいタブで開く）",
