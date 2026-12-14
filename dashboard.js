@@ -2881,16 +2881,30 @@ window.StrikeSceneCombat = (S) => {
       h = Math.imul(h ^ c.codePointAt(0), 16777619);
     return (h ^ (h >>> 16)) >>> 0;
   }
+  // Derive hues from public names (never rank) and spread the roster evenly
+  // around the color wheel so no two strategies end up with similar colors.
+  function assignHues(names) {
+    const ordered = [...new Set(names)]
+      .map((name) => ({ name, hash: nameHash(name, 526) }))
+      .sort((a, b) => a.hash - b.hash || a.name.localeCompare(b.name));
+    const count = Math.max(1, ordered.length);
+    const slot = 360 / count;
+    const seed = ordered.reduce((h, e) => Math.imul(h ^ e.hash, 16777619) >>> 0, 526);
+    const offset = Math.floor(seed % slot);
+    return new Map(
+      ordered.map((e, i) => [e.name, Math.round((offset + (i * 360) / count) % 360)]),
+    );
+  }
   const label = get("pet-label");
   let actors = [],
     targets = [],
     selected = -1,
     highlighted = -1,
     pointed = -1,
+    lastRosterKey = "",
     onPick;
-  function makeActor(stat) {
-    const type = nameHash(stat.name, 52) % pets.length;
-    const hue = nameHash(stat.name, 526) % 360;
+  function paintActor(a, hue) {
+    const { type } = a;
     const rows = pets[type],
       colors = { ...palette };
     const accent = "hsl(" + hue + " 100% 71%)";
@@ -2899,10 +2913,11 @@ window.StrikeSceneCombat = (S) => {
     colors[["y", "w", "b", "w", "g", "p"][type]] = accent;
     colors[["o", "l", "m", "v", "o", "r"][type]] = shadow;
     colors[["r", "b", "r", "a", "p", "b"][type]] = trim;
-    const tile = document.createElement("canvas");
+    const tile = a.tile ?? document.createElement("canvas");
     tile.width = 14;
     tile.height = rows.length;
     const brush = tile.getContext("2d");
+    brush.clearRect(0, 0, tile.width, tile.height);
     rows.forEach((row, y) =>
       [...row].forEach((ch, x) => {
         if (colors[ch]) {
@@ -2911,7 +2926,12 @@ window.StrikeSceneCombat = (S) => {
         }
       }),
     );
-    return { name: stat.name, type, accent, tile };
+    a.hue = hue;
+    a.accent = accent;
+    a.tile = tile;
+  }
+  function makeActor(stat) {
+    return { name: stat.name, type: nameHash(stat.name, 52) % pets.length };
   }
   window.strategyPets = {
     result,
@@ -2921,8 +2941,13 @@ window.StrikeSceneCombat = (S) => {
       onPick = pick;
       const existing = new Map(actors.map((a) => [a.name, a]));
       const hovered = actors[highlighted]?.name;
+      const rosterKey = stats.map((s) => s.name).sort().join("\n");
+      const hues =
+        rosterKey !== lastRosterKey ? assignHues(stats.map((s) => s.name)) : null;
+      lastRosterKey = rosterKey;
       actors = stats.map((stat) => {
         const a = existing.get(stat.name) ?? makeActor(stat);
+        if (hues || !a.tile) paintActor(a, hues ? hues.get(stat.name) : a.hue);
         const g = stat.growth ?? {
           xp: 0,
           level: 1,
