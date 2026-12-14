@@ -40,9 +40,17 @@ window.StrikeDashboardStarted = true;
       "目標達成のお知らせ用メール（任意）",
     ],
     "自由捐赠 · BSC USDT": ["Donate · BSC USDT", "自由に寄付 · BSC USDT"],
-    "无需投票，在钱包内自定金额。": [
-      "Choose any amount in your wallet. No vote required.",
-      "投票不要。金額はウォレットで自由に決められます。",
+    "自由捐赠 · Polygon USDC": [
+      "Donate · Polygon USDC",
+      "自由に寄付 · Polygon USDC",
+    ],
+    "无需投票，在钱包内自定金额。请使用 BSC 网络转入 USDT。": [
+      "Choose any amount in your wallet. Send USDT on the BSC network only.",
+      "投票不要。金額は自由です。BSC ネットワークで USDT を送ってください。",
+    ],
+    "无需投票，在钱包内自定金额。请使用 Polygon 网络转入 USDC 或 USDC.e。": [
+      "Choose any amount in your wallet. Send USDC or USDC.e on Polygon only.",
+      "投票不要。金額は自由です。Polygon ネットワークで USDC または USDC.e を送ってください。",
     ],
     "50% 按票分配 · 50% 全策略竞争池": [
       "50% by vote · 50% to the competition pool",
@@ -110,6 +118,10 @@ window.StrikeDashboardStarted = true;
       "BSC donation address QR code",
       "BSC 寄付先アドレスのQRコード",
     ],
+    "Polygon 捐助地址二维码": [
+      "Polygon donation address QR code",
+      "Polygon 寄付先アドレスのQRコード",
+    ],
     复制地址: ["Copy address", "アドレスをコピー"],
     已复制: ["Copied", "コピーしました"],
     请手动复制: ["Select and copy the address", "手動でコピーしてください"],
@@ -158,6 +170,7 @@ window.StrikeDashboardStarted = true;
     "30 天": ["30 d", "30日"],
     累计已实现收益: ["Cumulative P&L", "累計実現損益"],
     筛选策略: ["Filter strategy", "戦略を絞り込む"],
+    策略曲线: ["Strategy lines", "戦略ライン"],
     全部策略: ["All strategies", "全戦略"],
     回到最新: ["Latest", "最新へ"],
     已实现收益曲线: ["Realized P&L chart", "実現損益チャート"],
@@ -4394,7 +4407,8 @@ let data,
   id = -1,
   page = 0,
   view,
-  points = [];
+  points = [],
+  series = [];
 const compactRecords = window.matchMedia("(max-width: 660px)");
 const headings = {
   windows: [
@@ -4881,6 +4895,8 @@ function render() {
       return item;
     }),
   );
+  series = buildSeries(all.windows, data.names);
+  renderLegend();
   let total = 0;
   points = view.windows
     .slice()
@@ -4992,6 +5008,63 @@ function scheduleChartPulse() {
     });
   }, chartFrameDelay);
 }
+function buildSeries(windows, names) {
+  const grouped = new Map();
+  for (const row of windows) {
+    const bucket = grouped.get(row[1]);
+    if (bucket) bucket.push(row);
+    else grouped.set(row[1], [row]);
+  }
+  return [...grouped.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([i, rows]) => {
+      let total = 0;
+      const pts = rows
+        .slice()
+        .reverse()
+        .map((r) => [r[0], (total += r[6])]);
+      return {
+        i,
+        name: names[i],
+        ink: strategyInk(i, pts[pts.length - 1][1] < 0 ? "#ff63a4" : "#18ffe3"),
+        points: pts,
+      };
+    });
+}
+function valueAt(pts, t) {
+  let v = 0;
+  for (const [stamp, amount] of pts) {
+    if (stamp > t) break;
+    v = amount;
+  }
+  return v;
+}
+function renderLegend() {
+  const legend = $("#chart-legend");
+  if (!legend) return;
+  legend.textContent = "";
+  for (const s of series) {
+    const item = element("button", "", "legend-item");
+    item.type = "button";
+    item.style.setProperty("--pet", s.ink);
+    item.dataset.active = String(s.i === id);
+    item.setAttribute("aria-pressed", String(s.i === id));
+    item.title = s.name + " · " + tr("筛选策略");
+    const value = element("b", "");
+    value.dataset.seriesValue = s.i;
+    item.append(element("span", s.name), value);
+    item.onclick = () => selectStrategy(id === s.i ? -1 : s.i);
+    legend.append(item);
+  }
+}
+function updateLegend(t) {
+  for (const s of series) {
+    const el = document.querySelector('[data-series-value="' + s.i + '"]');
+    if (!el) continue;
+    const text = signed(valueAt(s.points, t));
+    if (el.textContent !== text) el.textContent = text;
+  }
+}
 function curvePointAt(pts, cum, dist) {
   for (let i = 1; i < cum.length; i++) {
     if (dist <= cum[i]) {
@@ -5008,8 +5081,11 @@ function curvePointAt(pts, cum, dist) {
 function draw(ts) {
   if (!data) return;
   const last = data.ts;
-  const first = points.length
-    ? Math.max(last - days * 86400, points[0][0] - 60)
+  const first = series.length
+    ? Math.max(
+        last - days * 86400,
+        Math.min(...series.map((s) => s.points[0][0])) - 60,
+      )
     : last - 1;
   if (!points.length || selectedTime < first) selectedTime = null;
   const t = selectedTime === null ? last : Math.min(selectedTime, last);
@@ -5024,11 +5100,8 @@ function draw(ts) {
     date(t) +
     " " +
     tr("北京时间");
-  let v = 0;
-  for (const [ts, amount] of points) {
-    if (ts > t) break;
-    v = amount;
-  }
+  const v = valueAt(points, t);
+  updateLegend(t);
   if (selectedTime !== null || Math.abs(v - (totalTarget ?? NaN)) > 1e-6)
     setTotal(v, points.length > 0, false);
   else if (!totalFrame) paintTotal(v, points.length > 0);
@@ -5055,63 +5128,137 @@ function draw(ts) {
   ctx.fillStyle = "#c9bcff";
 
   if (!points.length) {
+    cancelChartPulse();
     ctx.textAlign = "center";
     ctx.fillText(tr("暂无已结算收益"), w / 2, h / 2);
     return;
   }
+  const overlaid = id === -1;
+  const visible = overlaid ? series : series.filter((s) => s.i === id);
   let min = 0,
     max = 0;
-  for (const [, v] of points) {
-    min = Math.min(min, v);
-    max = Math.max(max, v);
+  for (const s of visible)
+    for (const [, amount] of s.points) {
+      min = Math.min(min, amount);
+      max = Math.max(max, amount);
+    }
+  if (overlaid)
+    for (const [, amount] of points) {
+      min = Math.min(min, amount);
+      max = Math.max(max, amount);
+    }
+  if (max === min) {
+    min -= 1;
+    max += 1;
   }
-  if (max === min) max = 1;
   const left = 49,
     right = w - 9,
     bottom = h - 28;
 
-  const x = (t) => left + ((right - left) * (t - first)) / (last - first);
-  const y = (v) => bottom - ((bottom - 12) * (v - min)) / (max - min);
+  const x = (stamp) =>
+    left + ((right - left) * (stamp - first)) / (last - first);
+  const y = (amount) =>
+    bottom - ((bottom - 12) * (amount - min)) / (max - min);
   for (let i = 0; i <= 4; i++) {
-    const v = min + ((max - min) * i) / 4;
-    ctx.fillText(v.toFixed(2), 0, y(v) + 4);
+    const amount = min + ((max - min) * i) / 4;
+    ctx.fillText(amount.toFixed(2), 0, y(amount) + 4);
     ctx.strokeStyle = "#4c357a";
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(left, y(v));
-    ctx.lineTo(right, y(v));
+    ctx.moveTo(left, y(amount));
+    ctx.lineTo(right, y(amount));
     ctx.stroke();
   }
   const ticks = w < 440 ? 2 : 4;
   for (let i = 0; i <= ticks; i++) {
-    const t = first + ((last - first) * i) / ticks;
+    const tick = first + ((last - first) * i) / ticks;
     ctx.textAlign = i === 0 ? "left" : i === ticks ? "right" : "center";
     ctx.fillText(
-      last - first > 86400 ? date(t).slice(0, 5) : date(t).slice(6, 11),
-      x(t),
+      last - first > 86400 ? date(tick).slice(0, 5) : date(tick).slice(6, 11),
+      x(tick),
       h - 6,
     );
+  }
+  if (min < 0 && max > 0) {
+    ctx.strokeStyle = "#8d76c4";
+    ctx.beginPath();
+    ctx.moveTo(left, y(0));
+    ctx.lineTo(right, y(0));
+    ctx.stroke();
+  }
+  const trace = (seriesPoints) => {
+    const path = new Path2D();
+    const pts = [[left, y(0)]];
+    path.moveTo(left, y(0));
+    let prev = 0;
+    for (const [stamp, amount] of seriesPoints) {
+      const px = x(stamp);
+      path.lineTo(px, y(prev));
+      path.lineTo(px, y(amount));
+      pts.push([px, y(prev)], [px, y(amount)]);
+      prev = amount;
+    }
+    path.lineTo(right, y(prev));
+    pts.push([right, y(prev)]);
+    return { path, pts };
+  };
+  if (overlaid) {
+    cancelChartPulse();
+    $(".hero").style.setProperty("--pet", "#fa74d0");
+    const totalTrace = trace(points);
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "#c9bcff80";
+    ctx.lineWidth = 1;
+    ctx.stroke(totalTrace.path);
+    ctx.restore();
+    ctx.lineWidth = 1.8;
+    for (const s of visible) {
+      const { path } = trace(s.points);
+      ctx.strokeStyle = s.ink;
+      ctx.shadowColor = s.ink;
+      ctx.shadowBlur = 6;
+      ctx.stroke(path);
+    }
+    ctx.shadowBlur = 0;
+    if (selectedTime !== null) {
+      ctx.fillStyle = "#09062375";
+      ctx.fillRect(x(t), 0, right - x(t), bottom);
+      ctx.fillStyle = "#fa74d0";
+      ctx.fillRect(x(t), 0, 1, bottom);
+    }
+    for (const s of visible) {
+      const py = y(valueAt(s.points, t));
+      ctx.fillStyle = s.ink;
+      ctx.fillRect(x(t) - 3.5, py - 3.5, 7, 7);
+      ctx.fillStyle = "#10112c";
+      ctx.fillRect(x(t) - 1.5, py - 1.5, 3, 3);
+    }
+    return;
   }
   const ink = strategyInk(
     id,
     points[points.length - 1][1] < 0 ? "#ff63a4" : "#18ffe3",
   );
   $(".hero").style.setProperty("--pet", ink);
+  const curve = trace(points).path;
+  const pts = trace(points).pts;
   const grad = ctx.createLinearGradient(0, 0, 0, bottom);
   grad.addColorStop(0, "color-mix(in srgb, " + ink + " 39%, transparent)");
   grad.addColorStop(1, "color-mix(in srgb, " + ink + " 1%, transparent)");
-  const curve = new Path2D();
-  const pts = [[left, y(0)]];
-  curve.moveTo(left, y(0));
+  ctx.beginPath();
+  ctx.moveTo(left, y(0));
   let previous = 0;
   for (const [stamp, amount] of points) {
-    const px = x(stamp);
-    curve.lineTo(px, y(previous));
-    curve.lineTo(px, y(amount));
-    pts.push([px, y(previous)], [px, y(amount)]);
+    ctx.lineTo(x(stamp), y(previous));
+    ctx.lineTo(x(stamp), y(amount));
     previous = amount;
   }
-  curve.lineTo(right, y(previous));
-  pts.push([right, y(previous)]);
+  ctx.lineTo(right, y(previous));
+  ctx.lineTo(right, bottom);
+  ctx.lineTo(left, bottom);
+  ctx.fillStyle = grad;
+  ctx.fill();
   const cum = [0];
   for (let i = 1; i < pts.length; i++)
     cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
@@ -5156,19 +5303,6 @@ function draw(ts) {
     }
     scheduleChartPulse();
   }
-  ctx.beginPath();
-  ctx.moveTo(left, y(0));
-  previous = 0;
-  for (const [stamp, amount] of points) {
-    ctx.lineTo(x(stamp), y(previous));
-    ctx.lineTo(x(stamp), y(amount));
-    previous = amount;
-  }
-  ctx.lineTo(right, y(previous));
-  ctx.lineTo(right, bottom);
-  ctx.lineTo(left, bottom);
-  ctx.fillStyle = grad;
-  ctx.fill();
   if (selectedTime !== null) {
     ctx.fillStyle = "#09062375";
     ctx.fillRect(x(t), 0, right - x(t), bottom);
@@ -5259,6 +5393,36 @@ function announceResults() {
   }
   knownResults = current;
 }
+const DONATIONS = {
+  predict: {
+    label: "BSC USDT",
+    hint: "无需投票，在钱包内自定金额。请使用 BSC 网络转入 USDT。",
+    address: "0x33F33517799d0F171De505E29E5EFfFf076C9e51",
+    qr:
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAN4AAADeAQAAAAB6HIMaAAABpUlEQVR4nO1YwY3DMAyjYwN9uhvcKO4GN1JXc0a5DexnARc6UErzyxX9nPWIEBSNhaAES1N0guCwnstxDzibOEmYpgSImHILr1xFJDbeR5HhEm0UkVZGrlGhSiu26A+tNntIr/vHlyQghNtUQO+bqd/Qg8ngsyenNLM8r//9mx82Ez+yoCP+BOnfwDo6xBrLX08uk5rPEAJZLYl6uCesIYSZgI5LXgUUFW2hRWj584TNwWKDeVeUytXs08FAVrOMXNVvK42Xk8LndFgIrK2p38xyKeBcx1xAxyUqg5HJqhFL9WbPuq06eVWrFG0dKG7RgmGGCAflSuTcdF7RxoYBEwNBRt9oxw5V9aAyqG7RitTY1LW4yyCiKdcrWqjZMi3Y5ddvsQ1ZFOEs04Sj5wi/aBuxIVMPOhdc6xa5vsyBOE0Gbv3WCtCjmfHsWLdgmccqseYPvs+8sucEm8Vu0TbyqcTaLtOJ5hHtsn97XBnIL2a/3ecJHTu3GhK2bGNvQpxym7egqCvrRVPNVEDvz7zhWtDvZgsJTGX+0IbzbTP8/StnE29I+AUplnOGUDm3AgAAAABJRU5ErkJggg==",
+  },
+  polymarket: {
+    label: "Polygon USDC",
+    hint: "无需投票，在钱包内自定金额。请使用 Polygon 网络转入 USDC 或 USDC.e。",
+    address: "0xb783C1A76F9753eE9bc88Fa0ACac4D08F0CfAe45",
+    qr:
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAN4AAADeAQAAAAB6HIMaAAABrElEQVR4nO1YyW3EMAwcHX9tBynF7ixISelALmULCGA9A8hgMKS82cc6yM98mBAMSvwMxqOhpCA4jC0e14CriIuEU5UQGDPanLGE24LGefb4VyAiSUTWSUR6qUw0TyLdHdrITyOTIczpPtsqqfbIbX6eBCD3j/x1JqD4z2KpFEObuxdAB8UiHUjrsoWwvUmmmOuj6G2XgTGl9TE4d7nLIHsQJ7+/Kz7RKplTL0x6EdGpY7RTkqqs8pvWCcWn30KbgnRyW5OwOzC39egRrWjnSuxipJcMczhF20kmGy7A0Qtdwi23KL987tL162BpaEDtS33Mq4NFAL3UXCS3YD2385CznAnoOIRbrJprmS2gVDZij9xidF62hmlIwpqaV7SJNqs7a0CttAi/aMXEYLZgYvCLdqUAum43EwbZ9orWgrkeEky0LnUbH3dea2HfN6DNW1A3i37vvDBud+m65BbWwui39IEKZdjz3SGNMy2hcruNY4NDtPEpn+xhId3fw40WcTqg1+8JRdAgLagIJJTP8QgS/d55gd1y92OYPyUYn6/jem0+66/Eq4i/SfgBBJ6P3yMrmVwAAAAASUVORK5CYII=",
+  },
+};
+function syncVenueDonation(venue) {
+  const donation = DONATIONS[venue === "polymarket" ? "polymarket" : "predict"];
+  const title = document.querySelector("#donation .pay h3");
+  const hint = document.querySelector("#donation .pay p");
+  const qr = document.querySelector("#donation .pay img");
+  const address = $("#address");
+  if (title) title.textContent = tr("自由捐赠 · " + donation.label);
+  if (hint) hint.textContent = tr(donation.hint);
+  if (qr) {
+    qr.src = donation.qr;
+    qr.alt = tr(donation.label.split(" ", 1)[0] + " 捐助地址二维码");
+  }
+  if (address) address.textContent = donation.address;
+}
 function syncVenueReferral(venue) {
   const selected = venue === "polymarket" ? "polymarket" : "predict";
   const referral =
@@ -5270,6 +5434,7 @@ function syncVenueReferral(venue) {
       : { name: "Predict.fun", url: "https://predict.fun?ref=0F8QC" };
   const link = $(".venue");
   document.body.dataset.venue = selected;
+  syncVenueDonation(selected);
   if (!link) return;
   link.dataset.venue = selected;
   link.href = referral.url;
