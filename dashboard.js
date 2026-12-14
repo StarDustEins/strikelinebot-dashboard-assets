@@ -131,8 +131,6 @@ window.StrikeDashboardStarted = true;
       "Changes with Beijing time",
       "北京時間に合わせて自動変更",
     ],
-    暂停动画: ["Pause animation", "アニメーションを一時停止"],
-    播放动画: ["Resume animation", "アニメーションを再開"],
     大乱斗: ["Brawl", "大乱闘"],
     进化: ["Evolve", "進化"],
     觉醒: ["Awaken", "覚醒"],
@@ -183,8 +181,6 @@ window.StrikeDashboardStarted = true;
     按收益排序: ["Sort by P&L", "損益順に並べ替え"],
     "收益 U · XP": ["P&L U · XP", "損益 U · XP"],
     "个策略 · 小字为场次": ["strategies · counts below", "戦略 · 下段は回数"],
-    委托记录: ["Orders", "注文履歴"],
-    成交流水: ["Fills", "約定履歴"],
     结算收益: ["Settlements", "決済損益"],
     北京时间: ["Beijing", "北京時間"],
     "北京时间 · UTC+8": ["Beijing · UTC+8", "北京時間 · UTC+8"],
@@ -236,7 +232,6 @@ window.StrikeDashboardStarted = true;
     暂无结算: ["Unsettled", "未決済"],
     战斗: ["Battle", "戦闘"],
     休闲: ["Leisure", "リラックス"],
-    休闲时光: ["Leisure time", "のんびりタイム"],
     友谊赛: ["Friendly match", "親善試合"],
     友谊赛冠军: ["Friendly-match winner", "親善試合の優勝"],
     挖宝: ["Treasure hunt", "宝探し"],
@@ -4036,7 +4031,8 @@ window.StrikeSceneCombat = (S) => {
         hp.setAttribute("aria-label", tr(a.name) + " HP");
         add("small", f.downUntil ? tr("复活") : "HP " + combat.healthText(f));
       } else {
-        add("em", tr(a.currentActivity || "休闲时光")).style.color = a.accent;
+        add("em", tr(a.currentActivity || a.routine?.current || "休闲")).style.color =
+          a.accent;
       }
       if (!a.monster) {
         add(
@@ -4102,11 +4098,11 @@ window.StrikeSceneCombat = (S) => {
   }
   function drawArena(crew, performer) {
     if (!hud) return;
-    hud.hidden = !actors.length;
-    if (hud.hidden || performer) return;
     const positions = new Map(targets.map((o) => [o.a, o]));
     if (combatActive) combat.draw(positions, targets, arenaTime);
     const promoted = crew.find((a) => arenaTime - a.promoted < 1.4);
+    hud.hidden = !actors.length || !!performer || (!combatActive && !promoted);
+    if (hud.hidden) return;
     const match = combat.display();
     const special = combatActive ? match.special : null;
     const champion = combatActive ? match.champion : null;
@@ -4115,11 +4111,9 @@ window.StrikeSceneCombat = (S) => {
       ? special.move.name
       : promoted
         ? promoted.promotion
-        : combatActive
-          ? champion
-            ? "友谊赛冠军"
-            : "友谊赛"
-          : "休闲时光";
+        : champion
+          ? "友谊赛冠军"
+          : "友谊赛";
     const hero = special?.source || promoted || champion;
     const unlock =
       combatActive &&
@@ -4252,11 +4246,6 @@ window.StrikeSceneCombat = (S) => {
       frameRequest = requestAnimationFrame(frame);
   }
   function motion() {
-    get("motion").textContent = paused ? "▶" : "Ⅱ";
-    get("motion").setAttribute(
-      "aria-label",
-      tr(paused ? "播放动画" : "暂停动画"),
-    );
     document.documentElement.classList.toggle("paused", paused);
     if (paused) stopFrames();
     else {
@@ -4265,10 +4254,6 @@ window.StrikeSceneCombat = (S) => {
     }
     document.dispatchEvent(new Event("boardmotion"));
   }
-  get("motion").onclick = () => {
-    paused = !paused;
-    motion();
-  };
   world.onclick = (e) => {
     const i = hit(e);
     if (i >= 0) {
@@ -4348,7 +4333,6 @@ window.StrikeSceneCombat = (S) => {
 "use strict";
 const tr = window.boardText ?? ((text) => text);
 const $ = (selector) => document.querySelector(selector);
-const fmt = (n) => Number(n.toFixed(4)).toString();
 const signed = (n) => (n > 0.00004999 ? "+" : "") + n.toFixed(4);
 const color = (n) => (n > 0.000001 ? "pos" : n < -0.000001 ? "neg" : "");
 const strategyInk = (index, fallback) =>
@@ -4408,31 +4392,11 @@ function setTotal(target, hasData, animate = true) {
 let data,
   days = 30,
   id = -1,
-  tab = "orders",
   page = 0,
   view,
   points = [];
+const compactRecords = window.matchMedia("(max-width: 660px)");
 const headings = {
-  orders: [
-    "委托时间",
-    "策略",
-    "市场 / 开盘时间",
-    "方向",
-    "委托价",
-    "委托份数",
-    "已成交份数",
-    "状态",
-  ],
-  fills: [
-    "成交时间",
-    "策略",
-    "市场 / 开盘时间",
-    "方向",
-    "成交价",
-    "份数",
-    "金额 U",
-    "归因收益 U",
-  ],
   windows: [
     "结算时间",
     "策略",
@@ -4928,22 +4892,23 @@ function render() {
 }
 function table() {
   if (!view) return;
-  const rows = view[tab],
-    pages = Math.max(1, Math.ceil(rows.length / 10));
+  const rows = view.windows,
+    perPage = compactRecords.matches ? 5 : 10,
+    pages = Math.max(1, Math.ceil(rows.length / perPage));
   page = Math.min(page, pages - 1);
   $("#prev").disabled = !page;
   $("#next").disabled = page >= pages - 1;
   $("#page").textContent = page + 1 + " / " + pages;
   $("#count").textContent = rows.length + " " + tr("条");
   const header = element("tr", "");
-  header.append(...headings[tab].map((h) => element("th", tr(h))));
+  header.append(...headings.windows.map((h) => element("th", tr(h))));
   $("thead").textContent = "";
   $("thead").append(header);
   const body = $("tbody");
   body.textContent = "";
-  for (const [ts, i, start, sec, side, a, b, c, d, action] of rows.slice(
-    page * 10,
-    page * 10 + 10,
+  for (const [ts, i, start, sec, side, a, b] of rows.slice(
+    page * perPage,
+    page * perPage + perPage,
   )) {
     const row = element("tr", "");
     const market = element("td", "", "market");
@@ -4961,55 +4926,41 @@ function table() {
     const strategy = element("td", data.names[i], "name");
     if (window.strategyPets)
       strategy.style.setProperty("--dot", window.strategyPets.accent(i));
-    const direction =
-      tab === "windows"
-        ? side
-        : action
-          ? tr(action === "sell" ? "卖出" : "买入") + " " + side
-          : side;
     row.append(
       element("td", date(ts)),
       strategy,
       market,
       element(
         "td",
-        direction,
+        side,
         ["UP", "YES"].includes(side) ? "pos" : side === "—" ? "" : "neg",
       ),
     );
-    const pnl = (n) =>
-      element("td", n === null ? tr("待结算") : signed(n), color(n));
-    if (tab === "windows") {
-      const cell = pnl(b);
-      const play = element("button", cell.textContent, "play-result");
-      play.title = tr("回放这笔结算");
-      play.onclick = () => {
-        playResult([ts, i, start, sec, side, a, b]);
-        $(".panorama").scrollIntoView({ block: "center" });
-      };
-      cell.replaceChildren(play);
-      row.append(element("td", a), cell);
-    } else
-      row.append(
-        element("td", fmt(a)),
-        element("td", fmt(b)),
-        element("td", fmt(c)),
-        tab === "orders"
-          ? element("td", tr(d), d === "已成交" ? "pos" : "")
-          : pnl(d),
-      );
-    row.className = "entry " + tab;
+    const cell = element("td", b === null ? tr("待结算") : signed(b), color(b));
+    const play = element("button", cell.textContent, "play-result");
+    play.title = tr("回放这笔结算");
+    play.onclick = () => {
+      playResult([ts, i, start, sec, side, a, b]);
+      $(".panorama").scrollIntoView({ block: "center" });
+    };
+    cell.replaceChildren(play);
+    row.append(element("td", a), cell);
+    row.className = "entry windows";
     Array.from(row.cells).forEach(
-      (cell, j) => (cell.dataset.label = tr(headings[tab][j])),
+      (cell, j) => (cell.dataset.label = tr(headings.windows[j])),
     );
     body.append(row);
   }
   if (!rows.length) {
     const cell = body.insertRow().insertCell();
-    cell.colSpan = headings[tab].length;
+    cell.colSpan = headings.windows.length;
     cell.textContent = tr("所选时段暂无记录");
   }
 }
+compactRecords.addEventListener("change", () => {
+  page = 0;
+  table();
+});
 const canvas = $("#plot canvas");
 const slider = $("#scrub");
 let selectedTime = null;
@@ -5256,14 +5207,9 @@ for (const b of document.querySelectorAll("nav button"))
     b.parentElement.querySelector(".active").classList.remove("active");
     b.classList.add("active");
     page = 0;
-    if (b.dataset.tab) {
-      tab = b.dataset.tab;
-      table();
-    } else {
-      selectedTime = null;
-      days = +b.dataset.days;
-      render();
-    }
+    selectedTime = null;
+    days = +b.dataset.days;
+    render();
   };
 $("#prev").onclick = () => {
   page--;
@@ -5323,6 +5269,7 @@ function syncVenueReferral(venue) {
         }
       : { name: "Predict.fun", url: "https://predict.fun?ref=0F8QC" };
   const link = $(".venue");
+  document.body.dataset.venue = selected;
   if (!link) return;
   link.dataset.venue = selected;
   link.href = referral.url;
