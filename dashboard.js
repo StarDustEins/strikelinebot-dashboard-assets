@@ -127,6 +127,7 @@ window.StrikeDashboardStarted = true;
     请手动复制: ["Select and copy the address", "手動でコピーしてください"],
     刷新数据: ["Refresh data", "データを更新"],
     更新: ["Updated", "更新"],
+    快照: ["Snapshot", "更新"],
     快照过期: ["Stale", "更新遅延"],
     更新失败: ["Update failed", "更新失敗"],
     连接失败: ["Offline", "接続失敗"],
@@ -178,6 +179,9 @@ window.StrikeDashboardStarted = true;
       "Inspect cumulative P&L by time",
       "時点別の累計損益を確認",
     ],
+    机会雷达: ["Radar", "機会レーダー"],
+    实盘: ["LIVE", "実取引"],
+    已下单: ["Order placed", "発注済み"],
     策略排行: ["Ranking", "戦略順位"],
     策略收益排行: ["Strategy P&L ranking", "戦略別損益ランキング"],
     策略: ["Strategy", "戦略"],
@@ -767,6 +771,12 @@ window.StrikeDashboardStarted = true;
       tone(at + 0.55, 146, 0.63, 0.24, "sine", 38, 0.016, cue);
     }
   }
+  function order() {
+    if (!audible() || !bus) return;
+    const at = audio.currentTime + 0.01;
+    tone(at, hz(76), 0.075, 0.075, "square", hz(79), 0.004, bus);
+    tone(at + 0.076, hz(83), 0.2, 0.16, "triangle", hz(83), 0.006, bus);
+  }
   function settlement(profit, index) {
     if (!audible() || !bus) return;
     const at = audio.currentTime + 0.01,
@@ -860,7 +870,7 @@ window.StrikeDashboardStarted = true;
   document.addEventListener("boardlanguage", () => {
     if (audio) sync();
   });
-  window.sceneSound = { select, fanfare, settlement, impact };
+  window.sceneSound = { select, fanfare, settlement, impact, order };
 })();
 
 ;
@@ -872,8 +882,11 @@ window.StrikeSceneActivities = (S) => {
   const { sin, cos, abs, PI } = Math;
   const { box, line, oval, glow, star, ink } = S;
   const ground = () => (S.scene() === 2 ? 108 : 112);
-  function bicycle(a, t) {
-    const x = S.width() * (0.18 + 0.075 * sin(t * 0.65)),
+  const clampSpot = (x, left, right) =>
+    Math.max(left + 6, Math.min(S.width() - right - 6, x));
+  function bicycle(a, t, spot) {
+    const home = spot ?? S.width() * 0.18,
+      x = clampSpot(home + Math.min(14, S.width() * 0.022) * sin(t * 0.65), 18, 18),
       y = S.scene() === 2 ? 107 : 110,
       dir = cos(t * 0.65) >= 0 ? 1 : -1,
       spin = t * 10;
@@ -908,11 +921,17 @@ window.StrikeSceneActivities = (S) => {
       );
     }
   }
-  function motorbike(a, t) {
-    S.bike(a, t, S.width() * (0.55 + 0.12 * sin(t * 0.6)));
+  function motorbike(a, t, spot) {
+    S.bike(
+      a,
+      t,
+      spot === undefined
+        ? undefined
+        : clampSpot(spot + Math.min(14, S.width() * 0.022) * sin(t * 0.6), 20, 16),
+    );
   }
-  function treasure(a, t) {
-    const x = S.width() * 0.22,
+  function treasure(a, t, spot) {
+    const x = clampSpot(spot ?? S.width() * 0.22, 10, 30),
       y = ground(),
       dig = (t % 6) / 6,
       found = dig > 0.68;
@@ -939,9 +958,10 @@ window.StrikeSceneActivities = (S) => {
     for (let i = 0; i < 5; i++)
       star(x + 7 + i * 7, y - 17 - sin(t * 4 + i) * 5, 1, "#fff6a5");
   }
-  function explore(a, t) {
+  function explore(a, t, spot) {
     const dir = cos(t * 0.5) >= 0 ? 1 : -1,
-      x = S.width() * (0.22 + 0.045 * sin(t * 0.5)),
+      home = spot ?? S.width() * 0.22,
+      x = clampSpot(home + Math.min(10, S.width() * 0.016) * sin(t * 0.5), 14, 26),
       y = ground();
     for (let i = 0; i < 5; i++)
       box(x - dir * (10 + i * 7), y + 2 + (i % 2) * 2, 3, 1, "#5b427788");
@@ -955,8 +975,8 @@ window.StrikeSceneActivities = (S) => {
     star(mx + 3, my - 2, 1, "#55c7b2");
     if (sin(t * 2.2) > 0.65) star(x + dir * 19, y - 23, 2, "#fff7ae");
   }
-  function fishing(a, t) {
-    const x = S.width() * 0.73,
+  function fishing(a, t, spot) {
+    const x = clampSpot(spot ?? S.width() * 0.73, 8, 42),
       y = ground(),
       tipX = x + 29,
       tipY = y - 23 + sin(t * 2) * 2;
@@ -970,8 +990,8 @@ window.StrikeSceneActivities = (S) => {
       box(tipX + 12, y - abs(sin(t * 8)) * 7, 3, 1, "#ff7855");
     }
   }
-  function handheld(a, t) {
-    const x = S.width() * 0.77,
+  function handheld(a, t, spot) {
+    const x = clampSpot(spot ?? S.width() * 0.77, 12, 12),
       y = ground();
     oval(x, y + 2, 18, 3, "#47245988");
     S.pet(a, x, y, 1, "玩掌机");
@@ -985,8 +1005,8 @@ window.StrikeSceneActivities = (S) => {
     box(x - 9, y - 10, 1, 3, "#f4eaff");
     box(x + 8, y - 9 + (sin(t * 12) > 0.6 ? 1 : 0), 2, 2, "#ff7aa2");
   }
-  function boxingTraining(a, t) {
-    const x = S.width() * 0.47,
+  function boxingTraining(a, t, spot) {
+    const x = clampSpot(spot ?? S.width() * 0.47, 10, 30),
       y = ground(),
       bagX = x + 23,
       punch = Math.max(0, sin(t * 7));
@@ -1000,8 +1020,8 @@ window.StrikeSceneActivities = (S) => {
     box(x + 7 + punch * 10, y - 17, 5, 5, "#ffdf7a");
     if (punch > 0.88) star(bagX - 6, y - 20, 2, "#fff3a0");
   }
-  function gym(a, t) {
-    const x = S.width() * 0.78,
+  function gym(a, t, spot) {
+    const x = clampSpot(spot ?? S.width() * 0.78, 28, 28),
       y = ground(),
       lift = abs(sin(t * 3.2)) * 11;
     box(x - 25, y + 1, 50, 3, "#17132f");
@@ -1017,14 +1037,22 @@ window.StrikeSceneActivities = (S) => {
     }
     if (lift > 9) star(x, y - 27 - lift, 2, "#fff19a");
   }
-  function picnic(a, b, t, soloAction = "") {
-    const center = S.width() * 0.57,
+  function picnic(a, b, t, soloAction = "", spot) {
+    const half = Math.min(35, Math.max(22, S.width() * 0.075)),
+      center = clampSpot(spot ?? S.width() * 0.57, half, half),
       y = ground(),
-      left = center - 22,
-      right = center + 22;
-    box(center - 35, y + 1, 70, 5, "#5b214c88");
+      seat = Math.min(22, half * 0.63),
+      left = center - seat,
+      right = center + seat;
+    box(center - half, y + 1, half * 2, 5, "#5b214c88");
     for (let i = 0; i < 8; i++)
-      box(center - 33 + i * 9, y + 2, 5, 1, i % 2 ? "#ffcb8c" : "#ff799d");
+      box(
+        center - half + 2 + (i * (half * 2 - 4)) / 8,
+        y + 2,
+        5,
+        1,
+        i % 2 ? "#ffcb8c" : "#ff799d",
+      );
     box(center - 8, y - 12, 17, 4, ink);
     box(center - 7, y - 11, 15, 2, "#8793a8");
     for (let i = 0; i < 4; i++) {
@@ -1059,20 +1087,35 @@ window.StrikeSceneActivities = (S) => {
   ];
   const solo = [
     ...roamers,
-    (a, t) => picnic(a, null, t, "BBQ"),
-    (a, t) => picnic(a, null, t, "吃饭"),
+    (a, t, spot) => picnic(a, null, t, "BBQ", spot),
+    (a, t, spot) => picnic(a, null, t, "吃饭", spot),
   ];
   function draw(crew, roundId) {
+    if (!crew.length) return;
+    const W = S.width();
     if (crew.length === 1) {
       const a = crew[0];
-      solo[roundId % solo.length](a, a.motion);
+      solo[roundId % solo.length](a, a.motion, W * 0.5);
       return;
     }
-    const roaming = crew.slice(0, -2);
-    roaming.forEach((a, i) => roamers[(roundId + i * 3) % roamers.length](a, a.motion));
+    const roaming = crew.slice(0, -2),
+      weights = [...roaming.map(() => 1), 1.6],
+      pad = Math.min(W * 0.07, 48),
+      span = W - pad * 2,
+      total = weights.reduce((sum, w) => sum + w, 0),
+      centers = [];
+    let cursor = pad;
+    for (const w of weights) {
+      centers.push(cursor + (span * w) / (2 * total));
+      cursor += (span * w) / total;
+    }
+    roaming.forEach((a, i) => {
+      const jitter = (((roundId * 5 + i * 7) % 7) - 3) * Math.min(3, W * 0.005);
+      roamers[(roundId + i * 3) % roamers.length](a, a.motion, centers[i] + jitter);
+    });
     const first = crew.at(-2),
       second = crew.at(-1);
-    picnic(first, second, (first.motion + second.motion) / 2);
+    picnic(first, second, (first.motion + second.motion) / 2, "", centers.at(-1));
   }
   return { draw };
 };
@@ -2962,6 +3005,9 @@ window.StrikeSceneCombat = (S) => {
     species(index) {
       return tr(animals[actors[index].type]);
     },
+    order(index) {
+      if (actors[index] && !paused && visible) actors[index].orderAt = clock;
+    },
     highlight(index) {
       highlighted = index;
       paint();
@@ -3093,6 +3139,15 @@ window.StrikeSceneCombat = (S) => {
       const recoil = sin((hit * PI) / 0.35);
       x += (x < W / 2 ? -1 : 1) * recoil * 7;
       feet -= recoil * 5;
+    }
+    const age = clock - (a.orderAt ?? -10);
+    if (age < 1.3) {
+      feet -= 8 * sin(PI * Math.min(1, age * 2));
+      const py = Math.max(1, feet - h - 11 - 5 * age);
+      glow(x, py + 4, 15, "#58ffe2");
+      box(x - 5, py, 11, 9, ink);
+      line(x - 3, py + 4, x - 1, py + 6, "#63ffdd", 2);
+      line(x - 1, py + 6, x + 3, py + 2, "#63ffdd", 2);
     }
     x = round(x);
     feet = round(feet);
@@ -3241,9 +3296,13 @@ window.StrikeSceneCombat = (S) => {
     );
     return Math.max(y, a.tile.height * a.size + 5 + 24 * clearance);
   }
-  function plane(a, t) {
-    const angle = t * 0.44 + 0.68;
-    const x = W * (0.55 + 0.355 * sin(angle)),
+  function plane(a, t, spot) {
+    const angle = t * 0.44 + 0.68,
+      home = spot ?? W * 0.55,
+      x = Math.max(
+        24,
+        Math.min(W - 24, home + Math.min(24, W * 0.038) * sin(angle)),
+      ),
       y = flightY(a, x, 35 + 5 * sin(2 * angle));
     const dir = cos(angle) > 0 ? 1 : -1;
     // Streamer, double wings and a spinning propeller.
@@ -3275,9 +3334,13 @@ window.StrikeSceneCombat = (S) => {
     box(x + dir * 20 - 1, y + 2, 4, 3, "#ffaa47");
     for (const d of [-1, 1]) oval(x + d * 7, y + 12, 2, 2, ink);
   }
-  function boat(a, t) {
+  function boat(a, t, spot) {
     const u = t * 0.6 + 0.3,
-      x = W * (0.46 + 0.115 * sin(u)),
+      home = spot ?? W * 0.46,
+      x = Math.max(
+        22,
+        Math.min(W - 22, home + Math.min(20, W * 0.032) * sin(u)),
+      ),
       y = 75 + 1.4 * sin(t * 3);
     const dir = cos(u) > 0 ? 1 : -1;
     const fish = t % 16 > 10;
@@ -3348,9 +3411,13 @@ window.StrikeSceneCombat = (S) => {
     line(x + dir * 14, base - 1, x + dir * 18, base - 4, "#ff5588", 2);
     pet(a, x, base - 2, dir, "冲浪");
   }
-  function cloudRide(a, t) {
+  function cloudRide(a, t, spot) {
     const u = t * 0.52,
-      x = W * (0.46 + 0.29 * sin(u)),
+      home = spot ?? W * 0.46,
+      x = Math.max(
+        34,
+        Math.min(W - 34, home + Math.min(22, W * 0.035) * sin(u)),
+      ),
       y = flightY(a, x, 38 + sin(2 * u) * 7);
     const dir = cos(u) > 0 ? 1 : -1;
     for (let i = 0; i < 26; i++) {
@@ -3457,8 +3524,12 @@ window.StrikeSceneCombat = (S) => {
       oval(x - 14 + 7 * j, y + 6 + sin(j + t * 16) * 2, 6, 4, "#e8e4ff");
     sparks(x, y, (cycle - 3) % 0.55, 12);
   }
-  function parachute(a, t) {
-    const x = W * (0.74 + 0.094 * sin(t * 0.75)),
+  function parachute(a, t, spot) {
+    const home = spot ?? W * 0.74,
+      x = Math.max(
+        20,
+        Math.min(W - 20, home + Math.min(18, W * 0.03) * sin(t * 0.75)),
+      ),
       y = 34 + 8 * sin(t * 1.3);
     for (let i = -17; i <= 17; i++) {
       const h = Math.sqrt(300 - i * i) * 0.66;
@@ -3487,7 +3558,7 @@ window.StrikeSceneCombat = (S) => {
     for (let i = 0; i < 3; i++)
       star(x + 14 - i * 6, y + 3 + sin(t * 8 + i) * 2, 1, "#fffba6");
   }
-  function bike(a, t, x) {
+  function bike(a, t, x = W * 0.55) {
     const y = 109;
     oval(x, y + 6, 25, 1, "#05051e");
     glow(x, y, 19, "#35caff61");
@@ -4240,6 +4311,13 @@ window.StrikeSceneCombat = (S) => {
     sideShow(clock);
     const performer = advanceResult();
     animatePets(performer);
+    // A benched agent gets a short cameo without replacing a participant in a match.
+    const placed = actors.find((a) => clock - (a.orderAt ?? -10) < 1.3);
+    if (placed && !targets.some((target) => target.a === placed) && placed !== performer) {
+      const age = clock - placed.orderAt;
+      const feet = 38 - Math.max(0, age - 1) * 145;
+      drawPet(placed, W * 0.5, feet, 1, "已下单");
+    }
     if (performer) vignette(performer);
     if (burst) sparks(burst.x, burst.y, clock - burst.start, 24);
     const fade = (clock - fadeStarted) / activityFade;
@@ -4849,6 +4927,7 @@ function renderRoster(all) {
   }
   list.textContent = "";
   list.append(rows);
+  radar.paint();
   if (!ranked.length) list.append(element("p", tr("暂无已成交策略"), "empty"));
   if (focus != null)
     list
@@ -4978,6 +5057,8 @@ compactRecords.addEventListener("change", () => {
   table();
 });
 const canvas = $("#plot canvas");
+const chartLeft = 49, chartRight = 15;
+const totalInk = "#29f5ff";
 const slider = $("#scrub");
 let selectedTime = null;
 document.fonts?.ready.then(() => draw());
@@ -5031,28 +5112,39 @@ function buildSeries(windows, names) {
       };
     });
 }
-function valueAt(pts, t) {
-  let v = 0;
-  for (const [stamp, amount] of pts) {
-    if (stamp > t) break;
-    v = amount;
+// Find the final settlement at or before t, including ties at the same second.
+function settlementAt(pts, t) {
+  let lo = 0, hi = pts.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (pts[mid][0] <= t) lo = mid + 1;
+    else hi = mid;
   }
-  return v;
+  return pts[lo - 1];
+}
+function valueAt(pts, t) {
+  return settlementAt(pts, t)?.[1] ?? 0;
 }
 function renderLegend() {
   const legend = $("#chart-legend");
   if (!legend) return;
   legend.textContent = "";
-  for (const s of series) {
+  const entries = series.length > 1
+    ? [{ i: -1, name: tr("全部策略"), ink: totalInk }, ...series]
+    : series;
+  for (const s of entries) {
     const item = element("button", "", "legend-item");
     item.type = "button";
     item.style.setProperty("--pet", s.ink);
     item.dataset.active = String(s.i === id);
     item.setAttribute("aria-pressed", String(s.i === id));
     item.title = s.name + " · " + tr("筛选策略");
-    const value = element("b", "");
-    value.dataset.seriesValue = s.i;
-    item.append(element("span", s.name), value);
+    item.append(element("span", s.name));
+    if (s.i >= 0) {
+      const value = element("b", "");
+      value.dataset.seriesValue = s.i;
+      item.append(value);
+    }
     item.onclick = () => selectStrategy(id === s.i ? -1 : s.i);
     legend.append(item);
   }
@@ -5135,15 +5227,13 @@ function draw(ts) {
   }
   const overlaid = id === -1;
   const visible = overlaid ? series : series.filter((s) => s.i === id);
-  let min = 0,
-    max = 0;
-  for (const s of visible)
+  const layered = visible.length > 1;
+  const ink = layered ? totalInk : visible[0].ink;
+  $(".hero").style.setProperty("--pet", ink);
+  const layers = layered ? [...visible, { points, ink }] : visible;
+  let min = 0, max = 0;
+  for (const s of layers)
     for (const [, amount] of s.points) {
-      min = Math.min(min, amount);
-      max = Math.max(max, amount);
-    }
-  if (overlaid)
-    for (const [, amount] of points) {
       min = Math.min(min, amount);
       max = Math.max(max, amount);
     }
@@ -5151,168 +5241,207 @@ function draw(ts) {
     min -= 1;
     max += 1;
   }
-  const left = 49,
-    right = w - 9,
-    bottom = h - 28;
+  const left = chartLeft, right = w - chartRight, top = 16, bottom = h - 30;
+  if (right <= left || bottom <= top) return;
+  const x = (stamp) => left + ((right - left) * (stamp - first)) / (last - first);
+  const y = (amount) => bottom - ((bottom - top) * (amount - min)) / (max - min);
+  const zero = y(0);
+  const span = last - first;
+  drawChartGrid(ctx, x, y, min, max, first, span, w, h);
 
-  const x = (stamp) =>
-    left + ((right - left) * (stamp - first)) / (last - first);
-  const y = (amount) =>
-    bottom - ((bottom - 12) * (amount - min)) / (max - min);
+  const traces = layers.map((s) => {
+    // Hold zero before the first settlement and the last result through now.
+    const pts = [[left, zero], [x(s.points[0][0]), zero]];
+    for (const [stamp, amount] of s.points) pts.push([x(stamp), y(amount)]);
+    pts.push([right, pts[pts.length - 1][1]]);
+    const path = new Path2D();
+    path.moveTo(left, zero);
+    for (const [px, py] of pts) path.lineTo(px, py);
+    return { ...s, path, pts };
+  });
+  const main = traces[traces.length - 1];
+  // Paint every translucent area first. Negative returns fade upwards to
+  // the same zero line, keeping each series in its own (unstacked) units.
+  for (const s of traces) {
+    const primary = s === main;
+    const area = new Path2D(s.path);
+    area.lineTo(right, zero);
+    area.closePath();
+    const ink = s.ink;
+    const fill = ctx.createLinearGradient(0, top, 0, bottom);
+    const fade = "color-mix(in srgb, " + ink + " 2%, transparent)";
+    const edge = "color-mix(in srgb, " + ink + " 39%, transparent)";
+    if (max > 0) fill.addColorStop(0, edge);
+    fill.addColorStop(max / (max - min), fade);
+    if (min < 0) fill.addColorStop(1, edge);
+    ctx.save();
+    ctx.globalAlpha = primary ? 0.88 : 0.50;
+    ctx.fillStyle = fill;
+    ctx.fill(area);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.lineJoin = ctx.lineCap = "round";
+  for (const s of traces) {
+    const primary = s === main;
+    ctx.lineWidth = primary ? 5 : 3.5;
+    ctx.strokeStyle = "#030719c9";
+    ctx.stroke(s.path);
+    ctx.strokeStyle = s.ink;
+    ctx.shadowColor = s.ink;
+    ctx.shadowBlur = (primary ? 12 : 6) * r;
+    ctx.lineWidth = primary ? 2.8 : 1.8;
+    ctx.stroke(s.path);
+    ctx.shadowBlur = 0;
+    if (primary) {
+      ctx.strokeStyle = "#ffffffa6";
+      ctx.lineWidth = 0.9;
+      ctx.stroke(s.path);
+    }
+  }
+  ctx.restore();
+  const { pts, path: curve } = main;
+  // Mark actual observations on sparse charts, never invent intermediate nodes.
+  if (points.length <= (right - left) / 14) {
+    for (let i = 2; i < pts.length - 1; i++)
+      neonNode(ctx, pts[i][0], pts[i][1], ink, 2.6);
+  }
+  if (!layered && selectedTime === null && !reduceMotion?.matches && !boardPaused()) {
+    drawChartPulse(ctx, curve, pts, ink, ts, top, bottom);
+  } else cancelChartPulse();
+  const cursor = x(t);
+  if (selectedTime !== null) {
+    ctx.fillStyle = "#03061999";
+    ctx.fillRect(cursor, 0, w - cursor, bottom + 6);
+    ctx.fillStyle = "#f1fdff";
+    ctx.fillRect(cursor, top - 6, 1, bottom - top + 12);
+    ctx.fillStyle = "#e7ffff42";
+    ctx.fillRect(left, y(v), cursor - left, 1);
+  }
+  for (const s of traces) {
+    const primary = s === main;
+    const settled = settlementAt(s.points, t);
+    if (!settled) continue;
+    const [stamp, amount] = settled;
+    const px = selectedTime === null ? cursor : x(stamp);
+    const py = y(amount);
+    // Never use a visually interpolated balance for the historical readout.
+    if (cursor - px > 5) {
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = s.ink;
+      ctx.globalAlpha = primary ? 1 : 0.6;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(cursor, py);
+      ctx.stroke();
+      ctx.restore();
+    }
+    neonNode(ctx, px, py, s.ink, primary ? 5 : 3, primary);
+  }
+}
+function drawChartGrid(ctx, x, y, min, max, first, span, w, h) {
+  const left = x(first), right = x(first + span);
+  const top = y(max), bottom = y(min), zero = y(0);
+  const ticks = w < 500 || (span > 3 * 86400 && span < 4 * 86400) ? 2 : 4;
+  const timeLabel = (stamp) => {
+    const text = date(stamp);
+    if (span > 3 * 86400) return text.slice(0, 5);
+    if (span >= 86400) return w < 365 ? text.slice(0, 8) + "h" : text.slice(0, 11);
+    if (span < 300) return text.slice(6);
+    return text.slice(6, 11);
+  };
+
+  // The grid shares the exact time and P&L transforms used by the curves.
+  ctx.save();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#79cfff2b";
+  ctx.fillStyle = "#a0bbdb";
+  ctx.beginPath();
+  for (let i = 0; i <= ticks * 4; i++) {
+    const stamp = first + (span * i) / (ticks * 4);
+    const px = x(stamp);
+    if (i % 4 === 0) {
+      ctx.textAlign = i === 0 ? "left" : i === ticks * 4 ? "right" : "center";
+      const labelWidth = (right - left) / ticks;
+      const edge = i === 0 || i === ticks * 4;
+      ctx.fillText(timeLabel(stamp), px, h - 7, labelWidth * (edge ? 0.61 : 0.70));
+      ctx.moveTo(px, top);
+      ctx.lineTo(px, bottom);
+    }
+    ctx.fillRect(px, bottom + 4, 1, i % 4 === 0 ? 5 : 2);
+  }
+  ctx.textAlign = "right";
   for (let i = 0; i <= 4; i++) {
     const amount = min + ((max - min) * i) / 4;
-    ctx.fillText(amount.toFixed(2), 0, y(amount) + 4);
-    ctx.strokeStyle = "#4c357a";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(left, y(amount));
-    ctx.lineTo(right, y(amount));
-    ctx.stroke();
+    const py = y(amount);
+    ctx.moveTo(left, py);
+    ctx.lineTo(right, py);
+    if (Math.abs(py - zero) > 14)
+      ctx.fillText(amount.toFixed(2), left - 8, py + 4, left - 10);
   }
-  const ticks = w < 440 ? 2 : 4;
-  for (let i = 0; i <= ticks; i++) {
-    const tick = first + ((last - first) * i) / ticks;
-    ctx.textAlign = i === 0 ? "left" : i === ticks ? "right" : "center";
-    ctx.fillText(
-      last - first > 86400 ? date(tick).slice(0, 5) : date(tick).slice(6, 11),
-      x(tick),
-      h - 6,
-    );
+  ctx.stroke();
+  ctx.fillStyle = "#d1faff";
+  ctx.fillText("0.00", left - 8, zero + 4);
+  ctx.fillRect(left, zero, right - left, 1);
+  ctx.restore();
+}
+function neonNode(ctx, x, y, ink, radius, halo = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (halo) {
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 14);
+    glow.addColorStop(0, ink);
+    glow.addColorStop(1, "transparent");
+    ctx.fillStyle = glow;
+    ctx.fillRect(-14, -14, 28, 28);
   }
-  if (min < 0 && max > 0) {
-    ctx.strokeStyle = "#8d76c4";
-    ctx.beginPath();
-    ctx.moveTo(left, y(0));
-    ctx.lineTo(right, y(0));
-    ctx.stroke();
-  }
-  const trace = (seriesPoints) => {
-    const path = new Path2D();
-    const pts = [[left, y(0)]];
-    path.moveTo(left, y(0));
-    let prev = 0;
-    for (const [stamp, amount] of seriesPoints) {
-      const px = x(stamp);
-      path.lineTo(px, y(prev));
-      path.lineTo(px, y(amount));
-      pts.push([px, y(prev)], [px, y(amount)]);
-      prev = amount;
-    }
-    path.lineTo(right, y(prev));
-    pts.push([right, y(prev)]);
-    return { path, pts };
-  };
-  if (overlaid) {
-    cancelChartPulse();
-    $(".hero").style.setProperty("--pet", "#fa74d0");
-    const totalTrace = trace(points);
-    ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = "#c9bcff80";
-    ctx.lineWidth = 1;
-    ctx.stroke(totalTrace.path);
-    ctx.restore();
-    ctx.lineWidth = 1.8;
-    for (const s of visible) {
-      const { path } = trace(s.points);
-      ctx.strokeStyle = s.ink;
-      ctx.shadowColor = s.ink;
-      ctx.shadowBlur = 6;
-      ctx.stroke(path);
-    }
-    ctx.shadowBlur = 0;
-    if (selectedTime !== null) {
-      ctx.fillStyle = "#09062375";
-      ctx.fillRect(x(t), 0, right - x(t), bottom);
-      ctx.fillStyle = "#fa74d0";
-      ctx.fillRect(x(t), 0, 1, bottom);
-    }
-    for (const s of visible) {
-      const py = y(valueAt(s.points, t));
-      ctx.fillStyle = s.ink;
-      ctx.fillRect(x(t) - 3.5, py - 3.5, 7, 7);
-      ctx.fillStyle = "#10112c";
-      ctx.fillRect(x(t) - 1.5, py - 1.5, 3, 3);
-    }
-    return;
-  }
-  const ink = strategyInk(
-    id,
-    points[points.length - 1][1] < 0 ? "#ff63a4" : "#18ffe3",
-  );
-  $(".hero").style.setProperty("--pet", ink);
-  const curve = trace(points).path;
-  const pts = trace(points).pts;
-  const grad = ctx.createLinearGradient(0, 0, 0, bottom);
-  grad.addColorStop(0, "color-mix(in srgb, " + ink + " 39%, transparent)");
-  grad.addColorStop(1, "color-mix(in srgb, " + ink + " 1%, transparent)");
   ctx.beginPath();
-  ctx.moveTo(left, y(0));
-  let previous = 0;
-  for (const [stamp, amount] of points) {
-    ctx.lineTo(x(stamp), y(previous));
-    ctx.lineTo(x(stamp), y(amount));
-    previous = amount;
-  }
-  ctx.lineTo(right, y(previous));
-  ctx.lineTo(right, bottom);
-  ctx.lineTo(left, bottom);
-  ctx.fillStyle = grad;
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fillStyle = halo ? "#fff" : "#060923";
   ctx.fill();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
+}
+function drawChartPulse(ctx, curve, pts, ink, ts, top, bottom) {
   const cum = [0];
   for (let i = 1; i < pts.length; i++)
     cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const totalLen = cum[cum.length - 1];
-  ctx.lineWidth = 2;
+  const cycle = 3400;
+  const head = (((ts || performance.now()) % cycle) / cycle) * (totalLen + 120) - 60;
+  const dashLen = Math.min(84, totalLen * 0.22);
+  ctx.save();
+  ctx.setLineDash([dashLen, totalLen + 200]);
+  ctx.lineDashOffset = dashLen - head;
+  ctx.lineWidth = 5;
   ctx.strokeStyle = ink;
   ctx.shadowColor = ink;
+  ctx.shadowBlur = 18;
+  ctx.stroke(curve);
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "#ffffff";
   ctx.shadowBlur = 8;
   ctx.stroke(curve);
-  ctx.shadowBlur = 0;
-  if (selectedTime === null && !reduceMotion?.matches && totalLen > 0) {
-    const cycle = 3400;
-    const head = (((ts || performance.now()) % cycle) / cycle) * (totalLen + 120) - 60;
-    const dashLen = Math.min(84, totalLen * 0.22);
-    ctx.save();
-    ctx.setLineDash([dashLen, totalLen + 200]);
-    ctx.lineDashOffset = dashLen - head;
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = ink;
+  ctx.restore();
+  if (head >= 0 && head <= totalLen) {
+    const [hx, hy] = curvePointAt(pts, cum, head);
+    const beam = ctx.createLinearGradient(0, top, 0, bottom);
+    beam.addColorStop(0, "color-mix(in srgb, " + ink + " 0%, transparent)");
+    beam.addColorStop(1, "color-mix(in srgb, " + ink + " 38%, transparent)");
+    ctx.fillStyle = beam;
+    ctx.fillRect(hx - 1, top, 2, bottom - top);
+    ctx.beginPath();
+    ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
     ctx.shadowColor = ink;
-    ctx.shadowBlur = 18;
-    ctx.stroke(curve);
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = "#ffffff";
-    ctx.shadowBlur = 8;
-    ctx.stroke(curve);
-    ctx.restore();
-    if (head >= 0 && head <= totalLen) {
-      const [hx, hy] = curvePointAt(pts, cum, head);
-      const beam = ctx.createLinearGradient(0, 0, 0, bottom);
-      beam.addColorStop(0, "color-mix(in srgb, " + ink + " 0%, transparent)");
-      beam.addColorStop(1, "color-mix(in srgb, " + ink + " 38%, transparent)");
-      ctx.fillStyle = beam;
-      ctx.fillRect(hx - 1, 0, 2, bottom);
-      ctx.beginPath();
-      ctx.arc(hx, hy, 4, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = ink;
-      ctx.shadowBlur = 16;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-    }
-    scheduleChartPulse();
+    ctx.shadowBlur = 16;
+    ctx.fill();
+    ctx.shadowBlur = 0;
   }
-  if (selectedTime !== null) {
-    ctx.fillStyle = "#09062375";
-    ctx.fillRect(x(t), 0, right - x(t), bottom);
-    ctx.fillStyle = "#fa74d0";
-    ctx.fillRect(x(t), 0, 1, bottom);
-  }
-  ctx.fillStyle = selectedTime === null ? ink : "#ff74da";
-  ctx.fillRect(x(t) - 5, y(v) - 5, 10, 10);
-  ctx.fillStyle = "#10112c";
-  ctx.fillRect(x(t) - 2, y(v) - 2, 4, 4);
+  scheduleChartPulse();
 }
 function seek(ts) {
   selectedTime = ts >= data.ts ? null : ts;
@@ -5324,7 +5453,7 @@ function inspect(e) {
   if (!points.length) return;
   const portion = Math.max(
     0,
-    Math.min(1, (e.offsetX - 49) / (canvas.clientWidth - 58)),
+    Math.min(1, (e.offsetX - chartLeft) / (canvas.clientWidth - chartLeft - chartRight)),
   );
   seek(Math.round(+slider.min + portion * (data.ts - slider.min)));
 }
@@ -5444,6 +5573,199 @@ function syncVenueReferral(venue) {
   );
   $("#venue-name").textContent = referral.name;
 }
+// The demo deck is local to the radar. Its ticks cannot update the journal,
+// the ranking, or the real order notification queue.
+function opportunityDeck() {
+  const symbols = "BTC ETH SOL BNB XRP DOGE ADA AVAX LINK SUI TRX OP DOT NEAR LTC TON".split(" ");
+  const durations = ["5m", "15m", "1h", "4h"];
+  const size = symbols.length * durations.length * 2 * 80;
+  const deck = [];
+  return (shown) => {
+    if (!deck.length) {
+      for (let i = 0; i < size; i++) deck.push(i);
+      for (let i = size - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+    }
+    // Keep different symbols on screen, even when the deck rolls over.
+    let k = deck.length - 1;
+    while (k > 0 && shown.some((s) => s.symbol === symbols[deck[k] % symbols.length])) k--;
+    const n = deck[k];
+    deck[k] = deck[deck.length - 1];
+    deck.pop();
+    const market = Math.floor(n / symbols.length);
+    const quote = Math.floor(market / durations.length);
+    return {
+      symbol: symbols[n % symbols.length],
+      duration: durations[market % durations.length],
+      up: quote % 2 === 0,
+      cents: 10 + Math.floor(quote / 2),
+      angle: Math.floor(Math.random() * 360),
+      distance: 16 + Math.random() * 25,
+    };
+  };
+}
+
+// Each tile is drawn once, then recycled while edge-on at the rim of the wheel.
+// The graphic is decorative; only a real acknowledgement can light the agent.
+function paintOpportunity(tile, signal) {
+  const ctx = tile.getContext("2d");
+  if (!ctx) return;
+  const { symbol, up, cents, duration } = signal;
+  const ink = up ? "#43ffca" : "#ff679e";
+  const seed = [...symbol].reduce((v, c) => v * 31 + c.charCodeAt(0), 0);
+  const color = "hsl(" + (seed % 360) + " 95% 72%)";
+  const width = tile.clientWidth, height = tile.clientHeight;
+  if (!width || !height) return;
+  // Stretch only the waveform, keeping the end icons square in both layouts.
+  const scale = Math.min(1.1, height / 36, width / 120);
+  const span = width / scale;
+  tile.width = 2 * width;
+  tile.height = 2 * height;
+  ctx.setTransform(2 * scale, 0, 0, 2 * scale, 0, height - 36 * scale);
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.save();
+  ctx.translate(16, 18);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.5;
+  const sides = 3 + seed % 6;
+  ctx.beginPath();
+  for (let i = 0; i < sides; i++) {
+    const angle = i * Math.PI * 2 / sides;
+    ctx.lineTo(11 * Math.sin(angle), -11 * Math.cos(angle));
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.rotate((seed % 4) * Math.PI / 8);
+  ctx.fillRect(-3.5, -3.5, 7, 7);
+  ctx.restore();
+
+  const path = new Path2D();
+  const count = signal.wave.length - 1;
+  for (let i = 0; i <= count; i++) {
+    const t = i / count;
+    const noise = Math.sin(t * Math.PI) * signal.wave[i];
+    const value = 18 + (up ? -1 : 1) * (t - 0.5) * 18 + noise;
+    path.lineTo(36 + t * (span - 78), value);
+  }
+  const area = new Path2D(path);
+  area.lineTo(span - 42, 34);
+  area.lineTo(36, 34);
+  const shade = ctx.createLinearGradient(0, 0, 0, 34);
+  shade.addColorStop(0, ink + "88");
+  shade.addColorStop(1, ink + "00");
+  ctx.fillStyle = shade;
+  ctx.fill(area);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.8;
+  ctx.stroke(path);
+
+  ctx.translate(span - 148, 0);
+  const bars = ["5m", "15m", "1h", "4h"].indexOf(duration) + 1;
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = i < bars ? ink : "#214056";
+    ctx.fillRect(113 + 4 * i, 27 - 4 * i, 2, 4 + 4 * i);
+  }
+  ctx.fillStyle = ink;
+  ctx.beginPath();
+  ctx.moveTo(137, up ? 8 : 28);
+  ctx.lineTo(131, up ? 16 : 20);
+  ctx.lineTo(143, up ? 16 : 20);
+  ctx.fill();
+  ctx.fillRect(136, up ? 16 : 20 - cents / 8, 2, cents / 8);
+}
+
+function createRadar() {
+  const panel = $("#radar"), feed = $("#radar-feed");
+  const agent = $("#radar-agent"), ticket = $("#radar-order"), echoes = $("#radar-echoes");
+  const next = opportunityDeck(), shown = [], queue = new Map();
+  let current = null, previous = null, lastTs = 0, announcedAt = 0;
+  panel.hidden = false;
+  const slots = 8;
+  for (let i = 0; i < slots; i++) {
+    const tile = document.createElement("canvas");
+    tile.className = "signal";
+    tile.style.setProperty("--phase", (i + 0.5) / slots);
+    feed.append(tile);
+    const refill = () => {
+      const signal = next(shown);
+      signal.wave = Array.from({ length: 19 }, () => (Math.random() - 0.5) * 19);
+      shown[i] = signal;
+      paintOpportunity(tile, signal);
+      const dot = element("i", "", "radar-dot");
+      dot.dataset.side = signal.up ? "up" : "down";
+      dot.style.transform = "rotate(" + signal.angle + "deg) translateY(-" + signal.distance + "%)";
+      echoes.prepend(dot);
+      if (echoes.childElementCount > 3) echoes.lastElementChild.remove();
+    };
+    refill();
+    tile.addEventListener("animationiteration", refill);
+  }
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      shown.forEach((signal, i) => paintOpportunity(feed.children[i], signal));
+    }).observe(feed);
+  }
+
+  function paint() {
+    const index = current ? data.keys.indexOf(current) : -1;
+    const live = index >= 0;
+    panel.classList.toggle("locked", live);
+    for (const row of document.querySelectorAll("#list .line"))
+      row.classList.toggle("ordering", live && row.dataset.key === current);
+    if (!live) {
+      agent.replaceChildren();
+      ticket.replaceChildren();
+      return;
+    }
+    panel.style.setProperty("--agent", strategyInk(index, "#79fff5"));
+    if (window.strategyPets) agent.replaceChildren(window.strategyPets.icon(index));
+    ticket.textContent = [tr("实盘"), data.names[index], tr("已下单"),
+      tr("快照"), date(announcedAt).slice(6)].join(" ");
+  }
+  function playNext() {
+    if (current || !queue.size || document.hidden) return;
+    [current, announcedAt] = queue.entries().next().value;
+    queue.delete(current);
+    const index = data.keys.indexOf(current);
+    if (index < 0) {
+      current = null;
+      playNext();
+      return;
+    }
+    paint();
+    window.strategyPets?.order?.(index);
+    window.sceneSound?.order?.();
+    setTimeout(() => {
+      current = null;
+      paint();
+      playNext();
+    }, 3600);
+  }
+  function update(snapshot) {
+    if (snapshot.ts <= lastTs) return;
+    const signals = snapshot.order_signals ?? {};
+    const fresh = Date.now() / 1000 - snapshot.ts <= 60;
+    if (previous && fresh && !document.hidden) {
+      for (const [key, token] of Object.entries(signals)) {
+        if (token && previous[key] !== token) queue.set(key, snapshot.ts);
+      }
+    }
+    previous = document.hidden ? null : signals;
+    lastTs = snapshot.ts;
+    playNext();
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      queue.clear();
+      previous = null;
+    }
+  });
+  return { paint, update };
+}
+const radar = createRadar();
 function display(snapshot) {
   const previous = data?.keys?.[id];
   data = snapshot;
@@ -5458,6 +5780,7 @@ function display(snapshot) {
     data[key].sort((a, b) => b[0] - a[0]);
 
   render();
+  radar.update(snapshot);
   announceResults();
   const ver = $("#version");
   if (ver) {
@@ -5518,7 +5841,7 @@ try {
 }
 setInterval(() => {
   if (!document.hidden) refresh();
-}, 60000);
+}, 15000);
 document.addEventListener("boardmotion", () => {
   if (boardPaused()) cancelChartPulse();
   else draw();
