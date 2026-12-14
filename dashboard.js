@@ -1,4 +1,7 @@
+(() => {
 "use strict";
+if (window.StrikeDashboardStarted) return;
+window.StrikeDashboardStarted = true;
 
 /* locale.js */
 // Use the Chinese fallback markup as translation keys. Never translate snapshot names.
@@ -5417,3 +5420,5 @@ document.onvisibilitychange = () => {
 };
 
 ;
+
+})();
