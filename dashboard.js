@@ -190,6 +190,11 @@ window.StrikeDashboardStarted = true;
     ],
     活跃度: ["Speed", "行動速度"],
     动态下注: ["Dynamic sizing", "動的サイジング"],
+    调仓时段: ["Sizing hour", "配分対象時刻"],
+    "连胜随结算更新，倍率按整点评估": [
+      "Streaks update at settlement. Sizing is reviewed hourly.",
+      "連勝は決済ごとに更新し、倍率は毎正時に評価します。",
+    ],
     实盘已关闭: ["LIVE DISABLED", "実取引停止"],
     出手场次: ["Entered", "参加数"],
     出手率: ["Entry %", "参加率"],
@@ -4897,12 +4902,13 @@ function renderRoster(all) {
       );
       line.dataset.reason = sz.reason || "";
       line.dataset.live = stat.liveEnabled ? "on" : "disabled";
-      line.setAttribute(
-        "aria-label",
-        tr("动态下注") + " ×" + sz.factor.toFixed(2) +
-          (stat.liveEnabled ? "" : " · 💀 " + tr("实盘已关闭")) +
-          (sz.reason ? " · " + sz.reason : ""),
-      );
+      line.title = [
+        tr("动态下注") + " ×" + sz.factor.toFixed(2),
+        stat.liveEnabled ? "" : "💀 " + tr("实盘已关闭"),
+        sz.hour ? tr("调仓时段") + " " + date(sz.hour).slice(0, 11) + " " + tr("北京时间") : "",
+        tr("连胜随结算更新，倍率按整点评估"),
+      ].filter(Boolean).join(" · ");
+      line.setAttribute("aria-label", line.title + (sz.reason ? " · " + sz.reason : ""));
       label.append(line);
     }
     const profit = cell("profit");
