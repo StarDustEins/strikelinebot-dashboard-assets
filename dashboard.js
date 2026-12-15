@@ -4751,8 +4751,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     ],
     实盘: ["LIVE", "実取引"],
     已下单: ["Order placed", "発注済み"],
-    策略排行: ["Ranking", "戦略順位"],
-    策略收益排行: ["Strategy P&L ranking", "戦略別損益ランキング"],
+    英雄Bot排行: ["Hero Bot Rankings", "英雄Botランキング"],
+    英雄Bot: ["Hero Bot", "英雄Bot"],
+    等级: ["Level", "レベル"],
+    累计投资收益率取整: ["Lifetime ROI truncated to whole percent", "累積投資収益率の小数点以下を切り捨て"],
+    暂无在岗英雄: ["No active heroes", "活動中の英雄はいません"],
     策略: ["Strategy", "戦略"],
     活跃度: ["Speed", "行動速度"],
     动态下注: ["Dynamic sizing", "動的サイジング"],
@@ -10274,7 +10277,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       else if (x <= 164 && width <= 163) left = 164 - width;
       else base = 115 - height;
     }
-    const options = pinned ? [base, base - 16, base - 32] : [y - 53, y - 69, y - 85, y + 5];
+    const options = pinned ? [base] : [y - 53, y - 69, y - 85, y + 5];
+    if (pinned) {
+      for (let v = base - height - 2; v >= camera.top; v -= height + 2) options.push(v);
+    }
     const top = options.find(
       (v) =>
         v >= camera.top &&
@@ -10692,11 +10698,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     if (scene === "front" && general.showName)
       label(tr("呆呆熊将军"), "#ffe28a", 195, 181, taken, true);
-    for (const a of bodies) {
-      const cast = a.messages[0];
-      if (!cast?.target || paused || time - cast.start > 1.85) continue;
+    // Give each caster a name slot before auxiliary skill captions compete for space.
+    // Never change the user's selection or data filter during an automatic highlight.
+    const casters = bodies.filter(a => a.messages[0]?.target && !paused);
+    for (const a of casters) {
       if (a !== focused) drawSelection(a);
-      label(tr(skillNames[cast.job]), skillColors[cast.job], a.px, a.py, taken);
+      if (a.key !== selected)
+        label(a.name, "#ffe28a", a.px, a.py, taken, true);
+      taken.push([a.px - 7, a.py - 50, 14, 12]);
+    }
+    for (const a of casters) {
+      const cast = a.messages[0];
+      if (time - cast.start < 1.85)
+        label(tr(skillNames[cast.job]), skillColors[cast.job], a.px, a.py, taken);
     }
     for (const a of bodies.sort(
       (a, b) =>
@@ -11168,20 +11182,6 @@ $("#rank").onclick = () => {
   $("#list").scrollTop = 0;
   render();
 };
-// Older snapshots only have lifetime profit.
-function growth(net, actor) {
-  if (Number.isFinite(actor?.xp)) {
-    return {xp:actor.xp, level:actor.level, stage:actor.stage,
-      title:tr(["初始","进化","觉醒"][actor.stage-1]), display:String(actor.xp),
-      progress:(actor.xp%10)*10, next:actor.level*10};
-  }
-  const xp = Number.isFinite(net) ? Math.max(0, net) : 0;
-  const level = Math.floor(xp / 100) + 1;
-  const stage = xp >= 1000 ? 3 : xp >= 500 ? 2 : 1;
-  const title = tr(["初始", "进化", "觉醒"][stage - 1]);
-  const display = String(Math.floor(xp * 100 + 1e-8) / 100);
-  return { xp, level, stage, title, display, progress: xp % 100 };
-}
 function streakTier(streak) {
   return streak >= 12 ? 4 : streak >= 8 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
 }
@@ -11236,21 +11236,23 @@ function standings(snapshot, period, windows) {
     const entry = fraction(entered, opportunities),
       win = fraction(wins, closed);
     const resident = snapshot.trainees?.[i] ?? residents.get(i);
-    const g = growth(snapshot.lifetime?.[i], resident);
+    const sz = snapshot.sizing?.[i];
+    const runtime = snapshot.runtime?.[i];
+    const running = !runtime?.state || ["online", "active"].includes(runtime.state) ||
+      (runtime.state === "guard" && runtime.reason === "loss_streak_warning");
     return {
       name,
       i,
-      liveEnabled: snapshot.sizing?.[i]?.live_enabled !== false,
+      liveEnabled: running && sz?.live_enabled !== false && !sz?.entries_paused,
       resident,
-      boost: snapshot.sizing?.[i]?.factor ?? 1,
-      boostReason: snapshot.sizing?.[i]?.reason || "",
+      boost: sz?.factor,
+      level: snapshot.levels?.[i],
       runtime: snapshot.runtime?.[i] || null,
       entry,
       win,
       lifetime: snapshot.lifetime?.[i],
       total: 0,
       settled: false,
-      growth: g,
       activity: 0.65 + 1.35 * (entry ?? 0),
     };
   });
@@ -11259,14 +11261,16 @@ function standings(snapshot, period, windows) {
     stats[row[1]].total += row[6];
   }
   // Compare ratios before display rounding. Remove floating point noise from P&L.
-  const best = { entry: -Infinity, win: -Infinity, lifetime: -Infinity };
-  for (const stat of stats) {
-    stat.profit = stat.settled ? Number(stat.total.toFixed(8)) : null;
-    for (const key of Object.keys(best))
-      if (Number.isFinite(stat[key])) best[key] = Math.max(best[key], stat[key]);
+  const active = stats.filter(stat => stat.liveEnabled);
+  const columns = ["boost", "level", "entry", "win", "lifetime"];
+  for (const stat of stats) stat.leaders = [];
+  for (const key of columns) {
+    let best = -Infinity;
+    for (const stat of active)
+      if (Number.isFinite(stat[key])) best = Math.max(best, stat[key]);
+    for (const stat of active)
+      if (stat[key] === best && Number.isFinite(best)) stat.leaders.push(key);
   }
-  for (const stat of stats)
-    stat.leaders = Object.keys(best).filter((key) => stat[key] === best[key]);
   return stats;
 }
 const maturityChecks = {
@@ -11308,17 +11312,8 @@ function renderMaturity(sizing) {
 }
 const boostPaint = new Map();
 // Scene profiles use stable resident keys, independent of rankings and snapshot order.
-function appendResident(row, label, actor, progress) {
+function appendResident(row, actor) {
   const profile = profiles.get(actor?.key);
-  const meta = element("span", "", "resident-meta");
-  meta.append(
-    element("span", tr(actor?.paper ? "训练" : "实盘"), actor?.paper ? "paper-tag" : "live-tag"),
-    progress,
-  );
-  const boost = label.querySelector(".boost-line");
-  if (boost) meta.append(boost);
-  label.querySelector(".bot-title").after(meta);
-
   if (actor && profile) {
     const action = profile.battle ? (profile.ordered === false ? "防守" : "出战") : destinations[actor.activity];
     const detail = [action && tr(action), ...(profile.equipment ?? [])]
@@ -11328,20 +11323,6 @@ function appendResident(row, label, actor, progress) {
     row.append(element("span", detail, "resident-detail"));
   }
 }
-function levelBar(g) {
-  const progress = element("span", "", "xp-line");
-  progress.dataset.stage = g.stage;
-  const bar = element("span", "", "xp-bar");
-  const fill = element("span", "");
-  fill.style.width = g.progress + "%";
-  bar.append(fill);
-  progress.append(element("span", "Lv." + g.level), bar);
-  progress.setAttribute(
-    "aria-label",
-    "Lv." + g.level + " · " + g.display + " XP",
-  );
-  return progress;
-}
 function compareLifetime(a, b) {
   return Number(Number.isFinite(b)) - Number(Number.isFinite(a)) ||
     (descending ? b - a : a - b) || 0;
@@ -11350,6 +11331,7 @@ let rosterKey;
 const rosterRows = new Map();
 function updateStatuses(stats) {
   for (const { i, runtime } of stats) {
+    if (!rosterRows.has(i)) continue;
     const { button, title } = rosterRows.get(i);
     if (!runtime) delete button.dataset.strategyState;
     else if (button.dataset.strategyState !== runtime.state)
@@ -11363,7 +11345,7 @@ function renderRoster(all) {
   // Heartbeats change status titles independently of the ranking and menu.
   const key = JSON.stringify([
     document.documentElement.lang, paperView, days, descending, id, data.keys,
-    data.rates?.[days], data.sizing,
+    data.rates?.[days], data.sizing, data.levels, stats.map(s => s.liveEnabled),
     stats.map(({ resident, total, settled, lifetime, name }) => {
       const profile = profiles.get(resident?.key);
       return [name, lifetime, total, settled, resident, profile?.color, profile?.battle,
@@ -11394,13 +11376,11 @@ function renderRoster(all) {
   // Latest hourly dynamic-sizing multiplier per strategy (index-aligned), for the boost bar.
   const sizing = data.sizing || [];
   renderMaturity(sizing);
-  const boostMax = Math.max(
-    1,
-    ...sizing.filter((z) => z && z.live_enabled !== false)
-      .map((z) => Number.isFinite(z.factor) ? z.factor : 0),
-  );
+  const boostMax = Math.max(1, ...stats.map(s =>
+    s.liveEnabled && Number.isFinite(s.boost) ? s.boost : 0));
   if (pets) pets.update(stats, id);
-  $("#roster-info").textContent = stats.length;
+  const active = ranked.filter(stat => stat.liveEnabled);
+  $("#roster-info").textContent = active.length;
   const rows = document.createDocumentFragment();
   const options = [new Option(tr("全部策略"), -1)];
   function metric(key, value, leaders = []) {
@@ -11409,7 +11389,10 @@ function renderRoster(all) {
       item.classList.add("leader");
       item.append(element("span", "NO.1", "badge"));
     }
-    if (key === "profit") {
+    if (key === "level") {
+      item.title = tr("累计投资收益率取整");
+      item.append(element("b", Number.isFinite(value) ? String(value) : "—"));
+    } else if (key === "profit") {
       item.append(element("b", Number.isFinite(value) ? signed(value) : "—", color(value)));
     } else {
       const [n, d] = value;
@@ -11418,11 +11401,14 @@ function renderRoster(all) {
     }
     return item;
   }
-  for (const stat of ranked) {
-    const { i, name, lifetime, growth: g, leaders } = stat;
+  // Retired strategies remain available in the historical data picker.
+  for (const {liveEnabled, name, i} of ranked)
+    options.push(new Option(liveEnabled ? name : "💀 " + name + " · " + tr("实盘已关闭"), i));
+  for (const stat of active) {
+    const { i, name, lifetime, leaders } = stat;
     const b = element("button", "", "line" + (paperView ? " training" : "") + (id === i ? " active" : ""));
     b.dataset.strategy = i;
-    b.dataset.live = stat.liveEnabled ? "on" : "disabled";
+    b.dataset.live = "on";
     b.dataset.key = data.keys?.[i] ?? String(i);
     b.setAttribute("aria-pressed", id === i);
     const [entered, opportunities, wins, closed] = data.rates?.[days]?.[i] ?? [];
@@ -11441,8 +11427,8 @@ function renderRoster(all) {
     label.append(element("span", name, "bot-title"));
     const sz = sizing[i];
     if (Number.isFinite(sz?.factor)) {
-      // Applied live multiplier; disabled bots are zero and excluded from normalization.
       const line = element("span", "", "boost-line");
+      if (leaders.includes("boost")) line.classList.add("leader");
       const bar = element("span", "", "boost-bar");
       const fill = element("span", "", "boost-fill");
       const ratio = Math.max(0, Math.min(1, sz.factor / boostMax));
@@ -11468,17 +11454,14 @@ function renderRoster(all) {
       line.append(
         element(
           "span",
-          "×" +
-            sz.factor.toFixed(sz.factor > 0.995 && sz.factor < 1.005 ? 3 : 2),
+          "Boost ×" + sz.factor.toFixed(2),
           "boost-num",
         ),
         bar,
       );
       line.dataset.reason = sz.reason || "";
-      line.dataset.live = stat.liveEnabled ? "on" : "disabled";
       line.title = [
         tr("动态下注") + " ×" + sz.factor.toFixed(2),
-        stat.liveEnabled ? "" : "💀 " + tr("实盘已关闭"),
         sz.hour
           ? tr("调仓时段") +
             " " +
@@ -11496,49 +11479,25 @@ function renderRoster(all) {
       );
       label.append(line);
     }
-    if (sz?.maturity) {
-      const text = maturityText(sz.maturity);
-      const badge = element("span", text.label, "maturity-line");
-      badge.dataset.mature = sz.maturity.tier > 0;
-      badge.title = text.label + " · " + text.detail;
-      label.append(badge);
-      b.title = (b.title || name) + " · " + badge.title;
-    }
-    const progress = levelBar(g);
-    const xpText = g.display + " / " + (g.next ?? g.level * 100) + " XP";
-    b.title = [
-      b.title || name,
-      g.title,
-      xpText,
-      tr("活跃度") + " ×" + stat.activity.toFixed(2),
-      stat.liveEnabled ? "" : "💀 " + tr("实盘已关闭"),
-    ]
-      .filter(Boolean)
-      .join(" · ");
     b.append(
       label,
+      metric("level", stat.level, leaders),
       metric("entry", [entered, opportunities], leaders),
       metric("win", [wins, closed], leaders),
       metric("profit", lifetime, leaders),
     );
-    appendResident(b, label, stat.resident, progress);
+    appendResident(b, stat.resident);
     rosterRows.set(i, { button: b, title: b.title });
     if (profiles.get(stat.resident?.key)) b.setAttribute("aria-expanded", String(id === i));
     b.onclick = () => selectStrategy(id === i ? -1 : i);
     rows.append(b);
-    options.push(
-      new Option(
-        stat.liveEnabled ? name : "💀 " + name + " · " + tr("实盘已关闭"),
-        i,
-      ),
-    );
   }
   updateStatuses(stats);
   list.textContent = "";
   list.append(rows);
   list.closest(".ranking").classList.add("unified");
-  if (!ranked.length)
-    list.append(element("p", tr("暂无已成交策略"), "empty"));
+  if (!active.length)
+    list.append(element("p", tr("暂无在岗英雄"), "empty"));
   if (focus != null)
     list
       .querySelector('[data-key="' + focus + '"]')
@@ -12241,6 +12200,7 @@ function sceneData(snapshot, paper) {
     names: trainees.map(a => a.name),
     keys: trainees.map(a => a.key),
     lifetime: stats.map(s => s.lifetime),
+    levels: stats.map(s => s.level),
     win_streaks: stats.map(s => s.streak),
     runtime: stats.map(s => s.runtime),
     sizing: stats.map(s => ({ factor: s.factor })),
