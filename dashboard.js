@@ -5523,16 +5523,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // Original distant silhouettes, animated independently of strategy and settlement data.
 (() => {
   "use strict";
-  const { sin, cos, round, PI } = Math,
+  const { sin, cos, round, PI, min, max, abs } = Math,
     w = 96,
     h = 60,
-    count = 12,
-    scale = 0.5;
+    scale = 0.3125;
   const ink = "#18131f",
     gold = "#ffcb69",
     light = "#fff6d3",
     red = "#fc653c";
-  function build(kind) {
+  function build(kind, w = 96, h = 60, count = 12, paint) {
     const sheet = document.createElement("canvas");
     sheet.width = w * count;
     sheet.height = h;
@@ -5833,6 +5832,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     for (let i = 0; i < count; i++) {
       c.setTransform(1, 0, 0, 1, i * w + w / 2, h / 2);
+      if (paint) {
+        if (kind === "giant") c.translate(0, 36);
+        paint({ dot, line, ball, shape }, i);
+        continue;
+      }
       const t = (i * PI * 2) / count,
         beat = sin(t);
       function wing(direction, base, altitude, size, back = false) {
@@ -5897,38 +5901,160 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     // Let the local sky color show through without dimming overlapping strokes twice.
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = "destination-in";
-    c.fillStyle = "rgba(0,0,0,0.82)";
+    c.fillStyle = paint ? "rgba(0,0,0,0.88)" : "rgba(0,0,0,0.64)";
     c.fillRect(0, 0, sheet.width, sheet.height);
     c.globalCompositeOperation = "source-over";
     return { frames: [sheet], w, h };
   }
+  // The basalt giant shares a single cached sheet for walking, crouching,
+  // lifting and following through. Its feet are the local origin.
+  const shale = "#45364d", cliff = "#332941", edge = "#96706e", ember = "#ffc47b";
+  const release = [13, -60];
+  // Clear gaps between the canopies and rooftops in both panoramas.
+  const east = [369, 412, 478, 518, 568], west = [412, 369, 179, 101, 70];
+  function giant({ dot, line, ball, shape }, frame) {
+    const walk = frame < 20;
+    const phase = walk ? frame * PI / 10 : 0;
+    // Time, torso offset, throwing hand, elbow. The boulder leaves at frame 16.
+    const keys = [
+      [0, 0, 0, -9, -17, -15, -31],
+      [5, 7, 17, 13, -6, -4, -15],
+      [9, 2, 9, 13, -31, -10, -26],
+      [13, -5, 2, -19, -57, -26, -39],
+      [15, -2, 0, -9, -66, -18, -48],
+      [16, 3, 0, ...release, -3, -52],
+      [18, 8, 6, 29, -36, 14, -34],
+      [21, 4, 4, 15, -19, 1, -29],
+      [25, 0, 0, -9, -17, -15, -31],
+    ];
+    const k = walk ? 0 : frame - 20;
+    const i = keys.findIndex(row => row[0] > k);
+    const a = keys[i - 1], b = keys[i];
+    const [dx, dy, hand, palm, elbow, joint] = a.slice(1).map((n, j) =>
+      round(n + (b[j + 1] - n) * (k - a[0]) / (b[0] - a[0])));
+    const y = dy - 39 - round(2 * sin(phase) ** 2);
+    const reach = round(9 * sin(phase));
+    const limb = (x, y, u, v, width, color) => {
+      line(x - width / 2, y - width / 2, u - width / 2, v - width / 2, color, width);
+      line(x + width / 2 - 2, y - 1, u + width / 2 - 2, v - 1, edge);
+    };
+    for (const s of [-1, 1]) {
+      const x = s * round(7 * cos(phase));
+      const lift = max(0, s * sin(phase));
+      const knee = x * 0.6 + 3 + 6 * lift + dy / 3;
+      const foot = -3 - round(6 * lift);
+      limb(s * 5 + dx / 3, -23 + dy / 2, knee, -13, 10, s < 0 ? cliff : shale);
+      limb(knee, -13, x, foot, 8, cliff);
+      dot(x - 4, foot, cliff, 13, 4);
+    }
+    // A second arm swings in opposition to the nearer arm.
+    limb(dx + 8, y, 13 - reach, y + 14, 9, cliff);
+    ball(13 - reach, y + 17, 5, cliff);
+    shape(shale, [[-10 + dx, y - 6], [10 + dx, y - 7], [13 + dx, y + 4],
+      [7, -18 + dy / 2], [-8, -19 + dy / 2], [-14 + dx, y + 5]], cliff);
+    for (let j = 0; j < 4; j++) {
+      const u = dx - 16 + j * 4;
+      shape(shale, [[u, y - 4], [u - 3, y - 10 - j % 2 * 4], [u + 6, y - 5]], cliff);
+      line(u - 2, y - 9 - j % 2 * 4, u + 5, y - 5, edge);
+    }
+    const head = dx + 6;
+    ball(head, y - 9, 8, cliff);
+    dot(head - 4, y - 16, edge, 9, 2);
+    dot(head - 4, y - 14, shale, 10, 4);
+    dot(head + 1, y - 10, ember, 5, 1);
+    dot(head + 4, y - 10, "#fff4cb", 1, 2);
+    line(head + 1, y, head + 6, y + 3, edge);
+    line(head + 6, y + 3, head + 2, y + 8, "#ec8561");
+    dot(head + 3, y + 3, ember, 2, 2);
+    limb(dx - 9, y, elbow + reach / 2, joint, 11, cliff);
+    limb(elbow + reach / 2, joint, hand + reach, palm, 8, shale);
+    ball(hand + reach, palm, 5, cliff);
+    ball(dx - 10, y, 8, cliff);
+    ball(dx - 10, y - 1, 6, shale);
+    dot(dx - 14, y - 6, edge, 8, 2);
+    line(dx - 14, y - 2, dx - 9, y + 1, "#d87a59");
+    if (k >= 5 && k < 16) rock({ ball, dot }, k, hand, palm);
+  }
+  function rock({ ball, dot }, frame, x = 0, y = 0) {
+    ball(x, y, 6, cliff);
+    ball(x - 1, y - 1, 4, shale);
+    dot(x - 3, y - 5, edge, 6, 1);
+    dot(x + 3 * cos(frame), y + 3 * sin(frame), edge, 2, 2);
+  }
+  function rubble({ ball, dot }, frame) {
+    const t = frame / 19;
+    for (let j = -4; j <= 4; j++) {
+      const x = j * (1 + 5 * t);
+      const y = -4 * t * (1 - t) * (19 - 2 * abs(j));
+      if (t < 0.75) dot(x, y, j % 2 ? cliff : ember, 2, 2);
+      const radius = round((6 - abs(j)) * (1 - t));
+      if (radius) ball(x, y / 2 - t * 9, radius, j % 2 ? "#cb8e78" : "#ac7470");
+    }
+    if (frame < 4) ball(0, -2, 7 - frame, "#ffe2a0");
+  }
+  const giantSheet = () => build("giant", 80, 80, 45, giant);
+  const rockSheet = () => build("rock", 16, 16, 8, rock);
+  const dustSheet = () => build("dust", 56, 52, 20, rubble);
+  window.drawTownGiant = (draw, seconds, { trail, peaks }) => {
+    const age = seconds % 1800;
+    if (age >= 180) return;
+    const dir = Math.floor(seconds / 1800) % 2 ? -1 : 1;
+    // 150 seconds of walking plus five six-second stops, mirrored on return.
+    const stop = min(4, max(0, Math.floor((age - 20) / 30)));
+    const local = age - 20 - stop * 30;
+    const walked = age - stop * 6 - min(6, max(0, local));
+    const x = round((dir === 1 ? -36 : 676) + dir * walked * 712 / 150);
+    const ground = trail[min(639, max(0, x))];
+    const frame = local >= 0 && local < 4.16
+      ? 20 + Math.floor(local * 6) : Math.floor(walked * 5) % 20;
+    draw("horizon/giant", giantSheet, x - dir * 40, ground - 76, frame, dir);
+    const elapsed = local - 16 / 6;
+    if (elapsed < 0 || elapsed >= 4.8) return;
+    const from = round((dir === 1 ? -36 : 676) + dir * (20 + stop * 24) * 712 / 150);
+    const target = (dir === 1 ? east : west)[stop];
+    const endY = peaks[target];
+    if (elapsed < 3) {
+      const t = elapsed / 3;
+      const u = from + dir * release[0], v = trail[from] + release[1];
+      const arc = min(34, v - 66);
+      const px = round(u + (target - u) * t);
+      const py = round(v + (endY - v) * t - 4 * arc * t * (1 - t));
+      draw("horizon/rock", rockSheet, px - 8, py - 8, Math.floor(elapsed * 8) % 8);
+    } else {
+      draw("horizon/dust", dustSheet, target - 28, endY - 26, Math.floor((elapsed - 3) * 20 / 1.8));
+    }
+  };
   // Use the render clock so hiding the tab or reducing motion also stops the flight.
   window.createSkyFlight = (random = Math.random) => {
     const species = ["dragon", "demon", "angel"];
-    let start = -5,
+    let start,
       kind,
       direction,
       duration,
+      interval,
       height;
     function choose() {
       const choices = species.filter((s) => s !== kind);
       kind = choices[Math.floor(random() * choices.length)];
       direction = random() < 0.5 ? 1 : -1;
       duration = 17 + random() * 6;
-      height = 89 + random() * 10;
+      height = 78 + random() * 5;
+      // Stretch the old full cycle tenfold without slowing the crossing.
+      interval = 10 * (duration + 3 + random() * 12);
     }
     choose();
+    start = random() * interval - duration;
     return (draw, time) => {
-      const p = (time - start) / duration;
-      if (p >= 1) {
-        start = time + 3 + random() * 12;
+      if (time >= start + interval) {
+        start += interval;
         choose();
-        return;
+        if (time >= start + interval) start = time + random() * interval;
       }
-      if (p < 0) return;
+      const p = (time - start) / duration;
+      if (p < 0 || p >= 1) return;
       const x = round(-w * scale + (640 + w * scale) * p);
       const arc = p * PI * 2,
-        drift = 6 * sin(arc + direction) + 2 * sin(arc * 2 + height),
+        drift = 3 * sin(arc + direction) + sin(arc * 2 + height),
         // Linger near the raised pose between bursts of wingbeats.
         cycle = time * 8,
         phase = (cycle * PI) / 6,
@@ -6114,17 +6240,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         },
         32,
       );
-    c = background.getContext("2d");
-    function ridge(points, shadow, lit) {
+    // Paint the far ridge into the sky. Passing giants stand between the two
+    // ridges, with the closer ridge masking their feet and the forest in front.
+    const peaks = new Uint8Array(640), trail = new Uint8Array(640);
+    function ridge(points, shadow, lit, profile) {
       let rough = 0;
       for (let j = 1; j < points.length; j++) {
         const [x0, y0] = points[j - 1],
           [x1, y1] = points[j];
         for (let x = x0; x < x1; x++) {
           rough = rough * 0.83 + r(5) - 2;
-          const y = round(
-            y0 + ((x - x0) * (y1 - y0)) / (x1 - x0) + rough * 0.74,
-          );
+          const slope = y0 + ((x - x0) * (y1 - y0)) / (x1 - x0);
+          const y = round(slope + rough * 0.74);
+          profile[x] = profile === peaks ? y : round(slope) + 5;
           box(x, y, 1, 209 - y, shadow);
           // Keep the random stream independent of the moving sun.
           const towardValley = x < 342 ? y0 < y1 : y0 > y1;
@@ -6156,7 +6284,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         ? sky("#3e5975", "#85b3ba", "#b8706b")
         : sky("#572836", "#ab5551", "#942d39"),
       castle ? sky("#7a99a7", "#e3e7cf", "#f6ad79") : haze,
+      peaks,
     );
+    c = background.getContext("2d");
     ridge(
       [
         [0, 124],
@@ -6173,6 +6303,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         ? sky("#2c435c", "#528e92", "#8d5865")
         : sky("#341d31", "#7a4147", "#5d263d"),
       castle ? sky("#39536e", "#76a092", "#9e6168") : "#ff855129",
+      trail,
     );
     // Each conifer has a broken central trunk and irregular drooping boughs.
     function pine(x, y, h, col, shine) {
@@ -7082,7 +7213,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       1,
     );
     foreground.push(details.pop());
-    return { skyLayer, background, details, foreground };
+    return { skyLayer, background, details, foreground, peaks, trail };
   };
 })();
 
@@ -8972,6 +9103,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     ];
   }
   const flight = window.createSkyFlight?.();
+  // Keep scenery on a shared, wall-clock-seeded timeline across both tabs.
+  // Combat caps its frame step, but a slow GPU must not extend a three-minute visit.
+  const epoch = Date.now() / 1000;
+  let landscape = 0;
   let minute, minuteTimer;
   function refreshMap(force = false) {
     const now = Date.now();
@@ -10527,9 +10662,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   // The river continues across both views. Launch lanterns from the boat's
   // position at release, never dragging them along with its current position.
   function crossing() {
-    const journey = time + 10;
-    const trip = Math.floor(journey / 44);
-    const t = journey % 44;
+    const journey = epoch + landscape;
+    const trip = Math.floor(journey / 440);
+    const t = journey % 440;
     const dir = trip % 2 ? -1 : 1;
     const bow = (age) => (dir === 1 ? -80 : 720) + dir * age * 21;
     const x = bow(t);
@@ -10603,7 +10738,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   function paint(dt) {
     refreshMap();
     view.draw(map.skyLayer, () => still(map.skyLayer), 0, 0);
-    flight?.(view.draw, time);
+    flight?.(view.draw, landscape);
+    window.drawTownGiant?.(view.draw, epoch + landscape, map);
     view.draw(map.background, () => still(map.background), 0, 0);
     layer(map.details);
     const crowd = [];
@@ -10843,6 +10979,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     // Keep the 8–12 fps sprite animation smooth at about 20 scene paints/s.
     if (paused || !last || now - last >= 48) {
       const dt = paused || !last ? 0 : clamp((now - last) / 1000, 0, 0.05);
+      if (!paused && last) landscape += Math.max(0, (now - last) / 1000);
       time += dt;
       last = now;
       paint(dt);
