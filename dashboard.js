@@ -4868,6 +4868,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     待结算: ["Pending", "未決済"],
     回放这笔结算: ["Replay this result", "この決済を再生"],
     已成交: ["Filled", "約定済み"],
+    未成交: ["Unfilled", "未約定"],
+    部分成交: ["Partial", "一部約定"],
+    "已成交·停单": ["Filled · stopped", "約定・発注停止"],
     被拒绝: ["Rejected", "拒否"],
     已过期: ["Expired", "期限切れ"],
     所选时段暂无记录: [
@@ -11818,7 +11821,9 @@ const STATUS_LABELS = {
   attempt_used: "单发完成",
   insufficient_daily_budget: "今日预算不足一笔",
   working_orders: "挂单",
+  lp_working: "挂单",
   holding: "持仓",
+  lp_filled: "已成交·停单",
   running: "运行中",
   status_stale: "状态过期",
   no_runtime_snapshot: "未上报",
@@ -11965,7 +11970,8 @@ function renderRoster(all) {
   // Heartbeats change status titles independently of the ranking and menu.
   const key = JSON.stringify([
     document.documentElement.lang, paperView, days, descending, id, data.keys,
-    data.rates?.[days], data.sizing, data.roi, data.bet, stats.map(s => [s.liveEnabled, s.combo]),
+    data.rates?.[days], data.sizing, data.roi, data.bet,
+    stats.map(s => [s.liveEnabled, s.combo, s.runtime?.state, s.runtime?.reason]),
     stats.map(({ resident, total, settled, lifetime, name }) => {
       const profile = profiles.get(resident?.key);
       return [name, lifetime, total, settled, resident, profile?.color, profile?.battle,
@@ -12063,7 +12069,8 @@ function renderRoster(all) {
       b.onpointerleave = () => pets.highlight?.(-1);
     }
     label.append(element("span", name, "bot-title"));
-    if (stat.runtime && !["online", "active", "guard"].includes(stat.runtime.state)) {
+    if (stat.runtime && (["lp_working", "lp_filled"].includes(stat.runtime.reason) ||
+        !["online", "active", "guard"].includes(stat.runtime.state))) {
       const chip = element(
         "span",
         tr(STATUS_LABELS[stat.runtime.reason] || stat.runtime.state),
@@ -12276,8 +12283,10 @@ function table() {
         !sec ? "copy-market" : sec === 900 ? "long" : "short",
       ),
     );
-    market.dataset.open = tr("开盘");
-    market.append(document.createTextNode(date(start).slice(0, 11)));
+    if (side !== "LP") {
+      market.dataset.open = tr("开盘");
+      market.append(document.createTextNode(date(start).slice(0, 11)));
+    }
     if (actions) {
       row.append(
         element("td", date(ts)),
@@ -12286,7 +12295,7 @@ function table() {
         element(
           "td",
           tr(action === "sell" ? "卖出" : "买入") + " " + side,
-          ["UP", "YES"].includes(side) ? "pos" : side === "—" ? "" : "neg",
+          ["UP", "YES"].includes(side) ? "pos" : ["—", "LP"].includes(side) ? "" : "neg",
         ),
         element("td", fmt(a)),
         element("td", fmt(b)),
