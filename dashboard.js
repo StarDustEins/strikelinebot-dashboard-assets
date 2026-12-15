@@ -4588,6 +4588,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     "按累计已实现收益排序": ["Sort by lifetime realized P&L", "通算実現損益順"],
     结算: ["Settlements", "決済"],
     切换场景: ["Switch scene", "シーン切替"],
+    向左查看: ["Pan left", "左へ移動"],
+    向右查看: ["Pan right", "右へ移動"],
+    场景水平位置: ["Scene position", "シーンの表示位置"],
+    全景: ["Full view", "全景"],
+    近景: ["Zoom in", "拡大"],
     前线: ["Frontline", "前線"],
     呆呆熊将军: ["General Dazed Bear", "ぽやクマ将軍"],
     铃兰副官: ["Adjutant Lily", "スズラン副官"],
@@ -9430,6 +9435,72 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   const icons = new Map();
   // Map, sprites and depth sorting stay in 640 × 320 world coordinates.
   const camera = { top: 56, width: 640, height: 256, scale: 2 };
+  // On phones the browser scrolls a single, uniformly scaled panorama. Keep
+  // the visible bounds in world coordinates for signs, rewards and selection.
+  const viewport = world?.parentElement;
+  const frameBounds = { left: 0, right: camera.width, labelScale: 1 };
+  const panPosition = { front: 0.45, castle: 0.4 };
+  let locate = null;
+  function bindViewport() {
+    if (!viewport) return;
+    const pan = document.getElementById("scene-pan");
+    const left = document.getElementById("scene-left");
+    const right = document.getElementById("scene-right");
+    const zoom = document.getElementById("scene-zoom");
+    function syncBounds() {
+      const width = viewport.clientWidth, extent = viewport.scrollWidth;
+      if (!width) return;
+      const offset = clamp(viewport.scrollLeft, 0, extent - width);
+      frameBounds.left = camera.width * offset / extent;
+      frameBounds.right = camera.width * (offset + width) / extent;
+      if (extent > width) panPosition[scene] = offset / (extent - width);
+      pan.value = Math.round(100 * panPosition[scene]);
+      pan.disabled = extent <= width;
+      left.disabled = offset <= 0;
+      right.disabled = offset >= extent - width - 1;
+      request();
+    }
+    function restore() {
+      frameBounds.labelScale = clamp(810 / (world.clientWidth || 1280), 1, 2.5);
+      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) * panPosition[scene];
+      syncBounds();
+    }
+    pan.oninput = () => {
+      panPosition[scene] = pan.valueAsNumber / 100;
+      restore();
+    };
+    const step = direction => viewport.scrollBy({
+      left: direction * viewport.clientWidth * 0.6,
+      behavior: paused ? "instant" : "smooth",
+    });
+    left.onclick = () => step(-1);
+    right.onclick = () => step(1);
+    zoom.onclick = () => {
+      const full = viewport.classList.toggle("full");
+      zoom.querySelector("span").hidden = full;
+      zoom.lastElementChild.hidden = !full;
+      restore();
+    };
+    viewport.addEventListener("scroll", syncBounds, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(restore).observe(viewport);
+    else window.addEventListener("resize", restore);
+    restore();
+    return restore;
+  }
+  let restoreViewport;
+  function revealActor(bodies) {
+    if (!locate) return;
+    const a = bodies.find(actor => actor.key === locate);
+    locate = null;
+    if (!a || !restoreViewport) return;
+    const { left, right } = frameBounds;
+    const span = right - left;
+    if (span >= camera.width) return;
+    // Leave hand-panned views alone on polling, movement and rank changes.
+    if (a.px >= left + 38 && a.px <= right - 38) return;
+    panPosition[scene] = clamp((a.px - span / 2) / (camera.width - span), 0, 1);
+    restoreViewport();
+  }
   const street = 226;
   const doors = {
     food: [36, 209],
@@ -9549,7 +9620,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     species: (i) => art.role(look(i)),
     update(rows, id) {
       stats = rows;
-      selected = actorAt(id)?.key ?? null;
+      const next = actorAt(id)?.key ?? null;
+      if (selected !== next) locate = next;
+      selected = next;
       hover = null;
       request();
     },
@@ -9561,8 +9634,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       const a = index == null
         ? Array.from(live.values()).find((actor) => actor.name === name)
         : live.get(index);
-      if (!a || paused || !visible || document.hidden || mode !== "回放") return;
-      bubble(a, profit, tr("回放") + " ", effect ?? (profit < 0 ? "hurt" : "loot"));
+      if (!a || scene !== "front" || !visible || document.hidden || mode !== "回放") return;
+      locate = a.key;
+      if (!paused)
+        bubble(a, profit, tr("回放") + " ", effect ?? (profit < 0 ? "hurt" : "loot"));
       request();
     },
   };
@@ -9887,6 +9962,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if ((next !== "front" && next !== "castle") || next === scene) return;
       chests.length = 0;
       scene = next;
+      locate = null;
+      restoreViewport?.();
       targetsOnScreen = [];
       for (const a of agents.values()) a.screenX = a.screenY = null;
       selected = hover = null;
@@ -10782,17 +10859,20 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       ]);
     }
     const [short, w] = widths.get(key);
+    const { left: edge, right } = frameBounds;
+    if (x < edge || x > right) return false;
     // Keep a selected name legible when the panorama shrinks to phone width.
-    const zoom = pinned ? clamp(780 / (world.clientWidth || 1280), 1, 2.25) : 1;
+    const zoom = Math.min((right - edge - 4) / w, pinned ? frameBounds.labelScale : 1);
     const width = Math.ceil(w * zoom);
     const height = Math.ceil(15 * zoom);
-    let left = clamp(x - Math.floor(width / 2), 1, 639 - width);
+    const min = Math.ceil(edge) + 1, max = Math.floor(right) - 1 - width;
+    let left = clamp(x - Math.floor(width / 2), min, max);
     let base = y - 51 - height;
     // Keep long phone labels clear of both bears. Slide a label
     // along its own bank first, or lift it above the platform if too wide.
     if (pinned && scene === "front" && base + height > 124 && left < 225 && left + width > 136) {
-      if (x >= 225 && width <= 414) left = 225;
-      else if (x <= 136 && width <= 135) left = 136 - width;
+      if (x >= 225 && max >= 225) left = 225;
+      else if (x <= 136 && min + width <= 136) left = 136 - width;
       else base = 124 - height;
     }
     const options = pinned ? [base] : [y - 53, y - 69, y - 85, y + 5];
@@ -11140,7 +11220,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     const enter = Math.min(1, age / 0.2);
     const zoom = 1 - 0.24 * (1 - enter) ** 2 - 0.22 * Math.max(0, (age - 1.8) / 0.2) ** 2;
-    const cx = camera.width / 2, cy = camera.top + camera.height / 2;
+    const cx = (frameBounds.left + frameBounds.right) / 2, cy = camera.top + camera.height / 2;
     const amount = (a.paper ? tr("训练") + " " : "") + msg.text;
     view.draw(JSON.stringify(["chest-card", a.name, amount, fontVersion]),
       () => chestCard(a.name, amount), cx - 150 * zoom, cy - 117 * zoom, 0, 1, zoom);
@@ -11230,6 +11310,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       bodies.push(a);
     }
+    revealActor(bodies);
     const taken = [];
     // Treat one of the occupied beds in turn. No extra combatant or order is created.
     const patients = scene === "front"
@@ -11463,6 +11544,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         wake();
       }).observe(world);
     view = renderer(app);
+    restoreViewport = bindViewport();
     bindSelection();
     request();
   }
@@ -11764,7 +11846,7 @@ function selectStrategy(index, source = "picker") {
   if (source === "ranking") return;
   revealStrategy(index);
   if (source === "picker" && index >= 0 && window.strategyPets?.hasActor?.(index)) {
-    const map = $("#world");
+    const map = $("#scene-panel");
     const rect = map.getBoundingClientRect();
     if (rect.bottom < 0.9 * rect.height || rect.top > innerHeight - 0.9 * rect.height)
       map.scrollIntoView({ block: "center", behavior: reduceMotion?.matches ? "instant" : "smooth" });
@@ -12228,7 +12310,8 @@ function render() {
       .slice()
       .reverse()
       .map((r) => [r[0], (total += r[6])]);
-    setTotal(total, points.length > 0, true);
+    // Only animate updates within one series. Never count from live into paper.
+    setTotal(total, points.length > 0, key === chartKey);
   }
   // A newer clock moves the x-axis even when no settlements have arrived.
   if (changed || chartStamp !== data.ts || drawnTime !== selectedTime) draw();
@@ -12772,8 +12855,25 @@ function inspect(e) {
   );
   seek(Math.round(+slider.min + portion * (data.ts - slider.min)));
 }
-canvas.onpointerdown = inspect;
-canvas.onpointermove = inspect;
+// Wait for a tap or horizontal drag. A vertical swipe through the chart
+// should scroll the page without pinning the P&L to a historical value.
+let chartTouch = null;
+canvas.onpointerdown = (e) => {
+  if (e.pointerType !== "touch") return inspect(e);
+  chartTouch = e.isPrimary ? { x: e.clientX, y: e.clientY } : null;
+};
+canvas.onpointermove = (e) => {
+  if (e.pointerType !== "touch") return inspect(e);
+  if (!chartTouch) return;
+  const dx = Math.abs(e.clientX - chartTouch.x), dy = Math.abs(e.clientY - chartTouch.y);
+  if (dy > dx && dy > 6) chartTouch = null;
+  else if (dx > 6) inspect(e);
+};
+canvas.onpointerup = (e) => {
+  if (chartTouch && e.pointerType === "touch") inspect(e);
+  chartTouch = null;
+};
+canvas.onpointercancel = () => { chartTouch = null; };
 canvas.onpointerleave = (e) => {
   if (e.pointerType === "mouse" && data) seek(data.ts);
 };
@@ -12819,8 +12919,9 @@ function playResult(row) {
     window.strategyPets?.result(name,profit,date(ts),mode,effect,i);
   };
   selectScene($("#front-tab"));
-  lastReplay = resultKey(row);
-  const map = $("#world");
+  const key = resultKey(row);
+  lastReplay = key;
+  const map = $("#scene-panel");
   map.scrollIntoView({ block: "center" });
   const outcome = $("#outcome");
   const amount = profit === null ? tr("待结算") : signed(profit) + " U";
@@ -12828,11 +12929,14 @@ function playResult(row) {
   outcome.hidden = false;
   clearTimeout(outcomeTimer);
   outcomeTimer = setTimeout(() => { outcome.hidden = true; }, 3600);
-  // The scene suspends offscreen. Replay after its visibility observer resumes.
+  // The panel can intersect before the canvas receives its visibility callback.
+  // Wait one frame for both observers and discard a superseded replay.
   if (!window.IntersectionObserver) return play();
   const observer = new IntersectionObserver(([entry]) => {
     observer.disconnect();
-    if (entry.isIntersecting) play();
+    if (entry.isIntersecting) requestAnimationFrame(() => {
+      if (!paperView && lastReplay === key) play();
+    });
   });
   observer.observe(map);
 }
