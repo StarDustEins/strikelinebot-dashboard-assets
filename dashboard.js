@@ -4800,6 +4800,7 @@ const STATUS_LABELS = {
   toxic_guard: "毒流守卫",
   loss_streak_warning: "连败预警",
   attempt_used: "单发完成",
+  insufficient_daily_budget: "今日预算不足一笔",
   working_orders: "挂单",
   holding: "持仓",
   running: "运行中",
