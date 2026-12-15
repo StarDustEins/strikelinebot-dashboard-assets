@@ -196,6 +196,30 @@ window.StrikeDashboardStarted = true;
       "連勝は決済ごとに更新し、倍率は毎正時に評価します。",
     ],
     实盘已关闭: ["LIVE DISABLED", "実取引停止"],
+    策略状态: ["Strategy status", "戦略ステータス"],
+    今日: ["Today", "本日"],
+    今日PnL: ["Today PnL", "本日PnL"],
+    连续亏损: ["Consecutive losses", "連続損失"],
+    更新于: ["Updated", "更新"],
+    暂停: ["PAUSED", "一時停止"],
+    排空: ["DRAINING", "ドレイン中"],
+    回撤暂停: ["DRAWDOWN HALT", "DD停止"],
+    估值暂停: ["MTM HALT", "評価停止"],
+    未对账: ["UNRECONCILED", "未照合"],
+    对账中: ["RECONCILING", "照合中"],
+    网络挂起: ["NET HOLD", "通信保留"],
+    连败冷却: ["LOSS COOLDOWN", "連敗冷却"],
+    风控冷却: ["RISK COOLDOWN", "リスク冷却"],
+    延迟守卫: ["LATENCY GUARD", "遅延ガード"],
+    毒流守卫: ["TOXIC GUARD", "トキシック"],
+    连败预警: ["LOSS WARNING", "連敗警告"],
+    单发完成: ["ONE-SHOT DONE", "単発完了"],
+    挂单: ["ORDERS", "注文中"],
+    持仓: ["OPEN", "保有中"],
+    运行中: ["ONLINE", "稼働中"],
+    状态过期: ["STALE", "古い状態"],
+    未上报: ["NO REPORT", "未報告"],
+    未知: ["UNKNOWN", "不明"],
     出手场次: ["Entered", "参加数"],
     出手率: ["Entry %", "参加率"],
     胜率: ["Win %", "勝率"],
@@ -4762,6 +4786,54 @@ function growth(net) {
 function streakTier(streak) {
   return streak >= 12 ? 4 : streak >= 8 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
 }
+const STATUS_LABELS = {
+  entries_paused: "暂停",
+  draining: "排空",
+  drawdown_paused: "回撤暂停",
+  valuation_paused: "估值暂停",
+  unreconciled_buy: "未对账",
+  unreconciled_orders: "对账中",
+  network_hold: "网络挂起",
+  loss_streak_cooldown: "连败冷却",
+  sizing_cooldown: "风控冷却",
+  latency_guard: "延迟守卫",
+  toxic_guard: "毒流守卫",
+  loss_streak_warning: "连败预警",
+  attempt_used: "单发完成",
+  working_orders: "挂单",
+  holding: "持仓",
+  running: "运行中",
+  status_stale: "状态过期",
+  no_runtime_snapshot: "未上报",
+};
+const STATUS_ICONS = {
+  paused: "💫",
+  halted: "💫",
+  cooldown: "💫",
+  guard: "🛡️",
+  offline: "⚠️",
+  unknown: "❔",
+  done: "🏁",
+  active: "⚡",
+  online: "●",
+};
+function statusTitle(rt) {
+  if (!rt) return "";
+  const label = tr(STATUS_LABELS[rt.reason] || rt.reason || "未知");
+  const parts = [tr("策略状态") + ": " + label + " (" + rt.reason + ")"];
+  if (rt.daily_wl) parts.push(tr("今日") + " " + rt.daily_wl);
+  if (Number.isFinite(rt.daily_pnl))
+    parts.push(
+      tr("今日PnL") +
+        " " +
+        (rt.daily_pnl >= 0 ? "+" : "") +
+        rt.daily_pnl.toFixed(4) +
+        "U",
+    );
+  if (rt.losses > 0) parts.push(tr("连续亏损") + " " + rt.losses);
+  if (rt.updated_ts) parts.push(tr("更新于") + " " + date(rt.updated_ts));
+  return parts.join(" · ");
+}
 function standings(snapshot, period, windows) {
   const stats = snapshot.names.map((name, i) => {
     const [entered, opportunities, wins, closed] = snapshot.rates[period][i];
@@ -4776,6 +4848,7 @@ function standings(snapshot, period, windows) {
       liveEnabled: snapshot.sizing?.[i]?.live_enabled !== false,
       boost: snapshot.sizing?.[i]?.factor ?? 1,
       boostReason: snapshot.sizing?.[i]?.reason || "",
+      runtime: snapshot.runtime?.[i] || null,
       entry,
       win,
       total: 0,
@@ -4883,12 +4956,25 @@ function renderRoster(all) {
       badge.title = tr("当前连胜") + " " + streak + " " + tr("场");
       statusCell.append(badge);
     }
-    if (!stat.liveEnabled) {
+    const rt = stat.runtime;
+    const stateLabel =
+      rt && (STATUS_LABELS[rt.reason] ? tr(STATUS_LABELS[rt.reason]) : rt.reason);
+    const stateIcon = (rt && STATUS_ICONS[rt.state]) || "❔";
+    const stateText = rt ? stateIcon + " " + stateLabel : "";
+    if (!stat.liveEnabled && (!rt || rt.state === "disabled")) {
       const disabled = element("span", "💀", "live-disabled-badge");
       disabled.title = tr("实盘已关闭");
       disabled.setAttribute("aria-label", tr("实盘已关闭"));
       statusCell.append(disabled);
       b.setAttribute("aria-label", name + " · 💀 " + tr("实盘已关闭"));
+    } else if (rt) {
+      const badge = element("span", stateText, "strategy-status-badge");
+      badge.dataset.state = rt.state;
+      badge.dataset.reason = rt.reason || "";
+      badge.title = statusTitle(rt);
+      badge.setAttribute("aria-label", badge.title);
+      statusCell.append(badge);
+      b.dataset.strategyState = rt.state;
     }
     if (!statusCell.childNodes.length)
       statusCell.append(element("span", "—", "status-empty"));
@@ -4956,6 +5042,7 @@ function renderRoster(all) {
       xpText,
       tr("活跃度") + " ×" + stat.activity.toFixed(2),
       stat.liveEnabled ? "" : "💀 " + tr("实盘已关闭"),
+      statusTitle(rt),
     ].filter(Boolean).join(" · ");
     b.append(
       label,
