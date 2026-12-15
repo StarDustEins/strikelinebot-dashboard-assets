@@ -10265,8 +10265,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const zoom = pinned ? clamp(780 / (world.clientWidth || 1280), 1, 2.25) : 1;
     const width = Math.ceil(w * zoom);
     const height = Math.ceil(15 * zoom);
-    const left = clamp(x - Math.floor(width / 2), 1, 639 - width);
-    const base = y - 51 - height;
+    let left = clamp(x - Math.floor(width / 2), 1, 639 - width);
+    let base = y - 51 - height;
+    // Keep long phone labels clear of the general's face. Slide a label
+    // along its own bank first, or lift it above the platform if too wide.
+    if (pinned && scene === "front" && base + height > 115 && left < 225 && left + width > 164) {
+      if (x >= 225 && width <= 414) left = 225;
+      else if (x <= 164 && width <= 163) left = 164 - width;
+      else base = 115 - height;
+    }
     const options = pinned ? [base, base - 16, base - 32] : [y - 53, y - 69, y - 85, y + 5];
     const top = options.find(
       (v) =>
@@ -10645,6 +10652,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     reactions(bodies, music);
     crossing();
     if (scene === "front") {
+      taken.push([165, 116, 59, 74]);
       startledFlock();
       drawInvasion(taken);
     } else {
