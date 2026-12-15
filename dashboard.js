@@ -4824,6 +4824,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     "收益 U · XP": ["P&L U · XP", "損益 U · XP"],
     "个策略 · 小字为场次": ["strategies · counts below", "戦略 · 下段は回数"],
     结算收益: ["Settlements", "決済損益"],
+    下注行动: ["Betting Actions", "下注アクション"],
+    结算收益与下注行动: ["Settlements and betting actions", "決済損益と下注アクション"],
+    "仅显示3分钟以前的下注行动": [
+      "Only betting actions older than 3 minutes",
+      "3分より前の下注アクションのみ表示",
+    ],
+    仅3分钟前: ["older than 3m", "3分前のみ"],
+    "暂无3分钟前的下注行动": [
+      "No betting actions older than 3 minutes",
+      "3分前の下注アクションはまだありません",
+    ],
     北京时间: ["Beijing", "北京時間"],
     "北京时间 · UTC+8": ["Beijing · UTC+8", "北京時間 · UTC+8"],
     上一页: ["Previous page", "前のページ"],
@@ -11358,6 +11369,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 const tr = window.boardText ?? ((text) => text);
 const $ = (selector) => document.querySelector(selector);
 const signed = (n) => (n > 0.00004999 ? "+" : "") + n.toFixed(4);
+const fmt = (n) => Number(n.toFixed(4)).toString();
 const totalFormat = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero", useGrouping: false,
 });
@@ -11419,6 +11431,7 @@ function setTotal(target, hasData, animate = true) {
 let data,
   snapshotData,
   paperView = false,
+  journalTab = "settlements",
   days = 30,
   id = -1,
   page = 0,
@@ -11426,6 +11439,7 @@ let data,
   points = [],
   series = [];
 const compactRecords = window.matchMedia("(max-width: 660px)");
+const ACTION_DELAY_SEC = 180;
 const headings = {
   windows: [
     "结算时间",
@@ -11434,6 +11448,16 @@ const headings = {
     "胜方",
     "成交笔数",
     "已实现收益 U",
+  ],
+  orders: [
+    "委托时间",
+    "策略",
+    "市场 / 开盘时间",
+    "方向",
+    "委托价",
+    "委托份数",
+    "已成交份数",
+    "状态",
   ],
 };
 // Keep native selects for fallback and for the existing change handlers.
@@ -12032,12 +12056,13 @@ function render() {
   const all = {};
   view = {};
   for (const key of Object.keys(headings)) {
-    all[key] = data[key].filter((row) => row[0] >= data.ts - days * 86400);
+    all[key] = (data[key] ?? []).filter((row) => row[0] >= data.ts - days * 86400);
     view[key] = all[key].filter((row) => id === -1 || row[1] === id);
   }
   renderRoster(all);
-  $("#replay").hidden = paperView;
-  $("#replay").disabled = paperView || !view.windows.length;
+  $("#journal-tabs").hidden = paperView;
+  $("#replay").hidden = paperView || journalTab === "actions";
+  $("#replay").disabled = paperView || journalTab === "actions" || !view.windows.length;
   $("#profit-title").textContent = tr(paperView ? "模拟已实现收益" : "实盘已实现收益");
   $("#plot canvas").setAttribute("aria-label", tr(paperView ? "模拟已实现收益曲线" : "实盘已实现收益曲线"));
   const rates = data.rates?.[days] ?? [];
@@ -12090,24 +12115,30 @@ function render() {
 }
 function table() {
   if (!view) return;
-  const rows = view.windows,
-    perPage = compactRecords.matches ? 5 : 10,
+  const actions = !paperView && journalTab === "actions";
+  const rows = actions
+    ? view.orders
+        .filter((row) => row[0] <= data.ts - ACTION_DELAY_SEC)
+        .sort((a, b) => b[0] - a[0])
+    : view.windows;
+  const perPage = compactRecords.matches ? 5 : 10,
     pages = Math.max(1, Math.ceil(rows.length / perPage));
   page = Math.min(page, pages - 1);
   $("#prev").disabled = !page;
   $("#next").disabled = page >= pages - 1;
   $("#page").textContent = page + 1 + " / " + pages;
-  $("#count").textContent = rows.length + " " + tr("条");
+  $("#count").textContent =
+    rows.length + " " + tr("条") + (actions ? " · " + tr("仅3分钟前") : "");
   $("#settlements").classList.toggle("paper", paperView);
   $("#journal-title").textContent = tr(paperView ? "模拟结算" : "结算收益");
-  const columns = paperView ? ["结算时间", "策略", "已实现收益 U"] : headings.windows;
+  const columns = paperView ? ["结算时间", "策略", "已实现收益 U"] : headings[actions ? "orders" : "windows"];
   const header = element("tr", "");
   header.append(...columns.map((h) => element("th", tr(h))));
   $("thead").textContent = "";
   $("thead").append(header);
   const body = $("tbody");
   body.textContent = "";
-  for (const [ts, i, start, sec, side, a, b] of rows.slice(
+  for (const [ts, i, start, sec, side, a, b, c, d, action] of rows.slice(
     page * perPage,
     page * perPage + perPage,
   )) {
@@ -12134,36 +12165,86 @@ function table() {
     );
     market.dataset.open = tr("开盘");
     market.append(document.createTextNode(date(start).slice(0, 11)));
-    row.append(
-      element("td", date(ts)),
-      strategy,
-      market,
-      element(
-        "td",
-        side,
-        ["UP", "YES"].includes(side) ? "pos" : side === "—" ? "" : "neg",
-      ),
-    );
-    const cell = element("td", b === null ? tr("待结算") : signed(b), color(b));
-    const play = element("button", cell.textContent, "play-result");
-    play.title = tr("回放这笔结算");
-    play.onclick = () => {
-      playResult([ts, i, start, sec, side, a, b]);
-    };
-    cell.replaceChildren(play);
-    row.append(element("td", a), cell);
-    row.className = "entry windows";
+    if (actions) {
+      row.append(
+        element("td", date(ts)),
+        strategy,
+        market,
+        element(
+          "td",
+          tr(action === "sell" ? "卖出" : "买入") + " " + side,
+          ["UP", "YES"].includes(side) ? "pos" : side === "—" ? "" : "neg",
+        ),
+        element("td", fmt(a)),
+        element("td", fmt(b)),
+        element("td", fmt(c)),
+        element("td", tr(d), d === "已成交" ? "pos" : ""),
+      );
+      row.className = "entry orders";
+    } else {
+      row.append(
+        element("td", date(ts)),
+        strategy,
+        market,
+        element(
+          "td",
+          side,
+          ["UP", "YES"].includes(side) ? "pos" : side === "—" ? "" : "neg",
+        ),
+      );
+      const cell = element("td", b === null ? tr("待结算") : signed(b), color(b));
+      const play = element("button", cell.textContent, "play-result");
+      play.title = tr("回放这笔结算");
+      play.onclick = () => {
+        playResult([ts, i, start, sec, side, a, b]);
+      };
+      cell.replaceChildren(play);
+      row.append(element("td", a), cell);
+      row.className = "entry windows";
+    }
     Array.from(row.cells).forEach(
-      (cell, j) => (cell.dataset.label = tr(headings.windows[j])),
+      (cell, j) => (cell.dataset.label = tr(columns[j])),
     );
     body.append(row);
   }
   if (!rows.length) {
     const cell = body.insertRow().insertCell();
     cell.colSpan = columns.length;
-    cell.textContent = tr("所选时段暂无记录");
+    cell.textContent = tr(actions ? "暂无3分钟前的下注行动" : "所选时段暂无记录");
   }
 }
+const journalTabs = Array.from(document.querySelectorAll("#journal-tabs [data-journal]"));
+function selectJournal(tab) {
+  journalTab = tab;
+  for (const button of journalTabs) {
+    const selected = button.dataset.journal === journalTab;
+    button.setAttribute("aria-selected", String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  }
+  $("#journal-panel").setAttribute(
+    "aria-labelledby",
+    journalTabs.find((b) => b.dataset.journal === journalTab).id,
+  );
+  page = 0;
+  render();
+}
+journalTabs.forEach((tab, index) => {
+  tab.onclick = () => selectJournal(tab.dataset.journal);
+  tab.onkeydown = (event) => {
+    const n = journalTabs.length;
+    const next = {
+      ArrowRight: (index + 1) % n,
+      ArrowLeft: (index + n - 1) % n,
+      Home: 0,
+      End: n - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const target = journalTabs[next];
+    selectJournal(target.dataset.journal);
+    target.focus();
+  };
+});
 compactRecords.addEventListener("change", () => {
   page = 0;
   table();
