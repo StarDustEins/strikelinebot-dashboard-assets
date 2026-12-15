@@ -4620,7 +4620,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     "星月酒店·餐厅": ["Moon Inn · Dining", "星月亭・食堂"],
     "星月酒店·酒吧": ["Moon Inn · Bar", "星月亭・酒場"],
     "星月酒店·客房": ["Moon Inn · Rooms", "星月亭・客室"],
-    河畔垂钓: ["Riverside fishing", "川辺で釣り"],
     休息: ["Rest", "休憩"],
     工坊: ["Workshop", "工房"],
     星徽: ["Star brooch", "星のブローチ"],
@@ -5421,7 +5420,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           tone(at + i * 0.03, f, 0.24, 0.08, "sine", f * 1.02, 0.003, bus);
     }
   }
-  function settlement(profit, index = 0, effect) {
+  function settlement(profit, index = 0, effect, prize = "gold") {
     let kind = "draw";
     if (profit < 0 || effect === "hurt") kind = "hurt";
     else if (profit > 0) kind = effect === "chest" ? "chest" : "loot";
@@ -5436,16 +5435,26 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     } else if (kind === "draw") {
       tone(at, hz(base), 0.5, 0.07, "sine", hz(base), 0.009, bus);
     } else {
-      // Coin doublet or a wooden latch followed by a longer cascade.
-      if (chest) tone(at, 300, 0.13, 0.18, "triangle", 100, 0.003, bus);
+      // A low latch, a rising rush of air, then a chime at the top of the arc.
+      if (chest) {
+        tone(at, 330, 0.16, 0.25, "triangle", 78, 0.003, bus);
+        wind(at, 0.09, 0.19, 1900, 0.002, bus);
+        wind(at + 0.055, 0.28, 0.14, 3300, 0.09, bus);
+        const peak = at + 0.43;
+        const f = hz(base + ({ gold: 19, blade: 24, armor: 12, gem: 28 }[prize] ?? 19));
+        tone(peak, f, 0.64, 0.18, "triangle", f, 0.003, bus);
+        tone(peak + 0.04, f * 1.5, 0.57, 0.09, "sine", f * 1.5, 0.002, bus);
+      } else {
+        tone(at, 720, 0.09, 0.14, "triangle", 1550, 0.002, bus);
+      }
       const root = base + (chest ? 0 : [0, 4, 7, 12][index & 3]);
-      const notes = chest ? [0, 7, 12, 16, 19] : [0, 7];
+      const notes = chest ? [0, 7, 12, 16, 19] : [0, 7, 12];
       notes.forEach((offset, i) => {
-        const t = at + (chest ? 0.035 : 0) + i * 0.059;
+        const t = at + (chest ? 0.09 : 0.015) + i * 0.066;
         const f = hz(root + offset);
         const duration = i === notes.length - 1 ? 0.36 : 0.15;
-        tone(t, f, duration, 0.17, "sine", f, 0.003, bus);
-        tone(t, f * 2.01, 0.105, 0.05, "sine", f * 2, 0.002, bus);
+        tone(t, f, duration, 0.21, "sine", f, 0.003, bus);
+        tone(t, f * 2.01, 0.125, 0.07, "sine", f * 2, 0.002, bus);
       });
     }
   }
@@ -7054,25 +7063,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       },
       16,
     );
-    // Jetty and reeds stay above the reflection.
-    animate(
-      367,
-      241,
-      51,
-      27,
-      1,
-      () => {
-        for (const x of [6, 39]) {
-          beam(x, 1, 6, 22);
-          box(x, 20, 6, 5, "#19213a99");
-          box(x - 1, 24, 9, 1, "#7adbc4");
-        }
-        for (let j = 0; j < 6; j++) beam(3 + j * 7, 3, 9, 7);
-        beam(3, 9, 45, 3);
-      },
-      1,
-    );
-    foreground.push(details.pop());
     animate(
       0,
       283,
@@ -7527,7 +7517,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (action === "wisp") return [20, 20];
     if (action === "slash") return [46, 36];
     if (action === "aura") return [40, 36];
-    if (action === "tackle") return [56, 68];
     if (action === "elite" || action === "eliteHit" || action === "shock")
       return [56, 56];
     const small = [
@@ -7688,49 +7677,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           box(6 + (i - 4) * k, -14 - (i - 4) * (k % 3) * 3, 2, 1, gold);
       }
     }
-    function tackle(i) {
-      // Coordinates relative to the angler's feet. The line goes slack on landing.
-      c.translate(-24, -28);
-      const tx = [12, 22, 32, 33, 34, 33, 24, 15][i],
-        ty = [-36, -32, -24, -22, -21, -23, -31, -35][i];
-      const fx = [17, 36, 38, 38, 38, 38, 34, 23][i],
-        fy = [-14, -9, 20, 19, 21, 23, 3, -13][i];
-      for (let j = 0; j <= 32; j++) {
-        const t = j / 32;
-        const x = 8 + (tx - 8) * t,
-          y = -10 + (ty + 10) * t - 8 * t * (1 - t);
-        box(x, y, 2, 2, ink);
-        box(x, y, 1, 1, gold);
-      }
-      for (let j = 0; j <= 48; j++) {
-        const t = j / 48;
-        box(
-          tx + (fx - tx) * t + 7 * t * (1 - t),
-          ty + (fy - ty) * t,
-          1,
-          1,
-          "#e2fff5bf",
-        );
-      }
-      if (i >= 2 && i <= 6) {
-        const r = 4 + (i % 3) * 2;
-        box(38 - r, 21, 2 * r, 1, "#97edee");
-        box(40 - r, 23, r, 1, white);
-        if (i === 2 || i === 6)
-          for (const side of [-1, 1])
-            for (let j = 1; j <= 3; j++)
-              box(38 + side * (3 + j * 2), 18 - j * j, 1, 3, white);
-      }
-      box(fx - 1, fy - 3, 3, 4, pink);
-      box(fx - 1, fy - 1, 3, 2, white);
-      if (i >= 6)
-        stamp(fx - 5, fy + 1, [
-          "  ppp   p",
-          " ppkwpppp",
-          " wwwwwppp",
-          "  ggg   p",
-        ]);
-    }
     // Side-on figures share the same stride, shoulder and paw anchors.
     function stroke(x, y, u, v, col, w = 1) {
       const length = Math.max(
@@ -7745,7 +7691,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         drill = action === "camp" || action === "jab" || action === "block",
         strike = action === "attack",
         hurt = action === "hurt",
-        sit = ["food", "drink", "rest", "inn", "fish"].includes(action),
+        sit = ["food", "drink", "rest", "inn"].includes(action),
         draw = drill || strike ? [0, -1, -2, -1, 1, 3, 2, 1][i] : 0,
         rise = walk ? Math.abs(stride) : up && !sit ? 1 : 0,
         low =
@@ -8059,7 +8005,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           "kggk",
           " kk ",
         ]);
-      else if (action === "fish") stroke(x, chest + 1, 8, -10, fur, 2);
       else if (action === "pickup") star(hand, y - 1);
     }
 
@@ -8594,7 +8539,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       if (action === "chest") {
         blob(0, -10, 9, 9, "#ffdc6b57");
-        stamp(-9, -15 - (up ? 3 : 0), [
+        stamp(-9, -15, [
           "  kkkkkkkkkkkkkk",
           " kggllllllllllggk",
           "kgggoooggggooooggk",
@@ -8638,10 +8583,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         practiceTarget(i);
         continue;
       }
-      if (action === "tackle") {
-        tackle(i);
-        continue;
-      }
       hero(i, stride, up);
     }
     return { canvas, w, h };
@@ -8651,6 +8592,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     job,
     sheet,
     identities,
+    rollPrize: () => ["gold", "blade", "armor", "gem"][Math.floor(Math.random() * 4)],
     hash,
     accent,
     profile,
@@ -8857,27 +8799,18 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         (pen, t) => impact(pen, t, job));
   };
 
-  function treasure({ dot, glow, star }, t, rare) {
+  function treasure({ dot, glow, star }, t) {
     if (t < 0.28) glow(0, 13, round(13 * (1 - t / 0.28)));
-    const count = rare ? 5 : 3;
+    const count = 4;
     for (let i = 0; i < count; i++) {
       const p = (t - (i % 3) * 0.055) * 1.13;
       if (p < 0 || p >= 1) continue;
       const spread = i / (count - 1);
       const x = round((3 + spread * 21) * min(1, 2 * Math.sqrt(p)));
-      const lift = 16 + 11 * sin(PI * spread) + (rare && i % 2 ? 8 : 0);
+      const lift = 16 + 11 * sin(PI * spread);
       const y = round(13 - lift * (2 * p - p * p) + 4 * p ** 4);
       if (p > 0.74) {
         star(x, y, round(3 * (1 - p) / 0.26));
-      } else if (rare && i % 2 === 1) {
-        const color = i === 1 ? "#36ffd9" : "#ff64ce";
-        for (let j = -3; j <= 3; j++) {
-          const w = 3 - abs(j);
-          dot(x - w - 1, y + j, "#41226a", 2 * w + 3);
-          dot(x - w, y + j, color, 2 * w + 1);
-          dot(x - w, y + j, "#ffffff");
-        }
-        dot(x, y - 1, "#ffffff", 2);
       } else {
         const w = round(2 * abs(cos(p * 16 + i * 0.37)));
         dot(x - w - 1, y - 2, "#843522", w * 2 + 3, 5);
@@ -8889,7 +8822,86 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
   }
 
-  window.drawTownPrize = (draw, effect, x, y, age) => {
+  // The lid springs back, the prize hangs above the burst, then flies into the paw.
+  const icons = {
+    gold: [
+      "     kkkkk     ", "   kkllllgkk   ", "  klgggggggbk  ", "  klgbbbbggbk  ",
+      "  klggllgggbk  ", "  klggllgggbk  ", "  kggbbbbggbk  ", "  kbggggggbbk  ",
+      " kkkkkggbkkkkk ", "kllgggkkkllgggk", "kbbbbbbkkbbbbbk", "kggggggkggggggk",
+      " kkkkkkkkkkkkk ",
+    ],
+    blade: [
+      "            kkk", "           kllk", "          klwak", "         klwak ",
+      "        klwak  ", "       klwak   ", "  g   klwak    ", " kgg klwak     ",
+      "  kgglwak      ", "   kglak       ", "   kbgghk      ", "  kbk kggk     ",
+      " kbk   kgk     ", "kggk           ", " kk            ",
+    ],
+    armor: [
+      "   kkk   kkk   ", " kkgggkkkgggkk ", "kllwwgggggwwllk", "kwwaaakkkaaaawk",
+      "kaakwwglgwwkaak", "kgkkawgpgwakkgk", " kkkaawgwaakkk ", "   kgwaaawgk   ",
+      "   kawwwwawk   ", "   kaaaaaaak   ", "   kggglgggk   ", "  kwwakgkawwk  ",
+      "  kgggkkkgggk  ", "   kkk   kkk   ",
+    ],
+    gem: [
+      "    kkkkkkk    ", "   kllwwwwpk   ", "  klwwlwwpppk  ", " klwwlwwwwpppk ",
+      "kllwwlwwwwppppk", "kwwlwwllllwwwwk", " kpwwppwwppppk ", "  kpppwwppppk  ",
+      "   kppwwpppk   ", "    kppwppk    ", "     kpwpk     ", "      kpk      ",
+      "       k       ",
+    ],
+  };
+  const rarity = { gold: 0, blade: 3, armor: 2, gem: 1 };
+  function openChest({ dot, glow, star, ring }, t, prize) {
+    const dark = "#251630", gold = "#ffcd45", wood = "#ad4b26";
+    const pop = min(1, t * 5), vanish = max(0, (t - 0.72) / 0.28);
+    const size = round((10 + 3 * sin(PI * pop)) * (1 - vanish));
+    if (size) {
+      const lid = 15 - round(9 * pop + 4 * sin(PI * pop));
+      dot(-size, lid, dark, 2 * size, 7);
+      dot(1 - size, lid + 1, gold, 2 * size - 2, 5);
+      dot(3 - size, lid + 2, wood, max(0, 2 * size - 6), 3);
+      dot(-size, 20, dark, 2 * size, 9);
+      dot(1 - size, 21, wood, 2 * size - 2, 6);
+      dot(1 - size, 20, gold, 2 * size - 2, 2);
+      dot(1 - size, 26, gold, 2 * size - 2);
+      if (size >= 5) {
+        for (const x of [2 - size, size - 4]) dot(x, 21, gold, 2, 6);
+        dot(-2, 21, dark, 5, 4);
+        dot(-1, 21, "#fff9ad", 3, 3);
+      }
+      if (t < 0.55) {
+        const flash = sin(PI * t / 0.55);
+        glow(0, 16, round(14 * flash));
+        dot(-size + 1, 18, 3, 2 * size - 2, 2, flash);
+        ring(round(21 * t / 0.55) + 1, 4, 25, gold, flash);
+        for (let j = -3; j <= 3; j++)
+          for (let k = 0; k < 12 * flash; k++)
+            dot(j * (2 + k / 2), 17 - k * 2, 2, 2, 2, flash * (1 - k / 12));
+      }
+    }
+    if (t < 0.1 || t >= 1) return;
+    const rise = min(1, (t - 0.1) / 0.35);
+    const u = round(4 * rise - 11 * vanish);
+    const v = round(16 - 32 * rise - 15 * sin(PI * rise) + 32 * vanish ** 2);
+    glow(u, v, round(14 * (1 - vanish)));
+    for (let j = 0; j < 6; j++) {
+      const angle = j * PI / 3 + t * 3;
+      const r = (11 + 4 * sin(PI * rise)) * (1 - vanish);
+      star(u + cos(angle) * r, v + sin(angle) * r, 1 + (j % 2));
+    }
+    const colors = { k: dark, g: gold, l: "#ffffd5", b: wood, h: "#ef7c28", w: 2, a: 0, p: 1 };
+    const icon = icons[prize];
+    const scale = (1 - vanish) * (1.05 + 0.25 * sin(PI * rise));
+    icon.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        if (row[i] === " ") continue;
+        const x = (i - 7) * scale, y = (j - 6) * scale;
+        dot(u + x, v + y, colors[row[i]],
+          round(x + scale) - round(x), round(y + scale) - round(y));
+      }
+    });
+  }
+
+  window.drawTownPrize = (draw, effect, x, y, age, prize = "gold") => {
     if (age < 1.25 || age >= 3.3 || (effect !== "loot" && effect !== "chest")) return;
     const dir = x > 593 ? -1 : 1, paw = x + dir * 10;
     if (age < 2.05) {
@@ -8901,9 +8913,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
               star(16 * (1 - p), (i % 2 ? 6 : -10) * sin(PI * p), i % 2 ? 1 : 2);
           }
         });
+    } else if (effect === "chest") {
+      play(draw, "chest", rarity[prize], paw, y - 30, dir, (age - 2.05) / 1.25, 64, 88, 28,
+        (pen, t) => openChest(pen, t, prize));
     } else {
-      play(draw, effect, 0, paw, y - 21, dir, (age - 2.05) / 1.25, 56, 48, 24,
-        (pen, t) => treasure(pen, t, effect === "chest"));
+      play(draw, effect, 0, paw, y - 21, dir, (age - 2.05) / 1.25, 56, 48, 24, treasure);
     }
   };
 })();
@@ -8944,7 +8958,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     field: [30, street],
     rest: [58, 239],
     plaza: [153, 239],
-    fish: [392, 249],
     camp: [239, 210],
   };
   const stations = [239, 292, 345, 451, 504, 557];
@@ -9130,7 +9143,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
     }
 
-    if (!a.path.length && !a.battle && a.home !== "fish" && time >= a.wait) {
+    if (!a.path.length && !a.battle && time >= a.wait) {
       a.roaming = !a.roaming;
       route(
         a,
@@ -9645,6 +9658,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const casting = msg.effect === "skill";
     if (!a.until) {
       msg.start = time + (msg.delay || 0);
+      // Roll only once per opening, even if a new snapshot arrives mid-animation.
+      if (msg.effect === "chest") msg.prize = art.rollPrize();
       a.until = msg.start + (casting ? 2.2 : 3.6);
     }
     const age = time - msg.start;
@@ -9681,7 +9696,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         general.start = time;
       }
       if (active && !msg.silent)
-        window.sceneSound?.settlement?.(msg.amount, art.job(a.look), msg.effect);
+        window.sceneSound?.settlement?.(msg.amount, art.job(a.look), msg.effect, msg.prize);
     }
   }
   function invasion(crowd) {
@@ -10057,7 +10072,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     let action = walking ? "walk" : a.battle ? "attack" :
       a.roaming || a.waiting ? "plaza" : a.home;
     if (action === "camp") tick = practiceTick(a);
-    if (action === "fish") tick = Math.floor(time * 2) % 8;
     if (a.response) {
       const { gesture, facing, beat } = a.response;
       action = gesture;
@@ -10105,7 +10119,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         Math.max(0, Math.sin((elapsed - 1.1) * 9)) *
           (elapsed > 1.1 && elapsed < 1.45 ? 6 : 0);
       const claim = clamp((elapsed - 1.35) / 0.7, 0, 1);
-      const release = clamp((elapsed - 2.55) / 0.7, 0, 1);
+      const release = effect === "chest"
+        ? clamp((elapsed - 2.95) / 0.35, 0, 1)
+        : clamp((elapsed - 2.55) / 0.7, 0, 1);
       x += side * 15 * (claim - release);
       action =
         elapsed < 1.1
@@ -10124,7 +10140,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           1,
           tick,
         );
-      } else {
+      } else if (effect === "loot") {
         y -= Math.sin(Math.PI * clamp((elapsed - 2.15) / 0.6, 0, 1)) * 7;
         for (let j = -1; j <= 1; j++)
           sprite(
@@ -10195,9 +10211,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     view.draw("shadow", () => still(shade), a.px - 11, a.py - 4);
     if (a.aura) sprite(a.aura, "aura", x, y, 1, Math.floor(time * 12));
     sprite(a.look, action, x, y, dir, tick, a.gear, a.stage);
-    if (effect === "loot" || effect === "chest")
-      window.drawTownPrize(view.draw, effect, x, y, elapsed);
-    if (action === "fish") sprite(0, "tackle", x + 24, y + 28, 1, tick);
     if (
       !walking &&
       !effect &&
@@ -10699,7 +10712,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (music) drawNotes(music);
     for (const a of bodies) {
       const cast = a.messages[0];
-      if (!cast?.target || paused) continue;
+      if (paused) continue;
+      if (cast?.effect === "chest" || cast?.effect === "loot")
+        window.drawTownPrize(view.draw, cast.effect, a.px, a.py, time - cast.start, cast.prize);
+      if (!cast?.target) continue;
       window.drawTownSkill(view.draw, cast.job, a.px, a.py,
         cast.tx ?? cast.target.x, cast.ty ?? cast.target.y, time - cast.start);
     }
@@ -10711,7 +10727,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       const effect = a.messages?.[0]?.effect;
       if (effect === "chest" || effect === "loot") {
         const side = a.px > 593 ? -1 : 1;
-        taken.push([a.px + side * 24 - 12, a.py - 25, 24, 28]);
+        if (effect === "chest" && time - a.messages[0].start >= 2.05)
+          taken.push([a.px + side * 15 - 16, a.py - 57, 32, 58]);
+        else taken.push([a.px + side * 24 - 12, a.py - 25, 24, 28]);
       }
     }
     for (const a of bodies) taken.push([a.px - 10, a.py - 35, 20, 36]);
@@ -10906,6 +10924,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 const tr = window.boardText ?? ((text) => text);
 const $ = (selector) => document.querySelector(selector);
 const signed = (n) => (n > 0.00004999 ? "+" : "") + n.toFixed(4);
+const totalFormat = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero", useGrouping: false,
+});
 const color = (n) => (n > 0.000001 ? "pos" : n < -0.000001 ? "neg" : "");
 const strategyInk = (index, fallback) =>
   index >= 0 && window.strategyPets
@@ -10926,7 +10947,7 @@ let totalFrame = 0,
   totalShown = null,
   totalTarget = null;
 function paintTotal(value, hasData) {
-  $("#total").textContent = hasData ? signed(value) : "—";
+  $("#total").textContent = hasData ? totalFormat.format(value) : "—";
   $("#total").className = color(value);
   $(".total-wrap").dataset.tone = value < 0 ? "neg" : "pos";
 }
@@ -11087,7 +11108,7 @@ function pixelMenu(select) {
         row.dataset.key = stat ? data.keys[stat.i] : option.value;
         row.append(icon(option), element("span", option.text, "option-title"));
         if (stat) {
-          const value = stat.settled ? signed(stat.total) + " U" : "—";
+          const value = stat.settled ? totalFormat.format(stat.total) + " U" : "—";
           row.append(
             element("span", value, "option-value " + color(stat.total)),
           );
@@ -11425,7 +11446,7 @@ function renderRoster(all) {
       item.title = tr("累计投资收益率");
       item.append(element("b", Number.isFinite(value) ? value.toFixed(2) + "%" : "—"));
     } else if (key === "profit") {
-      item.append(element("b", Number.isFinite(value) ? signed(value) : "—", color(value)));
+      item.append(element("b", Number.isFinite(value) ? totalFormat.format(value) : "—", color(value)));
     } else {
       const [n, d] = value;
       item.append(element("b", percent(fraction(n, d))));
@@ -11802,7 +11823,7 @@ function draw() {
   else if (!totalFrame) paintTotal(v, points.length > 0);
   slider.setAttribute(
     "aria-valuetext",
-    date(t) + " " + (points.length ? signed(v) : "—") + " U",
+    date(t) + " " + (points.length ? totalFormat.format(v) : "—") + " U",
   );
   const w = canvas.clientWidth,
     h = canvas.clientHeight,
@@ -12208,7 +12229,6 @@ const destinations = {
   food: "星月酒店·餐厅",
   drink: "星月酒店·酒吧",
   inn: "星月酒店·客房",
-  fish: "河畔垂钓",
   rest: "休息",
   gear: "工坊",
   camp: "训练营",
