@@ -7253,7 +7253,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   }
 
   // A shared parapet above the road. All coordinates here are relative to
-  // the commander's boots. His crest reaches 45px vs a typical hero's 30px.
+  // the commander's boots. His ears reach 45px vs a typical hero's 30px.
   const colors = {
     k: ink, b: bronze, g: gold, l: light, f: fur, d: shade, h: honey,
     w: "#fff0cb", s: "#b7b8cf", n: "#242544", m: "#52587a", a: "#8394b4",
@@ -7316,7 +7316,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const phase = (i % 16) * PI / 8;
     const amp = i < 16 ? 5 : 17;
     const sway = round(amp * sin(phase));
-    const pole = y => 14 - round((y + 20) * sway / 61);
+    const pole = y => 18 - round((y + 20) * sway / 61);
     for (let x = 1; x < 43; x++) {
       const fold = sin(x * 0.23 - 2 * phase);
       const v = -77 + round(x * (0.05 - sway / 86) + 2 * fold + sin(phase - x / 6));
@@ -7346,81 +7346,176 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     ]);
   }
 
-  function marshal(box, oval, i) {
-    const phase = (i % 8) * PI / 4;
-    const call = i >= 8 && i < 16, signal = i >= 16;
-    const lean = call ? 1 : 0;
-    const lift = sin(phase) > 0.4 ? -1 : 0;
-    // Crimson half-cloak blows away from the front, with a split gold hem.
-    for (let j = 0; j < 17; j++) {
-      const x = -8 - round(j * (0.8 + 0.21 * sin(phase + j * 0.22)));
-      const y = -24 + j;
-      box(x - 1, y, -x, 1, ink);
-      box(x, y, -x - 1, 1, j === 15 ? bronze : "#761e3d");
-      box(x, y, 4, 1, j === 15 ? gold : "#ce2b42");
-      box(x + 5, y, 2, 1, "#9f2539");
+  // Small ears above a broad, almost frontal skull. Move the features inside
+  // the cheek line to turn his gaze without stretching the muzzle into a snout.
+  function bearHead(box, oval, x, y, gaze, jaw, blink) {
+    for (const side of [-1, 1]) {
+      const ear = x + side * 9;
+      oval(ear, y - 7, 3, 4, ink);
+      oval(ear, y - 7, 2, 3, honey);
+      oval(ear, y - 7, 1, 2, shade);
     }
-    for (const x of [-8, 5]) stamp(box, x, -11, [
-      "knmnk...", "kmaamk..", "kngggk..", "knnbbk..", "knmamk..",
-      "knmank..", "knnnnk..", "kbbbgkk.", "knmmmabk", "knnnnnnk", "kkkkkkkk",
-    ]);
-    stamp(box, -9, -26, [
-      "..kkkkkkkkkkkkkk...", ".krccccgggrrcccrkk.", "krggggglllgggggggrk",
-      "kbgammbgggbmammmgbk", "knggassbgbsaaamggnk", ".kmmgggblbggggmmnk.",
-      ".knnmmagggammmnnnk.", "..kmmnnngnnnmmmnk..", "..knggglgllggggnk..",
-      "..kbbbbbgbbbbbbbk..", "..kmmamgggmammmnk..", ".knggggbggbgggggnk.",
-      ".knmmmnbrcbnmmmnmk.", "kmmmmmnbrcbnmmmmmkk", "kgggggbbrcbbgggggbk",
-      "kbbbbbnbrcbnbbbbbnk", ".kkkkknbgggbnkkkkk.",
-    ]);
-    // Far gauntlet closes around the standard. The near one signals forward.
-    stamp(box, 9, -23, [
-      "..kkkkkk", ".kaggggbk", "kmbbbffdk", "kmgbbhhdk", "knmbbffdk", ".knkkddk.",
-    ]);
-    const y = -39 + lift;
-    // Round ears and a projecting muzzle leave the bear readable in profile.
-    oval(7 + lean, y + 2, 3, 3, ink);
-    oval(7 + lean, y + 2, 2, 2, honey);
-    stamp(box, lean - 7, y, [
-      "....kkkkkkkk....", "..kkmmaammmmkk..", ".knaamgglammmmk.",
-      ".knmmmbggbmmnmk.", "kbbggggglggggggk", "kgbbbbbbgbbbbbbk",
-      "kgnkdfffhhffhfdk", "kgnkdffddfgggbdk", "kgnkdffhkkkllkkk",
-      "kgnkdfffhhfkkhhoook", "kgnkdfhfhhhooooookkk", ".kgkdfffoooowwwokkkk",
-      ".kbkddffhoooowwwook.", "..kkddddfhoooooook..", "....kkkddffdhhbkk...",
-      ".......kkkkkkkk.....",
-    ]);
-    // Swept horsehair and an upright ridge above the visor.
-    for (let j = 0; j < 16; j++) {
-      const v = -44 + lift + round(j * j / 29 + 1.5 * sin(phase + j / 4) * j / 16);
-      box(2 - j, v, 2, 6 - Math.floor(j / 4), ink);
-      box(2 - j, v + 1, 2, 3 - Math.floor(j / 6), j < 8 ? "#ff4840" : "#b31f39");
-      if (j < 9) box(2 - j, v + 1, 1, 1, "#ff9861");
-    }
-    stamp(box, lean, y - 3, ["..kk...", ".klgk..", "kglgbk.", "kbgbbk.", ".kgbk.."]);
-    oval(-6 + lean, y + 5, 4, 4, ink);
-    oval(-6 + lean, y + 5, 3, 3, honey);
-    oval(-6 + lean, y + 5, 2, 2, shade);
-    box(-7 + lean, y + 3, 3, 1, "#eda953");
-    if (call) {
-      box(lean + 5, y + 12, 7, 4, ink);
-      box(lean + 7, y + 12, 1, 2, light);
-      box(lean + 6, y + 15, 4, 1, "#ff6262");
-      box(lean + 5, y + 16, 6, 1, honey);
-      for (const s of [-1, 0, 1]) {
-        const reach = 20 + round(2 * sin(phase));
-        for (let j = 0; j < 5; j++)
-          box(reach + j, -28 + s * (3 + round(j / 2)), 1, 1, light);
+    oval(x, y, 12, 10, ink);
+    oval(x, y, 11, 9, shade);
+    oval(x + 1, y - 1, 10, 8, fur);
+    oval(x + 2, y - 4, 8, 5, honey);
+    oval(x, y - 3, 9, 5, fur);
+    box(x - 1, y - 9, 5, 1, "#f5ae61");
+    box(x + 5, y - 8, 2, 1, "#f5ae61");
+    for (const side of [-1, 1]) {
+      // Thick, ragged sideburns.
+      for (let j = 0; j < 3; j++) {
+        const u = x + side * (10 - j), v = y + 1 + j * 2;
+        box(u - 1, v, 3, 4, shade);
+        box(u + side, v, 1, 3, ink);
+        box(u - side, v, 1, 2, honey);
       }
     }
-    stamp(box, -13, -25 + lift, [
-      "...kkkkkkkk..", "..kllgggggbk.", ".klggssmmggbk", "kggsammmnngbk",
-      "kgbmmnnnnnbbk", "kbgggggggggbk", ".kbbbbbbbbbk.", "..kkkkkkkkk..",
+    const face = x + gaze;
+    // Old scar, heavy V-shaped brows and amber eyes under the brow ridge.
+    for (let j = 0; j < 6; j++)
+      box(face - 4 - Math.floor(j / 2), y - 7 + j, 1, 1, "#ef9c62");
+    for (const side of [-1, 1]) {
+      const eye = face + side * 5;
+      oval(eye, y, 3, 2, shade);
+      if (!blink) {
+        box(eye - 2, y, 5, 2, ink);
+        box(eye - 1, y, 3, 1, "#ff822a");
+        box(eye + Math.sign(gaze), y, 1, 2, light);
+      }
+      for (let j = 0; j < 7; j++) {
+        const u = face + side * (2 + j);
+        const v = y - 1 - Math.floor(j / 2);
+        box(u, v - 1, 1, 1, honey);
+        box(u, v, 1, 2, ink);
+      }
+    }
+    // Blocky charcoal nose, two tawny muzzle pads and a white canine on each side.
+    oval(face, y + 5 + jaw, 6, 4, ink);
+    oval(face, y + 6 + jaw, 5, 3, honey);
+    oval(face, y + 5, 7, 4, honey);
+    for (const s of [-1, 1]) oval(face + s * 3, y + 4, 3, 2, "#efb66d");
+    stamp(box, face - 4, y + 1, [
+      ".kkkkkkk.", "kmmnnnnnk", ".kkkkkkk.", "..kkkkk..", ".ooohhoo.",
     ]);
-    const armX = signal ? -13 : -9;
-    const armY = signal ? -27 : -18;
-    stamp(box, armX, armY, [
-      ".kkkkkk.", "knaammnk", "kmamnmnk", "kbggggbk", "kngbbbnk",
-      ".kffhfk.", ".kdhhfk.", "..kkkk..",
+    box(face - 5, y + 6, 11, 2 + jaw, ink);
+    box(face - 3, y + 6, 7, 1, ink);
+    for (const s of [-1, 1]) {
+      box(face + s * 4 - 1, y + 6, 2, 2, "#fff3cc");
+      box(face + s * 4, y + 8, 1, 1, light);
+    }
+    if (jaw) box(face - 2, y + 6 + jaw, 5, Math.min(2, jaw), "#ec5650");
+  }
+
+  const gestures = ["thump", "roar", "fist", "survey", "stomp", "salute", "flex"];
+  const poseFrames = 16;
+  function marshal(box, oval, i, action) {
+    const t = i / (poseFrames - 1);
+    const phase = 2 * PI * t;
+    const hold = Math.min(1, t * 4, (1 - t) * 4);
+    const power = hold * hold * (3 - 2 * hold);
+    const hit = action === "thump" ? Math.max(0, sin(phase * 2 - 1.35)) * power : 0;
+    const stomp = action === "stomp";
+    const press = stomp && i >= 7 && i <= 10 ? 1 : 0;
+    const call = action === "roar" || action === "order" || action === "win";
+    const roar = call ? power * (0.7 + 0.3 * sin(phase * 2)) : 0;
+    const bow = action === "loss" ? power : 0;
+    const lift = round(-Math.max(0, sin(phase)) - 2 * roar + 2 * press + 2 * bow + hit);
+    const lean = round(2 * roar + 2 * bow - hit);
+    const gaze = action === "survey" ? round(1 + power * (2 * sin(phase) - 1)) : 1;
+    // Wide planted boots, a flaring cloak and a heavy, tapered cuirass.
+    for (let j = 0; j < 19; j++) {
+      const left = -14 - round(j * (0.52 + 0.14 * sin(phase + j * 0.2)));
+      const v = -24 + j + lift;
+      box(left - 1, v, 27, 1, ink);
+      box(left, v, 25, 1, j === 17 ? gold : "#811c38");
+      box(left, v, 4, 1, j === 17 ? light : "#d52f44");
+    }
+    const foot = stomp && i < 7 ? round(5 * sin(PI * i / 7)) : 0;
+    for (const side of [-1, 1]) stamp(box, side * 8 - 5, -10 - (side < 0 ? foot : 0), [
+      ".knnnnnnnk.", ".knammmmnk.", ".kggggggbk.", ".kbbbbbnnk.", ".knnaammmk.",
+      ".knnmmnnbk.", ".kgbbbbgkk.", "kmmnnnmmabk", "knnnnnnnnnk", "kkkkkkkkkkk",
     ]);
+    if (stomp && i >= 7 && i < 13) {
+      const p = i - 7;
+      for (const side of [-1, 1])
+        for (let j = 0; j < 3; j++)
+          box(-9 + side * (6 + p * 2 + j), -1 - round(sin(p * PI / 6) * (j + 2)),
+            2, 1, j === 0 ? gold : "#d18a52");
+    }
+    const chest = -24 + lift;
+    for (let j = 0; j < 17; j++) {
+      const width = 15 - Math.floor(j / 3);
+      box(-width, chest + j, 2 * width + 1, 1, ink);
+      box(1 - width, chest + j, 2 * width - 1, 1, j % 4 === 3 ? "#242133" : "#35364e");
+      if (j % 4 === 0) box(2 - width, chest + j, 2 * width - 3, 1, "#77758a");
+    }
+    stamp(box, -11, chest + 6, [
+      "bggaammmnnnnnnmmmaaggb", ".bbgggaamnnnnmaagggbb.", "...bbggggggggggggbb...",
+      ".....bbbgllllgbbb.....", "kkkkkkkkglrrlgkkkkkkkk", "ggggggggglcclggggggggg",
+      "bbbbbbbbbgllgbbbbbbbbb", "kkkkkkkkkrccrkkkkkkkkk", ".......kbrrrrbk.......",
+      ".......kgcrrcgk.......", ".......kgrrrrgk.......",
+    ]);
+    for (const side of [-1, 1]) {
+      const x = side * 13, y = chest + 2 - (action === "flex" ? round(3 * power) : 0);
+      oval(x, y + 5, 6, 8, ink);
+      oval(x, y + 5, 5, 7, shade);
+      oval(x + side, y + 5, 4, 5, fur);
+      oval(x + side * 2, y + 4, 2, 3, honey);
+      box(x - 3, y + 10, 7, 1, bronze);
+      stamp(box, x - 7, y - 5, [
+        "...kkkkkkkkk...", "..kllggggggbk..", ".klgaassammggk.", "kggammmmmmmngbk",
+        "kgnmmmmnnnnnngk", "kbggaammmnnggbk", "kbbgggggggggbbk", ".kbbbbbbbbbbbk.",
+        "..kkkkkkkkkkk..",
+      ]);
+    }
+    // The flag stays anchored through every gesture.
+    stamp(box, 13, -23, [
+      "..kkkkkkk..", ".kbgggggbk.", "kgbbhhhhfhk", "kmbbfhfhhfk", "knbgfdfdfdk",
+      "knbgfdfdfdk", ".kbbhfffdk.", "..kkkkkkk..",
+    ]);
+    oval(lean, chest + 2, 12, 5, shade);
+    oval(lean, chest + 1, 12, 4, "#c12738");
+    stamp(box, lean - 3, chest + 4, ["..glg..", ".glrlg.", "..gbg..", "...g..."]);
+    bearHead(box, oval, lean, -33 + lift, gaze, round(4 * roar), action === "idle" && i === 11);
+
+    // Articulate the free arm from the shoulder, keeping its bracer and
+    // knuckles together when crossing the chest or lifting the paw overhead.
+    let x = -15, y = -12 + lift;
+    switch (action) {
+      case "thump": x += 8 * power + 7 * hit; y -= 5 * power + 2 * hit; break;
+      case "salute": case "loss": x += 14 * power; y -= 6 * power; break;
+      case "survey": x += 8 * power; y -= 26 * power; break;
+      case "stomp": x -= 4 * power; y -= foot; break;
+      case "win": case "fist": x -= 5 * power; y -= 26 * power; break;
+      case "order": case "roar": x -= 6 * power; y -= 5 * power; break;
+      case "flex": x -= 6 * power; y -= 16 * power; break;
+    }
+    x = round(x);
+    y = round(y);
+    const elbowX = -15 - round(3 * power);
+    const elbowY = round((chest + 4 + y) / 2) + 3;
+    for (let j = 0; j <= 8; j++) {
+      const u = elbowX + (x - elbowX) * j / 8, v = elbowY + (y - elbowY) * j / 8;
+      oval(u, v, 5, 5, ink);
+      oval(u, v, 4, 4, j < 3 ? fur : "#53506d");
+    }
+    const cuffX = round((elbowX + x) / 2), cuffY = round((elbowY + y) / 2);
+    stamp(box, cuffX - 5, cuffY - 3, [
+      ".kgggggggk.", "kglaaaammgk", "kgamnnnnmgk", "kgmnglgmmgk",
+      "kgmnbgbmmgk", "kbgggggggbk", ".kbbbbbbbk.",
+    ]);
+    stamp(box, x - 5, y - 4, [
+      "..kkkkkkk..", ".khhhohhhk.", "khhfhfhfhfk", "kfhfhfhfhfk", "kfdfdfdfdfk",
+      "kddffffhhfk", ".kddhhffdk.", "..kdddddk..", "...kkkkk...",
+    ]);
+    if (action === "survey" && power > 0.8) box(x, y - 1, 10, 2, honey);
+    if (hit > 0.7) stamp(box, x + 5, y - 4, ["..l..", "gglgg", "..l.."]);
+    if (roar > 0.4) {
+      for (const s of [-1, 0, 1])
+        for (let j = 0; j < 5; j++)
+          box(21 + round(roar * 2) + j, -28 + s * (3 + round(j / 2)), 1, 1, light);
+    }
   }
 
   function aide(box, oval, i) {
@@ -7475,8 +7570,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
   }
   const buildBase = () => strip(-61, -3, 89, 42, 1, rampart);
-  const buildFlag = () => strip(-52, -90, 90, 91, 32, standard);
-  const buildMarshal = () => strip(-26, -46, 55, 47, 24, marshal);
+  const buildFlag = () => strip(-52, -90, 96, 91, 32, standard);
+  const marshalSheets = new Map();
+  function marshalSheet(action) {
+    if (!marshalSheets.has(action))
+      marshalSheets.set(action, strip(-31, -51, 62, 53, poseFrames,
+        (box, oval, i) => marshal(box, oval, i, action)));
+    return marshalSheets.get(action);
+  }
   const buildAide = () => strip(-16, -32, 33, 33, 16, aide);
   const buildSpark = () => strip(-4, -4, 9, 9, 4, (box, oval, i) => {
     const r = [1, 2, 3, 2][i];
@@ -7486,16 +7587,42 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   });
 
   const x = 198, floor = 171, aideX = x - 44;
+  // Shuffle without replacement. Repainting the same time cannot reroll a pose.
+  const remaining = [];
+  let previous, idleStart = 0, nextGesture = 2.5, duration = 0;
+  function nextAction() {
+    if (!remaining.length) remaining.push(...gestures);
+    let i = Math.floor(Math.random() * remaining.length);
+    if (remaining[i] === previous) i = (i + 1) % remaining.length;
+    return remaining.splice(i, 1)[0];
+  }
   window.drawTownGeneral = (draw, time, pose, age) => {
     const active = age >= 0 && age < 2.2 && pose !== "idle";
     const rally = active && pose !== "loss";
-    const call = rally ? age % 0.88 < 0.58 : !active && time % 6.4 < 0.85;
-    const frame = Math.floor(time * 8) % 8;
+    let action = "idle", frame = Math.floor(time * 6) % poseFrames;
+    if (active) {
+      action = pose;
+      frame = Math.floor(age * poseFrames / 2.2);
+      duration = 0;
+      nextGesture = time - age + 3.7;
+    } else {
+      if (time >= nextGesture) {
+        previous = nextAction();
+        idleStart = time;
+        duration = 1.6 + Math.random() * 0.8;
+        nextGesture = time + duration + 2 + Math.random() * 3;
+      }
+      const elapsed = time - idleStart;
+      if (elapsed >= 0 && elapsed < duration) {
+        action = previous;
+        frame = Math.floor(elapsed * poseFrames / duration);
+      }
+    }
     draw("general-base", buildBase, x - 61, floor - 3);
     draw("general-standard", buildFlag, x - 52, floor - 90,
       rally ? 16 + Math.floor(age * 32 / 2.2) % 16 : Math.floor(time * 10) % 16);
-    draw("general-marshal", buildMarshal, x - 26, floor - 46,
-      frame + (call ? 8 : active && pose === "loss" ? 16 : 0));
+    draw("general-marshal/" + action, () => marshalSheet(action),
+      x - 31, floor - 51, frame);
   };
   window.drawTownAide = (draw, time, beat, patient) => {
     const dir = patient && patient.px < aideX ? -1 : 1;
