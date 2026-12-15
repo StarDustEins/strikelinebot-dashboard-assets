@@ -4590,6 +4590,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     切换场景: ["Switch scene", "シーン切替"],
     前线: ["Frontline", "前線"],
     呆呆熊将军: ["General Dazed Bear", "ぽやクマ将軍"],
+    铃兰副官: ["Adjutant Lily", "スズラン副官"],
     烈日斩: ["Sun Cleave", "日輪斬"],
     星陨: ["Starfall", "星降り"],
     风矢连射: ["Gale Volley", "疾風連射"],
@@ -4753,8 +4754,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     已下单: ["Order placed", "発注済み"],
     英雄Bot排行: ["Hero Bot Rankings", "英雄Botランキング"],
     英雄Bot: ["Hero Bot", "英雄Bot"],
-    等级: ["Level", "レベル"],
-    累计投资收益率取整: ["Lifetime ROI truncated to whole percent", "累積投資収益率の小数点以下を切り捨て"],
+    累计投资收益率: ["Lifetime return on investment", "累積投資収益率"],
     暂无在岗英雄: ["No active heroes", "活動中の英雄はいません"],
     策略: ["Strategy", "戦略"],
     活跃度: ["Speed", "行動速度"],
@@ -5385,6 +5385,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     tone(at, f, 0.085, 0.14, "triangle", f, 0.002, bus);
     tone(at, f * 2, 0.045, 0.045, "square", f * 2, 0.002, bus);
     tone(at + 0.052, top, 0.19, 0.19, "triangle", top, 0.004, bus);
+    // One low, voiced rally per volley, between the confirm and the launch.
+    if (onset("rally", 2.2)) {
+      const shout = at + 0.12;
+      wind(shout, 0.34, 0.105, 630, 0.044, bus);
+      tone(shout, 153, 0.36, 0.115, "sawtooth", 87, 0.055, bus);
+      tone(shout, 311, 0.29, 0.062, "triangle", 184, 0.04, bus);
+    }
   }
   function skill(job = 0) {
     const at = onset("skill", 0.14);
@@ -7099,11 +7106,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     bronze = "#ad5626";
   const fur = "#86472c",
     shade = "#522634",
-    honey = "#bd703d",
-    rim = "#ffb05d";
-  const navy = "#172856",
-    blue = "#2454b0",
-    silk = "#459fff";
+    honey = "#bd703d";
 
   // Local coordinates are anchored at the general's feet.
   function strip(left, top, w, h, count, paint) {
@@ -7128,256 +7131,264 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     return { frames: [sheet], w, h };
   }
 
+  // A shared parapet above the road. All coordinates here are relative to
+  // the commander's boots. His crest reaches 45px vs a typical hero's 30px.
+  const colors = {
+    k: ink, b: bronze, g: gold, l: light, f: fur, d: shade, h: honey,
+    w: "#fff0cb", s: "#b7b8cf", n: "#242544", m: "#52587a", a: "#8394b4",
+    r: "#931f39", c: "#df3442", p: "#ff815c", t: "#147476", e: "#46c4a4",
+    u: "#aeffde", v: "#ff92a0", o: "#ecac6d",
+  };
+  function stamp(box, x, y, rows) {
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        const color = colors[row[i]];
+        if (color) box(x + i, y + j, 1, 1, color);
+      }
+    });
+  }
   function rampart(box, oval) {
-    oval(0, 9, 32, 3, "#160e2380");
-    box(-27, 0, 55, 11, ink);
-    for (let x = -25; x < 26; x += 13) {
-      box(x, 5, 12, 5, "#47364a");
-      box(x, 5, 12, 2, "#775356");
-      box(x + 1, 7, 3, 1, "#986454");
+    // Charred struts brace the platform above the hospital and armory.
+    for (const x of [-54, -22, 20]) {
+      box(x - 3, 9, 7, 29, ink);
+      box(x - 2, 9, 5, 28, "#503044");
+      box(x + 1, 10, 1, 26, "#a15b47");
+      for (const y of [22, 33]) {
+        box(x - 4, y, 9, 3, ink);
+        box(x - 3, y, 7, 1, bronze);
+      }
+      for (const side of x < -30 ? [1] : x > 0 ? [-1] : [-1, 1])
+        for (let j = 0; j < 11; j++) {
+          box(x - 2 + side * j, 22 - j, 5, 1, ink);
+          box(x - 1 + side * j, 22 - j, 3, 1, "#704140");
+        }
     }
-    box(-30, -2, 61, 7, ink);
-    box(-29, -1, 59, 5, bronze);
-    box(-29, -1, 59, 2, rim);
-    box(-29, 2, 59, 1, "#683340");
-    oval(0, 0, 22, 1, ink);
-    for (const x of [-24, 0, 24]) {
-      oval(x, 4, 4, 4, ink);
-      oval(x, 4, 3, 3, bronze);
-      oval(x, 3, 2, 2, gold);
-      box(x - 1, 2, 2, 1, light);
+    box(-58, 0, 82, 13, ink);
+    for (let x = -57; x < 23; x += 10) {
+      box(x, 4, 9, 8, "#423042");
+      box(x, 5, 8, 3, "#735056");
+      box(x, 5, 4, 1, "#b5765a");
+      box(x + 4, 9, 5, 1, "#523b51");
     }
+    box(-60, -2, 86, 6, ink);
+    box(-59, -1, 84, 4, "#98604e");
+    box(-59, -1, 84, 1, "#ffd084");
+    box(-58, 2, 82, 1, shade);
+    for (const x of [-55, -23, 20]) {
+      box(x - 3, 2, 7, 12, ink);
+      box(x - 2, 3, 5, 10, bronze);
+      box(x, 4, 1, 8, gold);
+      oval(x, 5, 1, 1, light);
+    }
+    oval(-44, 0, 10, 1, ink);
+    oval(1, 0, 16, 1, ink);
   }
 
+  const emblem = [
+    "...ll...ll...", "..lggl.lggl..", "g.lggl.lggl.g", "gg.gg...gg.gg",
+    "ggg.......ggg", ".gg..lll..gg.", "....llggg....", "...llggggg...",
+    "..llggggggg..", "..lgggggggg..", "...ggg.ggg...",
+  ];
+  // The standard pivots at the paw, not at the ground. The free end of the
+  // forked silk lags behind the moving pole and carries the woven insignia.
   function standard(box, oval, i) {
-    const phase = (i * PI) / 6;
-    box(18, -105, 5, 105, ink);
-    box(19, -104, 3, 103, "#863638");
-    box(19, -104, 1, 103, gold);
-    for (const y of [-101, -71, -11]) {
-      box(17, y, 7, 5, ink);
-      box(18, y + 1, 5, 3, bronze);
-      box(18, y + 1, 5, 1, light);
-    }
-    for (let y = -6; y <= 6; y++) {
-      const d = 4 - Math.floor(Math.abs(y) * 0.65);
-      box(19 - d, -106 + y, d * 2 + 3, 1, ink);
-      box(20 - d, -106 + y, d + 1, 1, light);
-      box(21, -106 + y, d, 1, gold);
-    }
-    // Warp the gold embroidery with the cloth, one pixel column at a time.
-    const paw = [
-      "     ##  ##     ",
-      "    ###  ###    ",
-      " ## ###  ### ## ",
-      "###  ##  ##  ###",
-      "###          ###",
-      " ##   ####   ## ",
-      "     ######     ",
-      "    ########    ",
-      "   ##########   ",
-      "  ############  ",
-      "  ############  ",
-      "   ####  ####   ",
-    ];
-    for (let x = 0; x < 49; x++) {
-      const wave = sin(phase - x * 0.16);
-      const y = -96 + round(wave * (x / 20 + Math.max(0, x - 30) / 9));
-      const u = 17 - x;
-      const notch = Math.max(0, x - 38);
-      const red = wave > 0.5 ? "#f03338" : wave < -0.5 ? "#a51236" : "#d81936";
-      if (notch) {
-        // Forked fly, open to the sky.
-        for (const edge of [0, 12 + notch]) {
-          box(u, y + edge - 1, 1, 14 - notch, ink);
-          box(u, y + edge, 1, 12 - notch, gold);
-          if (notch < 10) box(u, y + edge + 1, 1, 10 - notch, red);
-        }
-      } else {
-        box(u, y - 1, 1, 26, ink);
-        box(u, y, 1, 24, gold);
-        box(u, y + 1, 1, 22, red);
+    const phase = (i % 16) * PI / 8;
+    const amp = i < 16 ? 5 : 17;
+    const sway = round(amp * sin(phase));
+    const pole = y => 14 - round((y + 20) * sway / 61);
+    for (let x = 1; x < 43; x++) {
+      const fold = sin(x * 0.23 - 2 * phase);
+      const v = -77 + round(x * (0.05 - sway / 86) + 2 * fold + sin(phase - x / 6));
+      const notch = Math.max(0, x - 31);
+      const color = fold > 0.45 ? "#ed3643" : fold < -0.4 ? "#9d1834" : "#c5203a";
+      for (let y = 0; y < 24; y++) {
+        if (Math.abs(y - 11.5) < notch) continue;
+        const edge = Math.min(y, 23 - y);
+        box(pole(v + y) - x, v + y, 2, 2,
+          edge === 0 ? ink : edge === 1 ? gold : edge === 2 ? bronze : color);
       }
-      if (notch < 8) {
-        box(u, y + 3, 1, 1, "#ff9050");
-        box(u, y + 20, 1, 1, bronze);
-      }
-      for (let j = 0; j < paw.length; j++)
-        if (paw[j][x - 13] === "#") {
-          box(u, y + 7 + j, 1, 1, "#781737");
-          box(u, y + 6 + j, 1, 1, j < 4 ? light : gold);
-        }
     }
+    const crestY = -65 + round(19 * (0.05 - sway / 86) + 1.6 * sin(4.37 - 2 * phase));
+    for (let j = 0; j < emblem.length; j++) {
+      const y = crestY + j - 5;
+      stamp(box, pole(y) - 25, y, [emblem[j]]);
+    }
+    for (let y = -81; y <= -3; y++) {
+      const x = pole(y);
+      const band = y % 14 === 0 || y === -79;
+      box(x - 2, y, 5, 1, ink);
+      box(x - 1, y, 3, 1, band ? gold : "#9c542c");
+      box(x + 1, y, 1, 1, band ? light : gold);
+    }
+    stamp(box, pole(-81) - 3, -88, [
+      "...k...", "..klk..", ".klggk.", "klgggbk", ".kggbk.", "..kbk..", ".klggk.",
+    ]);
   }
 
-  function cub(box, oval, frame) {
-    const blink = frame === 1,
-      bite = frame === 2,
-      rally = frame === 3;
-    const cheer = frame === 4,
-      worry = frame === 5;
-    const y = worry ? -32 : -35;
-    function paw(x, v) {
-      oval(x, v, 5, 5, ink);
-      oval(x, v, 4, 4, shade);
-      oval(x, v - 1, 4, 3, fur);
-      box(x - 2, v - 4, 4, 1, rim);
-      for (const dx of [-2, 0, 2]) box(x + dx, v - 2, 1, 2, honey);
+  function marshal(box, oval, i) {
+    const phase = (i % 8) * PI / 4;
+    const call = i >= 8 && i < 16, signal = i >= 16;
+    const lean = call ? 1 : 0;
+    const lift = sin(phase) > 0.4 ? -1 : 0;
+    // Crimson half-cloak blows away from the front, with a split gold hem.
+    for (let j = 0; j < 17; j++) {
+      const x = -8 - round(j * (0.8 + 0.21 * sin(phase + j * 0.22)));
+      const y = -24 + j;
+      box(x - 1, y, -x, 1, ink);
+      box(x, y, -x - 1, 1, j === 15 ? bronze : "#761e3d");
+      box(x, y, 4, 1, j === 15 ? gold : "#ce2b42");
+      box(x + 5, y, 2, 1, "#9f2539");
     }
+    for (const x of [-8, 5]) stamp(box, x, -11, [
+      "knmnk...", "kmaamk..", "kngggk..", "knnbbk..", "knmamk..",
+      "knmank..", "knnnnk..", "kbbbgkk.", "knmmmabk", "knnnnnnk", "kkkkkkkk",
+    ]);
+    stamp(box, -9, -26, [
+      "..kkkkkkkkkkkkkk...", ".krccccgggrrcccrkk.", "krggggglllgggggggrk",
+      "kbgammbgggbmammmgbk", "knggassbgbsaaamggnk", ".kmmgggblbggggmmnk.",
+      ".knnmmagggammmnnnk.", "..kmmnnngnnnmmmnk..", "..knggglgllggggnk..",
+      "..kbbbbbgbbbbbbbk..", "..kmmamgggmammmnk..", ".knggggbggbgggggnk.",
+      ".knmmmnbrcbnmmmnmk.", "kmmmmmnbrcbnmmmmmkk", "kgggggbbrcbbgggggbk",
+      "kbbbbbnbrcbnbbbbbnk", ".kkkkknbgggbnkkkkk.",
+    ]);
+    // Far gauntlet closes around the standard. The near one signals forward.
+    stamp(box, 9, -23, [
+      "..kkkkkk", ".kaggggbk", "kmbbbffdk", "kmgbbhhdk", "knmbbffdk", ".knkkddk.",
+    ]);
+    const y = -39 + lift;
+    // Round ears and a projecting muzzle leave the bear readable in profile.
+    oval(7 + lean, y + 2, 3, 3, ink);
+    oval(7 + lean, y + 2, 2, 2, honey);
+    stamp(box, lean - 7, y, [
+      "....kkkkkkkk....", "..kkmmaammmmkk..", ".knaamgglammmmk.",
+      ".knmmmbggbmmnmk.", "kbbggggglggggggk", "kgbbbbbbgbbbbbbk",
+      "kgnkdfffhhffhfdk", "kgnkdffddfgggbdk", "kgnkdffhkkkllkkk",
+      "kgnkdfffhhfkkhhoook", "kgnkdfhfhhhooooookkk", ".kgkdfffoooowwwokkkk",
+      ".kbkddffhoooowwwook.", "..kkddddfhoooooook..", "....kkkddffdhhbkk...",
+      ".......kkkkkkkk.....",
+    ]);
+    // Swept horsehair and an upright ridge above the visor.
+    for (let j = 0; j < 16; j++) {
+      const v = -44 + lift + round(j * j / 29 + 1.5 * sin(phase + j / 4) * j / 16);
+      box(2 - j, v, 2, 6 - Math.floor(j / 4), ink);
+      box(2 - j, v + 1, 2, 3 - Math.floor(j / 6), j < 8 ? "#ff4840" : "#b31f39");
+      if (j < 9) box(2 - j, v + 1, 1, 1, "#ff9861");
+    }
+    stamp(box, lean, y - 3, ["..kk...", ".klgk..", "kglgbk.", "kbgbbk.", ".kgbk.."]);
+    oval(-6 + lean, y + 5, 4, 4, ink);
+    oval(-6 + lean, y + 5, 3, 3, honey);
+    oval(-6 + lean, y + 5, 2, 2, shade);
+    box(-7 + lean, y + 3, 3, 1, "#eda953");
+    if (call) {
+      box(lean + 5, y + 12, 7, 4, ink);
+      box(lean + 7, y + 12, 1, 2, light);
+      box(lean + 6, y + 15, 4, 1, "#ff6262");
+      box(lean + 5, y + 16, 6, 1, honey);
+      for (const s of [-1, 0, 1]) {
+        const reach = 20 + round(2 * sin(phase));
+        for (let j = 0; j < 5; j++)
+          box(reach + j, -28 + s * (3 + round(j / 2)), 1, 1, light);
+      }
+    }
+    stamp(box, -13, -25 + lift, [
+      "...kkkkkkkk..", "..kllgggggbk.", ".klggssmmggbk", "kggsammmnngbk",
+      "kgbmmnnnnnbbk", "kbgggggggggbk", ".kbbbbbbbbbk.", "..kkkkkkkkk..",
+    ]);
+    const armX = signal ? -13 : -9;
+    const armY = signal ? -27 : -18;
+    stamp(box, armX, armY, [
+      ".kkkkkk.", "knaammnk", "kmamnmnk", "kbggggbk", "kngbbbnk",
+      ".kffhfk.", ".kdhhfk.", "..kkkk..",
+    ]);
+  }
 
-    // Wind in the cape, gilded hem and two short boots.
-    for (let x = -27; x <= 14; x++) {
-      const fold = round(2 * sin(x / 4));
-      const top = -23 + Math.max(0, round((-x - 7) * 0.7));
-      const bottom =
-        -4 + fold - (cheer || rally ? Math.max(0, -x - 15) / 3 : 0);
-      box(x, top, 1, round(bottom - top) + 2, ink);
-      if (x > -27) {
-        box(x, top + 1, 1, round(bottom - top), fold > 0 ? navy : blue);
-        box(x, bottom - 1, 1, 2, fold > 0 ? bronze : gold);
-        box(x, top + 1, 1, 2, silk);
+  function aide(box, oval, i) {
+    const heal = i >= 8, phase = (i % 8) * PI / 4;
+    const up = sin(phase) > 0.3 ? -1 : 0;
+    for (const x of [-4, 2]) box(x, -4, 4, 4, ink);
+    for (let j = 0; j < 11; j++) {
+      const x = -5 - round(j * 0.55 + sin(phase + j * 0.4));
+      box(x, -15 + j, -x, 2, "#164253");
+      box(x + 1, -15 + j, 2, 1, "#49b69d");
+    }
+    stamp(box, -7, -17, [
+      "..kueeeeeek...", "..ktuuwwutk...", "..kteuggetk...", "..kteewwetk...",
+      "..ktweewwtk...", ".kttwggwwetk..", ".kteeswwweetk.", ".kteuswwwuetk.",
+      ".kteuwsswuetk.", "kteeuwsswwuetk", "kteeuwsswwuetk", "kugggggggggguk",
+      "kttttttttttttk", ".kkkkkkkkkkkk.",
+    ]);
+    for (const x of [-4, 5]) {
+      oval(x, -26 + up, 3, 3, ink);
+      oval(x, -26 + up, 2, 2, honey);
+      oval(x, -26 + up, 1, 1, "#ff92a0");
+    }
+    stamp(box, -6, -28 + up, [
+      "....kkkkkk....", "..kkuuwwwukk..", ".kueewwwwweuk.", "kueeuswggswuk.",
+      "kueuhhoogoohk.", "ktehhoooooook.", "ktehfhhkkookk.", "ktehfhookohook",
+      "ktehfvvowwwkkk", ".ktehhhowwwwk.", "..ktffhoowwk..", "...kttkkkkk...",
+    ]);
+    stamp(box, -9, -29 + up, ["..vv..", "vvpvv.", ".plpp.", "vpvpv.", ".v.v.."]);
+    if (!heal) {
+      // Pear-shaped lute with tuning pegs, sound hole and moving strumming paw.
+      for (let j = 0; j < 11; j++) {
+        const y = -11 - round(j * 0.8);
+        box(j + 1, y - 1, 3, 4, ink);
+        box(j + 1, y, 2, 2, bronze);
+        box(j + 1, y, 1, 1, light);
       }
-    }
-    for (const x of [-7, 7]) {
-      oval(x, -4, 6, 5, ink);
-      oval(x, -4, 5, 3, shade);
-      box(x - 4, -6, 8, 2, bronze);
-      box(x - 4, -6, 6, 1, gold);
-    }
-    oval(0, -14, 12, 10, ink);
-    oval(0, -14, 11, 9, navy);
-    oval(0, -16, 10, 8, blue);
-    for (const side of [-1, 1]) {
-      for (let k = 0; k < 12; k++) {
-        box(k * side, -15 - k / 2, 1, 2, gold);
-        box(k * side, -17 - k / 2, 1, 2, silk);
-      }
-    }
-    oval(0, -15, 4, 4, bronze);
-    oval(0, -15, 3, 3, gold);
-    oval(0, -15, 2, 2, "#cd213b");
-    box(-1, -17, 2, 2, light);
-    box(11, rally ? -24 : -20, 9, 7, navy);
-    box(13, rally ? -24 : -20, 4, 6, gold);
-    paw(20, rally ? -23 : -17);
-
-    // The higher right ear, eye and cheek give the cub his quizzical tilt.
-    for (const [x, v] of [
-      [-14, y - 7],
-      [11, y - 13],
-    ]) {
-      oval(x, v, 7, 7, ink);
-      oval(x, v, 6, 6, honey);
-      oval(x, v + 1, 6, 5, fur);
-      oval(x, v + 1, 4, 4, shade);
-      oval(x, v + 1, 3, 3, "#361e29");
-      box(x - 3, v - 5, 5, 1, rim);
-    }
-    oval(0, y, 17, 15, ink);
-    oval(0, y, 16, 14, shade);
-    oval(0, y - 2, 16, 12, fur);
-    oval(-1, y - 5, 14, 9, "#9e5632");
-    box(-6, y - 14, 11, 1, honey);
-    for (const [x, dy] of [
-      [-15, -7],
-      [-17, 2],
-      [-5, -14],
-      [-2, -15],
-      [3, -14],
-      [14, -8],
-      [16, -1],
-      [15, 5],
-    ]) {
-      box(x - 1, y + dy, 3, 2, fur);
-      box(x, y + dy, 2, 1, x < 0 ? honey : rim);
-    }
-    for (const [x, v, s] of [
-      [-7, y - 2, -1],
-      [9, y - 6, 1],
-    ]) {
-      oval(x, v, 4, 4, fur);
-      if (blink || cheer) {
-        box(x - 2, v, 5, 2, ink);
-        if (cheer) box(x - 1, v - 1, 3, 1, ink);
-      } else {
-        oval(x, v, 3, 3, shade);
-        oval(x, v, 2, 3, "#170f1d");
-        box(x - 1, v - 2, 2, 2, "#fffdf2");
-        box(x + 1, v + 1, 1, 1, "#e0ac90");
-      }
-      box(x - 2, v - 5, 4, 1, worry ? ink : honey);
-      if (worry) {
-        box(x - 3 * s, v - 6, 2, 1, ink);
-        box(x + s, v + 2, 2, 1, "#97d7ff");
-      }
-      box(x + 2 * s - 2, v + 4, 4, 1, "#ed8461");
-    }
-
-    oval(3, y + 4, 8, 7, honey);
-    oval(3, y + 3, 7, 6, "#eaa462");
-    oval(3, y + 2, 6, 4, "#ffd18a");
-    const open = bite || cheer || rally;
-    if (worry) {
-      box(1, y + 6, 6, 1, ink);
-      box(2, y + 5, 4, 1, ink);
+      stamp(box, 10, -23, [".g.g.", "gbgbg", ".bgb.", ".gb.."]);
+      oval(8, -15, 2, 2, honey);
+      oval(0, -10, 6, 5, ink);
+      oval(0, -10, 5, 4, gold);
+      oval(0, -10, 4, 3, bronze);
+      oval(2, -11, 1, 1, ink);
+      box(-3, -10, 5, 1, light);
+      oval(-4, -11 + round(2 * sin(phase)), 2, 2, honey);
     } else {
-      oval(4, y + 6, 4, open ? 4 : 2, ink);
-      oval(5, y + (open ? 8 : 7), 2, 1, "#ff7873");
+      oval(6, -14, 3, 2, "#9ce7c1");
+      oval(9, -15 + up, 2, 2, honey);
+      oval(11, -20 + up, 3, 3, "#3dd89685");
+      box(10, -23 + up, 2, 7, "#b3ffc5");
+      box(8, -21 + up, 6, 2, "#f2ffea");
+      box(-4, -13, 3, 5, light);
     }
-    oval(2, y, 4, 3, "#3b1d28");
-    oval(2, y + 1, 3, 2, "#211421");
-    box(0, y - 2, 4, 1, "#95594a");
-    box(0, y - 1, 2, 1, "#ffdfa8");
-    for (const [x, dy] of [
-      [-4, 5],
-      [2, 10],
-      [9, 7],
-      [7, 11],
-    ]) {
-      box(x, y + dy, 2, 2, bronze);
-      box(x, y + dy, 1, 1, light);
-    }
-    if (bite) {
-      for (let j = 0; j < 6; j++) {
-        box(-4 + j, y + 9 - j, 5, 4, bronze);
-        box(-4 + j, y + 9 - j, 4, 3, gold);
-        box(-4 + j, y + 9 - j, 1, 1, light);
-      }
-      paw(-6, y + 13);
-    } else if (cheer || rally) {
-      oval(-16, -20, 7, 5, blue);
-      paw(-21, cheer ? -27 : -21);
-    } else paw(worry ? -5 : -12, worry ? -17 : -14);
   }
+  const buildBase = () => strip(-61, -3, 89, 42, 1, rampart);
+  const buildFlag = () => strip(-52, -90, 90, 91, 32, standard);
+  const buildMarshal = () => strip(-26, -46, 55, 47, 24, marshal);
+  const buildAide = () => strip(-16, -32, 33, 33, 16, aide);
+  const buildSpark = () => strip(-4, -4, 9, 9, 4, (box, oval, i) => {
+    const r = [1, 2, 3, 2][i];
+    oval(0, 0, r, r, "#53edac70");
+    box(0, -r, 1, r * 2 + 1, "#f3ffcf");
+    box(-r, 0, r * 2 + 1, 1, "#acffde");
+  });
 
-  const buildBase = () => strip(-33, -3, 67, 16, 1, rampart);
-  const buildFlag = () => strip(-32, -113, 59, 114, 12, standard);
-  const buildCub = () => strip(-28, -56, 55, 59, 6, cub);
-
+  const x = 198, floor = 171, aideX = x - 44;
   window.drawTownGeneral = (draw, time, pose, age) => {
-    let frame = 0,
-      lift = 0,
-      hop = 0;
-    const reacting = pose === "order" || pose === "win" || pose === "loss";
-    if (age >= 0 && age < 2.2 && reacting) {
-      const strength = Math.min(1, age * 6, (2.2 - age) * 4);
-      if (pose === "loss") {
-        frame = 5;
-        lift = -round(5 * strength);
-      } else {
-        frame = pose === "order" ? 3 : 4;
-        lift = round((5 + 2 * sin(age * 10)) * strength);
-        if (pose === "win") hop = round(6 * Math.abs(sin(age * 6)) * strength);
-      }
-    } else {
-      const cycle = time % 8;
-      if (cycle >= 5 && cycle < 6.2 && (cycle - 5) % 0.6 < 0.43) frame = 2;
-      else if (time % 3.7 > 3.56) frame = 1;
-      hop = sin(time * 3) > 0.3 ? 1 : 0;
+    const active = age >= 0 && age < 2.2 && pose !== "idle";
+    const rally = active && pose !== "loss";
+    const call = rally ? age % 0.88 < 0.58 : !active && time % 6.4 < 0.85;
+    const frame = Math.floor(time * 8) % 8;
+    draw("general-base", buildBase, x - 61, floor - 3);
+    draw("general-standard", buildFlag, x - 52, floor - 90,
+      rally ? 16 + Math.floor(age * 32 / 2.2) % 16 : Math.floor(time * 10) % 16);
+    draw("general-marshal", buildMarshal, x - 26, floor - 46,
+      frame + (call ? 8 : active && pose === "loss" ? 16 : 0));
+  };
+  window.drawTownAide = (draw, time, beat, patient) => {
+    const dir = patient && patient.px < aideX ? -1 : 1;
+    const frame = Math.floor(beat * 8) % 8;
+    draw("aide", buildAide, aideX - dir * 16, floor - 32, frame + (patient ? 8 : 0), dir);
+    if (!patient) return;
+    // A short stream of light links her casting paw to the recovering hero.
+    for (let i = 0; i < 5; i++) {
+      const p = (patient.resting + i / 5) % 1;
+      const start = aideX + dir * 11;
+      const u = start + (patient.px - start) * p;
+      const v = floor - 20 + (patient.py - 29 - floor + 20) * p - 64 * p * (1 - p);
+      draw("aide-spark", buildSpark, round(u) - 4, round(v) - 4, i + Math.floor(time * 9));
     }
-    draw("general-base", buildBase, 162, 175);
-    draw("general-standard", buildFlag, 163, 65 - lift, Math.floor(time * 10));
-    draw("general-cub", buildCub, 167, 122 - hop, frame);
   };
 })();
 
@@ -9010,6 +9021,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   const skillNames = ["烈日斩", "星陨", "风矢连射", "霜震"];
   const skillColors = ["#ffe178", "#efa8ff", "#91ffd1", "#96e4ff"];
   const general = { pose: "idle", start: -3, showName: false };
+  const aide = { showName: false };
   const signals = new Map();
   function queue(a, message) {
     a.messages.push(message);
@@ -9372,6 +9384,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       for (const a of agents.values()) a.screenX = a.screenY = null;
       selected = hover = null;
       general.showName = false;
+      aide.showName = false;
       bout = null;
       nextBout = time + 0.3;
       refreshMap(true);
@@ -10270,12 +10283,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const height = Math.ceil(15 * zoom);
     let left = clamp(x - Math.floor(width / 2), 1, 639 - width);
     let base = y - 51 - height;
-    // Keep long phone labels clear of the general's face. Slide a label
+    // Keep long phone labels clear of both bears. Slide a label
     // along its own bank first, or lift it above the platform if too wide.
-    if (pinned && scene === "front" && base + height > 115 && left < 225 && left + width > 164) {
+    if (pinned && scene === "front" && base + height > 124 && left < 225 && left + width > 136) {
       if (x >= 225 && width <= 414) left = 225;
-      else if (x <= 164 && width <= 163) left = 164 - width;
-      else base = 115 - height;
+      else if (x <= 136 && width <= 135) left = 136 - width;
+      else base = 124 - height;
     }
     const options = pinned ? [base] : [y - 53, y - 69, y - 85, y + 5];
     if (pinned) {
@@ -10582,8 +10595,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     layer(map.details);
     const crowd = [];
     const music = scene === "castle" ? musicBeat(dt) : null;
-    const beat = window.sceneSound?.minstrel?.(!!music?.playing && !paused);
-    if (music) music.beat = Math.max(0, beat ?? concert * 1.5);
     for (const a of agents.values()) {
       if (a.paper === (scene === "castle")) crowd.push(a);
       if (music && a.paper && a.home === "camp" && !a.roaming)
@@ -10655,10 +10666,25 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       bodies.push(a);
     }
     const taken = [];
+    // Treat one of the occupied beds in turn. No extra combatant or order is created.
+    const patients = scene === "front"
+      ? bodies.filter(a => a.bed != null && a.resting > 0 && a.hp < 5)
+      : [];
+    const patient = patients.length ? patients[Math.floor(time) % patients.length] : null;
+    const playing = scene === "front" ? !patient && time % 16 < 8 : !!music?.playing;
+    const beat = window.sceneSound?.minstrel?.(playing && !paused);
+    if (music) music.beat = Math.max(0, beat ?? concert * 1.5);
     reactions(bodies, music);
     crossing();
     if (scene === "front") {
-      taken.push([165, 116, 59, 74]);
+      const rhythm = Math.max(0, beat ?? time * 1.5);
+      window.drawTownAide(view.draw, time, playing ? rhythm : time * 0.4, patient);
+      if (playing)
+        for (let i = 0; i < 2; i++) {
+          const age = (rhythm * 0.5 + i / 2) % 1;
+          sprite(i, "note", 142 - age * 17 + Math.sin(age * 8) * 3, 153 - age * 26, 1, 0);
+        }
+      taken.push([136, 124, 89, 61]);
       startledFlock();
       drawInvasion(taken);
     } else {
@@ -10697,7 +10723,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       taken.push([focused.px - 7, focused.py - 50, 14, 12]);
     }
     if (scene === "front" && general.showName)
-      label(tr("呆呆熊将军"), "#ffe28a", 195, 181, taken, true);
+      label(tr("呆呆熊将军"), "#ffe28a", 198, 132, taken, true);
+    if (scene === "front" && aide.showName)
+      label(tr("铃兰副官"), "#acffde", 154, 174, taken, true);
     // Give each caster a name slot before auxiliary skill captions compete for space.
     // Never change the user's selection or data filter during an automatic highlight.
     const casters = bodies.filter(a => a.messages[0]?.target && !paused);
@@ -10754,8 +10782,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         picked = a;
       }
     }
-    if (!picked && scene === "front" && x >= 167 && x <= 221 && y >= 116 && y <= 180)
-      return general;
+    if (!picked && scene === "front" && y <= 176) {
+      if (x >= 174 && x <= 220 && y >= 123) return general;
+      if (x >= 137 && x < 174 && y >= 135) return aide;
+    }
     return picked;
   }
   function bindSelection() {
@@ -10773,8 +10803,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       press = null;
       if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 10) return;
       const actor = down ? down.actor : hitTest(event);
-      if (actor === general && scene === "front") {
-        general.showName = !general.showName;
+      if ((actor === general || actor === aide) && scene === "front") {
+        actor.showName = !actor.showName;
+        if (actor === general) aide.showName = false;
+        else general.showName = false;
         request();
         return;
       }
@@ -11246,7 +11278,7 @@ function standings(snapshot, period, windows) {
       liveEnabled: running && sz?.live_enabled !== false && !sz?.entries_paused,
       resident,
       boost: sz?.factor,
-      level: snapshot.levels?.[i],
+      roi: snapshot.roi?.[i],
       runtime: snapshot.runtime?.[i] || null,
       entry,
       win,
@@ -11262,7 +11294,7 @@ function standings(snapshot, period, windows) {
   }
   // Compare ratios before display rounding. Remove floating point noise from P&L.
   const active = stats.filter(stat => stat.liveEnabled);
-  const columns = ["boost", "level", "entry", "win", "lifetime"];
+  const columns = ["boost", "roi", "entry", "win", "lifetime"];
   for (const stat of stats) stat.leaders = [];
   for (const key of columns) {
     let best = -Infinity;
@@ -11345,7 +11377,7 @@ function renderRoster(all) {
   // Heartbeats change status titles independently of the ranking and menu.
   const key = JSON.stringify([
     document.documentElement.lang, paperView, days, descending, id, data.keys,
-    data.rates?.[days], data.sizing, data.levels, stats.map(s => s.liveEnabled),
+    data.rates?.[days], data.sizing, data.roi, stats.map(s => s.liveEnabled),
     stats.map(({ resident, total, settled, lifetime, name }) => {
       const profile = profiles.get(resident?.key);
       return [name, lifetime, total, settled, resident, profile?.color, profile?.battle,
@@ -11389,9 +11421,9 @@ function renderRoster(all) {
       item.classList.add("leader");
       item.append(element("span", "NO.1", "badge"));
     }
-    if (key === "level") {
-      item.title = tr("累计投资收益率取整");
-      item.append(element("b", Number.isFinite(value) ? String(value) : "—"));
+    if (key === "roi") {
+      item.title = tr("累计投资收益率");
+      item.append(element("b", Number.isFinite(value) ? value.toFixed(2) + "%" : "—"));
     } else if (key === "profit") {
       item.append(element("b", Number.isFinite(value) ? signed(value) : "—", color(value)));
     } else {
@@ -11483,7 +11515,7 @@ function renderRoster(all) {
     }
     b.append(
       label,
-      metric("level", stat.level, leaders),
+      metric("roi", stat.roi, leaders),
       metric("entry", [entered, opportunities], leaders),
       metric("win", [wins, closed], leaders),
       metric("profit", lifetime, leaders),
@@ -12202,7 +12234,7 @@ function sceneData(snapshot, paper) {
     names: trainees.map(a => a.name),
     keys: trainees.map(a => a.key),
     lifetime: stats.map(s => s.lifetime),
-    levels: stats.map(s => s.level),
+    roi: stats.map(s => s.roi),
     win_streaks: stats.map(s => s.streak),
     runtime: stats.map(s => s.runtime),
     sizing: stats.map(s => ({ factor: s.factor })),
