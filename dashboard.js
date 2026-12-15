@@ -4586,30 +4586,24 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     "收益 U": ["P&L U", "損益 U"],
     "总收益 U": ["Lifetime U", "通算損益 U"],
     "按累计已实现收益排序": ["Sort by lifetime realized P&L", "通算実現損益順"],
-    当前额度: ["Quota", "現在枠"],
-    虚拟口袋: ["Virtual purse", "仮想財布"],
-    "口袋 U": ["Pocket U", "財布 U"],
     结算: ["Settlements", "決済"],
     小镇: ["Town", "町"],
     动态: ["Activity", "近況"],
-    星穗镇: ["Starharvest", "星穂の町"],
-    "星穗镇边境，近期下单的策略化身动物英雄，抵御怪物，守卫城堡": [
-      "On the Starharvest frontier, animal heroes representing strategies with recent orders defend the castle against monsters.",
-      "星穂の町の国境で、直近に発注した戦略が動物の勇者となり、魔物から城を守ります。"
+    切换场景: ["Switch scene", "シーン切替"],
+    前线: ["Frontline", "前線"],
+    王国训练场: ["Training", "王国訓練場"],
+    模拟盘: ["PAPER", "模擬取引"],
+    "实盘策略化身动物英雄，在战火中的前线村庄迎击怪物，撤回后方补给": [
+      "Animal heroes representing live strategies fight monsters in a war-torn village and fall back for supplies.",
+      "実取引戦略を表す動物の勇者たちが戦火に包まれた前線の村で魔物と戦い、後方に戻って補給します。"
     ],
-    实盘池: ["Live pool", "実取引プール"],
-    训练池: ["Paper pool", "練習プール"],
+    "模拟盘策略化身动物英雄，在王国训练场两两对练、休整": [
+      "Animal heroes representing paper strategies spar in pairs and rest at the royal training grounds.",
+      "模擬取引戦略を表す動物の勇者たちが王国の訓練場で二人一組で手合わせをし、休息します。"
+    ],
     人: ["", "人"],
-    虚拟账本: ["Virtual ledger", "仮想台帳"],
-    "每位新居民领取 3 U。每笔盈利的 30% 归入小镇，亏损不抽成。实盘与训练分池，均不动用真实资金。": [
-      "New residents get 3 U. The town collects 30% of each profit and nothing on losses. Live and training pools are virtual and separate.",
-      "初期資金は3 U。利益ごとに30%を村へ納め、損失時は徴収しません。実取引と練習で別々の仮想プールを使います。"
-    ],
-    角色数据:["Residents","住民情報"], 入镇盈亏:["Town P&L","入村後の損益"],
-    "抽成 / 消费":["Levy / spent","納付 / 消費"],小镇动态:["Village news","村の動き"],
     活动信息:["Activity","活動"],结算明细:["Settlements","決済履歴"],
-    归入小镇:["To town","村へ"],口袋:["Pocket","財布"],村庄防守:["Defending","防衛中"],
-    小镇资助:["Grant","支給"],实际入账:["Net change","受取額"],
+    村庄防守:["Defending","防衛中"],
     巡逻:["Patrol","巡回"],出战:["Fighting","出撃"], 待命:["Standby","待機"], 村庄防线:["Village guard","村の守り"],
     拾取金币:["Coins","コイン"], 拾取宝箱:["Chest","宝箱"], 受伤:["Hurt","負傷"],
     赤狐:["Fox","キツネ"],雪兔:["Bunny","ウサギ"],橘猫:["Tabby","トラ猫"],熊猫:["Panda","パンダ"],
@@ -4620,15 +4614,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     冒险者名册: ["Adventurers", "冒険者名簿"],
     职业与装备: ["Class & gear", "職業と装備"],
     去向: ["Location", "行き先"],
-    "花费 U": ["Fee U", "費用 U"],
-    "余额 U": ["Balance U", "残高 U"],
-    战利品与消费: ["Loot & spending", "戦利品と消費"],
     训练: ["PAPER", "練習"],
     "星月酒店·餐厅": ["Moon Inn · Dining", "星月亭・食堂"],
     "星月酒店·酒吧": ["Moon Inn · Bar", "星月亭・酒場"],
     "星月酒店·客房": ["Moon Inn · Rooms", "星月亭・客室"],
     河畔垂钓: ["Riverside fishing", "川辺で釣り"],
-    温泉: ["Hot spring", "温泉"],
+    休息: ["Rest", "休憩"],
     工坊: ["Workshop", "工房"],
     星徽: ["Star brooch", "星のブローチ"],
     赤羽披风: ["Crimson cape", "赤羽のマント"],
@@ -4748,16 +4739,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     "24 小时": ["24 h", "24時間"],
     "7 天": ["7 d", "7日"],
     "30 天": ["30 d", "30日"],
-    累计已实现收益: ["Cumulative P&L", "累計実現損益"],
+    实盘已实现收益: ["Live realized P&L", "実取引の実現損益"],
     筛选策略: ["Filter strategy", "戦略を絞り込む"],
     全部策略: ["All strategies", "全戦略"],
     回到最新: ["Latest", "最新へ"],
-    已实现收益曲线: ["Realized P&L chart", "実現損益チャート"],
+    实盘已实现收益曲线: ["Live realized P&L chart", "実取引の実現損益チャート"],
     查看指定时间累计收益: [
       "Inspect cumulative P&L by time",
       "時点別の累計損益を確認",
     ],
-    机会雷达: ["Radar", "機会レーダー"],
     实盘: ["LIVE", "実取引"],
     已下单: ["Order placed", "発注済み"],
     策略排行: ["Ranking", "戦略順位"],
@@ -5138,6 +5128,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     },
   ];
   const hz = (note) => 440 * 2 ** ((note - 69) / 12);
+  let performing = false;
+  // Use the score's own eighth-note clock and current harmony for the lute.
+  function minstrel(active) {
+    performing = active;
+    if (!active || !audible() || !bus) return;
+    return (
+      (step - ((nextTime - audio.currentTime) * tracks[scene].bpm) / 30) / 2
+    );
+  }
   let audio,
     master,
     noise,
@@ -5196,6 +5195,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       n = beat % 8;
     const [root, ...chord] = track.harmony[bar % 4];
     const lead = track.lead[bar][n];
+    if (performing) {
+      const f = hz(chord[[0, 1, 2, 1, 0, 2, 1, 2][n]] + 12);
+      tone(at, f, 0.56, 0.11, "triangle", f, 0.004);
+      tone(at, f * 2.005, 0.16, 0.034, "sine", f * 2, 0.003);
+      if (n === 2 || n === 6) wind(at, 0.095, 0.045, 1420, 0.006);
+    }
     if (scene === 0) {
       // A low bowed fifth underneath a plucked melody.
       if (!n) {
@@ -5429,7 +5434,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (document.hidden) sync();
     else start();
   });
-  window.sceneSound = { select, fanfare, settlement, impact, order };
+  window.sceneSound = { select, fanfare, settlement, impact, order, minstrel };
 })();
 
 ;
@@ -5459,13 +5464,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     function line(x, y, u, v, color, width = 1) {
       const length = Math.ceil(Math.hypot(u - x, v - y)) || 1;
       for (let j = 0; j <= length; j++)
-        dot(
-          x + ((u - x) * j) / length,
-          y + ((v - y) * j) / length,
-          color,
-          width,
-          width,
-        );
+        dot(x + ((u - x) * j) / length, y + ((v - y) * j) / length, color, width, width);
     }
     function ball(x, y, r, color) {
       for (let j = -r; j <= r; j++) {
@@ -5473,10 +5472,284 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         dot(x - d, y + j, color, 2 * d + 1);
       }
     }
-    function glint(x, y, color) {
-      dot(x - 2, y, color, 5);
-      dot(x, y - 2, color, 1, 5);
-      dot(x, y, light);
+    // Scanline fills keep the silhouettes crisp at one backing pixel per sprite pixel.
+    function shape(color, points, edge = color) {
+      const ys = points.map((p) => p[1]);
+      for (let y = Math.ceil(Math.min(...ys)); y < Math.max(...ys); y++) {
+        const cuts = [];
+        let [a, b] = points.at(-1);
+        for (const [x, v] of points) {
+          if (b > y !== v > y) cuts.push(a + ((y - b) * (x - a)) / (v - b));
+          a = x;
+          b = v;
+        }
+        cuts.sort((a, b) => a - b);
+        for (let j = 1; j < cuts.length; j += 2)
+          dot(cuts[j - 1], y, color, round(cuts[j]) - round(cuts[j - 1]) + 1);
+      }
+      let last = points.at(-1);
+      for (const p of points) {
+        line(...last, ...p, edge);
+        last = p;
+      }
+    }
+    function visitor(t) {
+      const angel = kind === "angel",
+        outline = angel ? "#685574" : "#281e39",
+        shade = angel ? "#a094ae" : "#48233c",
+        mid = angel ? "#eac59c" : "#9f3747",
+        rim = angel ? light : "#ff8552",
+        pitch = 0.075 * cos(t - 0.6),
+        rise = sin(t - 1.1);
+      const body = (x, y) => [x, y + x * pitch + rise];
+      const dress = (color, points, edge) =>
+        shape(
+          color,
+          points.map(([x, y]) => body(x, y)),
+          edge,
+        );
+      function pinion(far) {
+        // Elbow, wrist and primaries reverse in sequence. The far wing is foreshortened.
+        const phase = t + (far ? 0.25 : 0),
+          lift = sin(phase),
+          sweep = sin(phase - 0.59),
+          root = body(far ? 11 : 8, -2),
+          elbow = [root[0] - 5, -3 - 7 * sin(phase + 0.4)],
+          wrist = [far ? 7 + 2 * lift : -6 + 4 * lift, -5 - 13 * lift],
+          span = (far ? 17 : 32) - 5 * lift * lift - (far ? 5 : 12) * Math.max(0, -sweep),
+          tip = [wrist[0] - span, -2 - (far ? 21 : 23) * sweep],
+          trailing = [root[0] - 12, 3 - 6 * sweep],
+          dark = far ? shade : outline,
+          fill = far ? (angel ? "#c4b0b3" : "#683047") : mid,
+          bright = far ? mid : rim;
+        // Fan the tips apart on extension and tuck them under on recovery.
+        const fan = (u) => [
+          tip[0] + (trailing[0] - tip[0]) * u - 6 * sin(PI * u) * sweep,
+          tip[1] + (trailing[1] - tip[1]) * u + 7 * sin(PI * u),
+        ];
+        shape(fill, [root, elbow, wrist, trailing], dark);
+        line(...root, ...wrist, fill, 2);
+        if (angel) {
+          for (let j = 7; j >= 0; j--) {
+            const u = j / 8,
+              [x, y] = fan(u),
+              [a, b] = fan(u + 0.19),
+              base = [wrist[0] + 10 * u, wrist[1] + (root[1] - wrist[1]) * u];
+            shape(fill, [base, [x, y], [a + 4, b - 1]], dark);
+            line(...base, x + 2, y, bright, 2);
+          }
+          shape(
+            bright,
+            [root, elbow, wrist, [tip[0] + 8, tip[1] + 3], [wrist[0] - 4, wrist[1] + 6], trailing],
+            fill,
+          );
+          for (let j = 0; j < 4; j++)
+            line(
+              wrist[0] + j * 3,
+              wrist[1] + j * lift * 3,
+              wrist[0] + j * 4 - 7,
+              wrist[1] + 5 + j * lift * 3,
+              fill,
+              2,
+            );
+        } else {
+          for (let j = 0; j < 4; j++) {
+            const a = fan(j / 4),
+              b = fan((j + 1) / 4),
+              notch = [(a[0] + b[0]) / 2 + 4, (a[1] + b[1]) / 2 - 4 * sweep];
+            shape(fill, [wrist, a, notch, b], dark);
+            line(...wrist, ...a, dark, 2);
+            line(
+              wrist[0],
+              wrist[1] + 1,
+              (a[0] + wrist[0]) / 2,
+              (a[1] + wrist[1]) / 2,
+              far ? shade : "#d65343",
+            );
+          }
+          line(...wrist, wrist[0] + 2, wrist[1] - 4, dark, 2);
+          dot(wrist[0] + 2, wrist[1] - 4, bright);
+        }
+        line(...root, ...elbow, dark, 2);
+        line(...elbow, ...wrist, dark, 2);
+        line(...wrist, ...tip, bright);
+        line(...elbow, ...wrist, bright);
+      }
+
+      pinion(true);
+      const wave = 3 * sin(t - 1);
+      if (angel) {
+        dress(
+          shade,
+          [
+            [2, 0],
+            [-13, 4],
+            [-31, 3 + wave],
+            [-22, 9],
+            [-29, 15 + wave],
+            [-11, 12],
+            [1, 6],
+          ],
+          outline,
+        );
+        dress(
+          light,
+          [
+            [4, -1],
+            [-14, 6],
+            [-32, 10 + wave],
+            [-20, 12],
+            [-26, 18 + wave],
+            [-6, 11],
+            [5, 5],
+          ],
+          outline,
+        );
+        dress(mid, [
+          [3, 3],
+          [-15, 9],
+          [-22, 10 + wave],
+          [-12, 10],
+        ]);
+        line(...body(-25, 17 + wave), ...body(-8, 11), gold);
+      } else {
+        let prev = body(-2, 4);
+        for (let j = 1; j <= 38; j++) {
+          const pt = [-2 - j, 6 + j * 0.18 + (5 * sin(t - j / 5) * j) / 38];
+          line(...prev, ...pt, outline, 2);
+          prev = pt;
+        }
+        const [x, y] = prev;
+        shape(
+          mid,
+          [
+            [x + 3, y - 3],
+            [x - 5, y - 1],
+            [x + 2, y + 4],
+            [x, y],
+          ],
+          outline,
+        );
+        dress(
+          shade,
+          [
+            [2, 1],
+            [-10, 3],
+            [-20, 1 + wave],
+            [-25, 4 + wave],
+            [-19, 5 + wave],
+            [-8, 8],
+            [1, 6],
+          ],
+          outline,
+        );
+        dress(outline, [
+          [1, 1],
+          [-6, 4],
+          [-9, 11],
+          [-21, 16 - wave],
+          [-23, 21 - wave],
+          [-17, 18 - wave],
+          [-5, 15],
+          [4, 6],
+        ]);
+        line(...body(-20, 16 - wave), ...body(-22, 19 - wave), mid);
+        line(...body(-6, 9), ...body(-8, 13), mid, 2);
+      }
+      // Shoulder, belted waist and forward arm.
+      dress(
+        angel ? light : shade,
+        [
+          [-4, 2],
+          [11, -6],
+          [16, -4],
+          [12, 3],
+          [4, 5],
+          [-1, 8],
+        ],
+        outline,
+      );
+      line(...body(0, 1), ...body(2, 6), angel ? gold : red, 2);
+      dress(
+        angel ? mid : shade,
+        [
+          [11, -3],
+          [21, 2],
+          [31, 0],
+          [34, 2],
+          [30, 3],
+          [21, 6],
+          [10, 2],
+        ],
+        outline,
+      );
+      line(...body(14, 0), ...body(21, 3), rim);
+      line(...body(22, 3), ...body(30, 1), rim);
+      dress(
+        angel ? "#ffce95" : shade,
+        [
+          [13, -4],
+          [16, -11],
+          [22, -11],
+          [24, -8],
+          [24, -6],
+          [26, -5],
+          [24, -5],
+          [23, -2],
+          [18, -3],
+          [15, -1],
+        ],
+        outline,
+      );
+      if (angel) {
+        dress(
+          gold,
+          [
+            [22, -11],
+            [17, -12],
+            [12, -9],
+            [4, -8 + wave],
+            [12, -5],
+            [18, -6],
+          ],
+          "#ab6b50",
+        );
+        line(...body(16, -11), ...body(21, -11), light, 2);
+        for (let k = 0; k < 40; k++) {
+          const a = (k * PI) / 20;
+          dot(...body(19 + 8 * cos(a), -16 + 2 * sin(a)), k < 20 ? light : gold, 2);
+        }
+        dot(...body(21, -7), "#44344e", 2);
+      } else {
+        dress(
+          mid,
+          [
+            [21, -10],
+            [20, -15],
+            [14, -20],
+            [17, -14],
+            [16, -9],
+          ],
+          outline,
+        );
+        dress(
+          mid,
+          [
+            [18, -9],
+            [9, -12],
+            [6, -17],
+            [7, -10],
+            [14, -5],
+          ],
+          outline,
+        );
+        line(...body(7, -15), ...body(10, -11), rim);
+        line(...body(22, -8), ...body(18, -6), red, 2);
+        dot(...body(22, -7), gold, 2);
+        line(...body(31, 1), ...body(37, 3), outline);
+        line(...body(30, 3), ...body(35, 6), outline);
+      }
+      pinion(false);
     }
     for (let i = 0; i < count; i++) {
       c.setTransform(1, 0, 0, 1, i * w + w / 2, h / 2);
@@ -5495,8 +5768,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             size *
               (p < 0.4
                 ? p * 2.5 * (-10 - 6 * beat)
-                : ((-10 - 6 * beat) * (1 - p)) / 0.6 -
-                  ((p - 0.4) / 0.6) * (7 + 18 * fold));
+                : ((-10 - 6 * beat) * (1 - p)) / 0.6 - ((p - 0.4) / 0.6) * (7 + 18 * fold));
           const depth = (1 - p) * (12 + 11 * p) + 4 * Math.abs(sin(p * PI * 3));
           line(x, y, x, y + depth * size, bone);
           if (j > 1 && j < 34)
@@ -5540,54 +5812,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         dot(26, -2, red, 7);
         for (let j = 0; j < 5; j++)
           dot(33 + ((i + 2 * j) % 12), -2 + sin(t + j) * 2, j % 2 ? gold : red);
-      } else if (kind === "demon") {
-        for (const d of [-1, 1]) {
-          wing(d, 5 * d, 0, 1);
-          for (let j = 0; j < 14; j++)
-            ball(d * (5 + sin(j / 6) * 6), -6 - j, j < 7 ? 2 : 1, ink);
-          dot(9 * d, -19, red);
-          line(d * 6, -2, d * 13, 6 + beat, ink, 4);
-          line(d * 13, 6 + beat, d * 10, 12 + beat, ink, 3);
-          line(d * 4, 8, d * 6, 18 - beat, ink, 3);
-          line(d * 5, 18 - beat, d * 9, 21 - beat, ink, 2);
-        }
-        ball(0, 0, 9, ink);
-        ball(0, -7, 6, ink);
-        ball(0, 8, 6, ink);
-        for (const d of [-1, 1]) {
-          line(d * 2, -6, d * 4, -7, gold);
-          line(d * 7, -1, 0, 4, red);
-        }
-        glint(0, 4, red);
-        for (let j = 0; j < 7; j++)
-          dot(9 * cos(j + t), 13 + ((j * 4 + i) % 14), red, 1, 2);
-      } else {
-        for (let k = 0; k < 24; k++)
-          dot(8 * cos((k * PI) / 12), -16 + 2 * sin((k * PI) / 12), gold, 2);
-        for (const d of [-1, 1]) {
-          for (let j = 0; j < 12; j++) {
-            const x = d * (9 + 24 * cos(j * 0.115)),
-              y = -14 + 2.7 * j - beat * 9;
-            line(d * 4, 1, x, y, "#966842", 3);
-            line(d * 4, 0, x, y - 1, j % 2 ? light : "#ffda95", 2);
-            dot(x, y - 1, light);
-          }
-          line(d * 2, 1, d * 10, 8, gold, 2);
-        }
-        for (let j = 0; j < 22; j++) {
-          const wx = 3 + Math.floor(j / 4),
-            dx = sin(t + j * 0.2) * j * 0.19;
-          dot(dx - wx, j - 1, ink, 2 * wx + 1);
-          dot(dx - wx + 1, j - 1, gold);
-          dot(dx + wx - 1, j - 1, light);
-        }
-        ball(0, -6, 5, gold);
-        ball(0, -6, 4, ink);
-        glint(0, 1, gold);
-        glint(0, -16, light);
-        for (let k = 0; k < 5; k++)
-          dot(sin(t + k) * 22, 8 + ((i + k * 5) % 20), light);
-      }
+      } else visitor(t);
     }
     // Let the local sky color show through without dimming overlapping strokes twice.
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -5610,7 +5835,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       kind = choices[Math.floor(random() * choices.length)];
       direction = random() < 0.5 ? 1 : -1;
       duration = 17 + random() * 6;
-      height = 31 + random() * 31;
+      height = 89 + random() * 10;
     }
     choose();
     return (draw, time) => {
@@ -5622,12 +5847,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       if (p < 0) return;
       const x = round(-w * scale + (640 + w * scale) * p);
+      const arc = p * PI * 2,
+        drift = 6 * sin(arc + direction) + 2 * sin(arc * 2 + height),
+        // Linger near the raised pose between bursts of wingbeats.
+        cycle = time * 8,
+        phase = (cycle * PI) / 6,
+        frame =
+          kind === "dragon" ? cycle : cycle + 1.68 * cos(phase) * (0.55 + 0.45 * sin(arc * 2));
       draw(
         "sky/" + kind,
         () => build(kind),
         direction === 1 ? x : 640 - x,
-        round(height - (h * scale) / 2 + 9 * sin(p * PI * 2) + sin(time * 2)),
-        Math.floor(time * 8),
+        round(height - (h * scale) / 2 + drift + sin(phase - 1)),
+        Math.floor(frame),
         direction,
         scale,
       );
@@ -5641,7 +5873,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // All static scenery and small looping texture strips share one logical pixel grid.
 (() => {
   "use strict";
-  window.createTownMap = (minute = (Date.now() / 60000 + 480) % 1440) => {
+  window.createTownMap = (
+    minute = (Date.now() / 60000 + 480) % 1440,
+    scene = "front",
+  ) => {
+    const castle = scene === "castle";
     function canvas(w, h) {
       const el = document.createElement("canvas");
       el.width = w;
@@ -5730,19 +5966,35 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const sky = (night, day, dusk) =>
       mix(mix(night, day, daylight), dusk, twilight);
     // Backlight the valley. Keep the same silhouette through every hour.
-    const haze = sky("#748fa4", "#f5deb0", "#ffb16e"),
-      zenith = sky("#080f28", "#397583", "#573d6a"),
-      mist = sky("#87acbc", "#fff2ce", "#ffd3a0"),
+    const haze = castle
+        ? sky("#748fa4", "#ffe7ac", "#ffa45e")
+        : sky("#a0494b", "#f99558", "#ff5333"),
+      zenith = castle
+        ? sky("#090f33", "#398ece", "#5e437f")
+        : sky("#100e24", "#504255", "#311b3d"),
+      mist = castle
+        ? sky("#87acbc", "#fff2ce", "#ffd3a0")
+        : sky("#dc6551", "#ffdd88", "#ffa84c"),
       light = sky("#c7f4ef", "#fff8c9", "#ffdf92");
-    gradient(0, 160, zenith, sky("#17315a", "#9fc3b3", "#d46e6c"), haze, mist);
+    box(0, 0, 640, 56, zenith);
+    gradient(
+      56,
+      104,
+      zenith,
+      castle
+        ? sky("#233566", "#92d8ed", "#e07b89")
+        : sky("#402137", "#c67b65", "#ad3646"),
+      haze,
+      mist,
+    );
     c.globalAlpha = 1 - daylight;
     for (let j = 0; j < 214; j++)
-      star(r(640), r(119), j % 27 ? 0 : 1, "#defff5");
+      star(r(640), 56 + r(75), j % 27 ? 0 : 1, "#defff5");
     c.globalAlpha = 1;
-    const solarX = round(347 - 28 * sin(phase)),
-      solarY = round(77 - Math.abs(altitude) * 40);
-    glow(solarX, solarY, 131, 85, light);
-    glow(solarX, solarY, 66, 55, light);
+    const solarX = round((castle ? 286 : 369) - 28 * sin(phase)),
+      solarY = round(121 - Math.abs(altitude) * 35);
+    for (let j = 1; j <= 24; j++)
+      circle(solarX, solarY, 16 + 4 * j, 16 + 3 * j, light + "09");
     circle(solarX, solarY, 19, 19, light + "33");
     circle(solarX, solarY, 16, 16, light);
     if (altitude < -0.05)
@@ -5755,7 +6007,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     // Long ragged clouds are lit from the valley side.
     for (let j = 0; j < 22; j++) {
       const x = r(660) - 27,
-        y = 8 + r(88),
+        y = 62 + r(58),
         w = 19 + r(110);
       for (let k = 0; k < 16; k++) {
         const dx = r(w),
@@ -5765,10 +6017,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         if (k % 4 === 0) box(x + dx, v + 2, m * 1.5, 1, light + "78");
       }
     }
-    for (const x of [168, 313, 438])
+    for (const x of castle ? [144, 499] : [168, 313, 438])
       animate(
         x,
-        9,
+        65,
         130,
         45,
         4,
@@ -5807,36 +6059,40 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     ridge(
       [
-        [0, 51],
-        [110, 75],
-        [205, 44],
-        [253, 75],
-        [276, 68],
-        [342, 113],
-        [420, 61],
-        [436, 75],
-        [471, 39],
-        [533, 106],
-        [640, 52],
+        [0, 105],
+        [97, 126],
+        [163, 109],
+        [203, 128],
+        [220, 122],
+        [302, 151],
+        [389, 133],
+        [443, 115],
+        [463, 127],
+        [493, 106],
+        [548, 137],
+        [640, 98],
       ],
-      sky("#3e5975", "#87a8a1", "#b8706b"),
-      sky("#7a99a7", "#e3d9b9", "#f6ad79"),
+      castle
+        ? sky("#3e5975", "#85b3ba", "#b8706b")
+        : sky("#572836", "#ab5551", "#942d39"),
+      castle ? sky("#7a99a7", "#e3e7cf", "#f6ad79") : haze,
     );
     ridge(
       [
-        [0, 76],
-        [149, 110],
-        [189, 86],
-        [258, 116],
-        [288, 101],
-        [344, 125],
-        [398, 101],
-        [450, 109],
-        [537, 73],
-        [640, 115],
+        [0, 124],
+        [118, 147],
+        [181, 132],
+        [263, 153],
+        [342, 156],
+        [398, 138],
+        [460, 152],
+        [541, 128],
+        [640, 149],
       ],
-      sky("#2c435c", "#628c89", "#8d5865"),
-      sky("#39536e", "#76a092", "#9e6168"),
+      castle
+        ? sky("#2c435c", "#528e92", "#8d5865")
+        : sky("#341d31", "#7a4147", "#5d263d"),
+      castle ? sky("#39536e", "#76a092", "#9e6168") : "#ff855129",
     );
     // Each conifer has a broken central trunk and irregular drooping boughs.
     function pine(x, y, h, col, shine) {
@@ -5860,37 +6116,27 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         }
       }
     }
-    const layers = [
-      sky("#243859", "#578384", "#744960"),
-      sky("#182e48", "#366462", "#523b54"),
-      sky("#101e37", "#1b4546", "#342b44"),
-    ];
+    const layers = castle
+      ? [
+          sky("#243859", "#578384", "#744960"),
+          sky("#182e48", "#366462", "#523b54"),
+          sky("#101e37", "#1b4546", "#342b44"),
+        ]
+      : ["#592e40", "#422236", "#251a29"];
     for (let j = 0; j < 3; j++) {
       for (let x = 0; x < 650; x += 2 + j * 2 + r(4)) {
-        const y = round(143 + j * 22 + Math.sin(x * 0.021 + j * 3) * 10);
-        const h = round(12 + 7 * j + r(21) + Math.abs(x - 340) * 0.056);
+        const y = round(162 + j * 16 + sin(x * 0.021 + j * 3) * 6);
+        const h = round(6 + 4 * j + r(14) + Math.abs(x - 340) * 0.038);
         box(x, y - 5, 14, 220 - y, layers[j]);
         pine(x, y, h, layers[j]);
       }
-      const fog = 124 + j * 22;
-      gradient(fog - 23, 51, mist + "00", mist + "55", mist + "b0");
+      const fog = 148 + j * 16;
+      gradient(fog - 15, 33, mist + "00", mist + "45", mist + "a0");
       for (let k = 0; k < 80; k++)
-        box(r(640), fog + r(23), r(48) + 7, 1, mist + "20");
+        box(r(640), fog + r(15), r(48) + 7, 1, mist + "20");
     }
-    for (let x = 0; x < 660; x += 5 + r(12)) {
-      const y = 204 + r(8);
-      pine(
-        x,
-        y,
-        Math.floor(14 + Math.abs(x - 347) * 0.23 + r(26)),
-        layers[2],
-        layers[1],
-      );
-    }
-    // High keep and stepped slate bastions, overlooking the warm inn.
     const masonry = sky("#222e48", "#405663", "#493447"),
-      stone = sky("#3b4b65", "#667677", "#8a5354"),
-      edge = sky("#57718a", "#a2a38a", "#d68b64");
+      stone = sky("#3b4b65", "#667677", "#8a5354");
     function standard(x, y, len) {
       box(x, y, 1, 32, ink);
       box(x, y - 1, 1, 2, gold);
@@ -5912,37 +6158,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         12,
       );
     }
-    function turret(x, y, w, h, roof) {
-      box(x - w, y, 2 * w, h, masonry);
-      box(x + 2, y, w - 2, h, stone);
-      box(x + w - 2, y, 2, h, edge);
-      for (let j = 0; j < h / 2; j++)
-        box(x - w + r(w * 2 - 3), y + r(h), 3, 1, ink + "44");
-      for (let v = y + 10; v < y + h - 6; v += 19) {
-        box(x - w - 1, v - 4, w * 2 + 2, 2, ink + "80");
-        for (let k = -w + 3; k < w - 2; k += 6) {
-          box(x + k, v, 3, 8, ink);
-          if (r(3)) box(x + k + 1, v + 1, 1, 5, r(3) ? gold : ice);
-        }
-      }
-      box(x - w - 3, y - 2, 2 * w + 6, 4, ink);
-      for (let j = 0; j < roof; j++) {
-        const z = round((w + 4) * (j / roof) ** 1.48);
-        box(x - z, y - roof + j, 2 * z + 1, 1, ink);
-        box(x, y - roof + j, z, 1, j % 6 ? "#283949" : "#475365");
-        box(x + z, y - roof + j, 1, 1, edge);
-      }
-      if (roof >= 32) standard(x, y - roof - 12, 23);
-    }
-    turret(142, 98, 9, 65, 29);
-    turret(56, 90, 12, 74, 36);
-    box(53, 99, 82, 59, masonry);
-    for (let x = 54; x < 137; x += 7) box(x, 95, 4, 6, masonry);
-    turret(99, 72, 18, 88, 45);
-    turret(75, 100, 8, 45, 29);
-    turret(124, 96, 11, 63, 37);
-    for (let j = 0; j < 28; j++)
-      pine(10 + r(180), 162, 20 + r(37), layers[2], layers[1]);
     // Broad trunks and arching limbs give the forest a dark proscenium.
     const leaves = [
       sky("#0c1629", "#102e33", "#211d32"),
@@ -6001,75 +6216,21 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       bough(bend(h), y - h, w < 9 ? 38 : 58, w < 9 ? 17 : 29);
     }
-    oak(-45, 202, 175, 12, 1);
-    oak(214, 204, 76, 6, 1);
-    oak(526, 205, 154, 10, -1);
-    oak(611, 203, 196, 18, -1);
-    for (let j = 0; j < 8; j++) bough(525 + r(135), r(40), 46, 26);
-    // Shafts of light and moving veils of mist.
-    for (const x of [242, 265, 405, 428, 458]) {
-      for (let j = 0; j < 99; j++) {
-        box(
-          x + (0.5 - Math.sign(x - 335)) * j * 0.7,
-          99 + j,
-          6 + j * 0.16,
-          1,
-          light + "0d",
-        );
-      }
+    if (castle) {
+      oak(-12, 202, 129, 13, 1);
+      oak(630, 204, 121, 12, -1);
+      oak(210, 201, 56, 6, -1);
+      trainingGround();
+    } else {
+      ruins();
     }
-    for (const x of [144, 339])
-      animate(
-        x,
-        133,
-        218,
-        59,
-        4,
-        (i, t) => {
-          for (let j = 0; j < 12; j++) {
-            const u = 72 + ((j * 19) % 74) + sin(t + j * 0.5) * 35;
-            circle(u, 10 + j * 4, 35, 3, mist + "13");
-          }
-        },
-        32,
-      );
-    // A split in a great tree glows from within, with drifting embers.
-    for (let j = 0; j < 94; j++) {
-      const w = round(5 + 19 * (j / 94) ** 0.66 + sin(j * 0.15) * 2);
-      const u = 612 + 6 * sin(j * 0.053);
-      box(u - w - 4, 114 + j, 2 * w + 8, 1, leaves[0]);
-      box(u - w, 114 + j, 2 * w, 1, "#281934");
-      box(u - w + 4, 114 + j, 2 * w - 8, 1, "#491d42");
-      box(u - w + 5, 114 + j, 1, 1, "#a74153");
-    }
-    glow(607, 186, 42, 53, "#ff4835");
-    animate(
-      580,
-      111,
-      55,
-      90,
-      6,
-      (i, t) => {
-        for (let j = 0; j < 33; j++) {
-          const p = (j * 9 + i * 3) % 72;
-          box(
-            28 + ((j * 7) % 29) - 14 + sin(t + j) * 4,
-            87 - p,
-            1,
-            2,
-            j % 3 ? "#fb7960" : "#ffcc73",
-          );
-        }
-      },
-      24,
-    );
     // Finely broken grass, packed earth and a dark waterline.
     gradient(
       204,
       42,
-      leaves[1],
-      sky("#433542", "#876344", "#844945"),
-      sky("#241d34", "#3b4336", "#382536"),
+      castle ? leaves[2] : "#271723",
+      castle ? sky("#524960", "#c79759", "#b26948") : "#63353a",
+      castle ? leaves[1] : "#231624",
     );
     for (let j = 0; j < 1750; j++) {
       const x = r(640),
@@ -6078,7 +6239,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     for (let x = 0; x < 640; x++) {
       const h = r(5) + 2;
-      box(x, 205 - h, 1, h + 1, leaves[1 + r(2)]);
+      if (castle && Math.abs(x - 394) < 38) continue;
+      box(x, 205 - h, 1, h + 1, castle ? leaves[1 + r(2)] : layers[2]);
       box(x, 245 - r(5), 1, 5, ink);
       if (r(6) === 0) box(x, 203 - h, 1, 1, light);
     }
@@ -6186,9 +6348,129 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         12,
       );
     }
-    chimney(18, 123);
-    box(9, 156, 163, 55, ink);
-    for (let x = 11; x < 170; x += 5) box(x, 161, 4, 46, "#44232b");
+    // Fire climbs in separate tongues. Smoke curls downwind above the embers.
+    function blaze(x, y, h) {
+      const offset = r(24),
+        drift = 12 + r(12);
+      glow(x, y - 4, h + 9, h + 6, "#ff4b0b");
+      animate(
+        x - 15,
+        y - h - 44,
+        59,
+        h + 46,
+        9,
+        (i, t) => {
+          i += offset;
+          t += (offset * PI) / 12;
+          const base = h + 44;
+          for (let j = 0; j < 12; j++) {
+            const p = ((i + 7 * j) % 24) / 24;
+            const u = 15 + drift * p + 5 * sin(t + j * 3);
+            const v = base - h * 0.55 - 43 * p;
+            c.globalAlpha = 0.98 * (1 - p);
+            const soot = j % 3 ? "#181423" : "#352031";
+            circle(u, v, round(4 + 8 * p), round(4 + 5 * p), soot);
+            circle(u + 4, v + 3, round(2 + 6 * p), 4, soot);
+            circle(u - 4, v - 2, round(2 + 4 * p), 3, soot);
+          }
+          c.globalAlpha = 1;
+          for (let j = -2; j <= 2; j++) {
+            const height =
+              h * (0.8 - Math.abs(j) * 0.19 + sin(2 * t + j * 8) * 0.2);
+            for (let k = 0; k < height; k++) {
+              const p = k / height;
+              const u = 15 + j * 4 + p * (5 + 3 * sin(2 * t + k * 0.4 + j));
+              const w = round(4 * (1 - p));
+              box(
+                u - w,
+                base - k,
+                2 * w + 1,
+                1,
+                p > 0.56 ? "#ff4512" : "#ff8f0c",
+              );
+              if (w >= 2)
+                box(u - w + 1, base - k, 2 * w - 1, 1, k < 4 ? ice : gold);
+            }
+          }
+          for (let j = 0; j < 12; j++) {
+            const p = (i + j * 5) % 24;
+            box(
+              9 + ((j * 7) % 13) + p * 0.7 + sin(j + t) * 5,
+              base - p * 1.85,
+              1,
+              2,
+              j % 2 ? gold : "#ff5623",
+            );
+          }
+        },
+        24,
+      );
+    }
+    function charred(x, y, u, v) {
+      line(x, y, u, v, "#1c1323", 4);
+      line(x + 1, y, u + 1, v, "#65303a");
+      line(u, v, u + 2, v - 3, "#251728", 2);
+      box(u, v, 2, 1, "#ff763d");
+    }
+    function ruins() {
+      // Remnants of cottages behind the barricades.
+      for (const [x, y, w] of [
+        [243, 162, 37],
+        [309, 144, 57],
+        [382, 172, 61],
+        [474, 141, 62],
+        [549, 167, 32],
+      ]) {
+        glow(x + w / 2, y + 8, w, 43, "#ff360d");
+        for (let j = 0; j < w; j += 4) {
+          const v = Math.min(201, y + r(7) + (j > w / 2 ? r(14) : 0));
+          box(x + j, v, 4, 203 - v, layers[2]);
+          box(x + j, v, 4, 1, "#da5736");
+        }
+        for (let j = 6; j < w - 4; j += 12) {
+          if ((j + x) % 5 === 0) continue;
+          box(x + j, y + 18, 6, 11, "#cf3b22");
+          box(x + j + 1, y + 21, 2, 8, "#ff9637");
+          box(x + j, y + 23, 6, 1, ink);
+        }
+        charred(x - 3, y + 6, x + 18, y - 15);
+        charred(x + 17, y - 13, x + 28, y - 5);
+        charred(x + w, y + 17, x + w - 11, y + 6);
+        if (w > 50) {
+          charred(x + w - 8, y + 10, x + w - 11, y - 16);
+          charred(x + w - 10, y - 14, x + w - 27, y - 8);
+        }
+        if (x !== 382) blaze(x + (x === 474 ? 42 : 17), y + 5, 10 + r(17));
+      }
+      for (const [x, h] of [
+        [6, 94],
+        [179, 80],
+        [290, 67],
+        [454, 88],
+        [557, 64],
+        [630, 103],
+      ]) {
+        const s = x % 3 ? -1 : 1;
+        charred(x, 202, x + s * 6, 202 - h);
+        charred(x + 5, 203, x + s * 6, 222 - h);
+        for (let j = 0; j < 4; j++) {
+          const v = 213 - h + j * 12,
+            d = j % 2 ? -s : s;
+          charred(x + s * 4, v, x + d * 17, v - 8);
+          line(x + d * 18, v - 6, x + d * 21, v - 19, ink, 2);
+          line(x + d * 18, v - 6, x + d * 30, v - 11, ink);
+        }
+      }
+    }
+    // Leave the supper room, bar and beds in place even where the roof fell in.
+    if (castle) chimney(18, 123);
+    for (let x = 9; x < 172; x++) {
+      const gap = Math.max(0, 29 - Math.abs(x - 81), 20 - Math.abs(x - 158));
+      const top = castle ? 156 : 156 + (gap ? gap + r(7) : 0);
+      box(x, top, 1, 211 - top, ink);
+      if ((x - 10) % 5) box(x, top + 5, 1, 202 - top, "#44232b");
+      if (top > 156) box(x, top, 1, 1, "#f56633");
+    }
     for (const x of [34, 90, 144]) glow(x, 185, 30, 29, "#fb7915");
     beam(8, 207, 166, 7);
     for (let x = 11; x < 172; x += 11) box(x, 208, 9, 2, "#d88844");
@@ -6249,10 +6531,62 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       lamp(x + 1, 166);
     }
 
-    roof(6, 132, 170, 26);
-    gable(42, 135, 22);
-    gable(90, 120, 37);
-    gable(141, 135, 22);
+    if (castle) {
+      roof(6, 132, 170, 26);
+      gable(42, 135, 22);
+      gable(90, 120, 37);
+      gable(141, 135, 22);
+    } else {
+      // Only a wedge of slate and the exposed trusses survive.
+      for (let j = 0; j < 29; j++) {
+        const start = 26 - round(j * 0.8);
+        const end = 44 + round(j * 0.5) - r(9);
+        box(
+          start,
+          130 + j,
+          end - start,
+          1,
+          ["#311e2d", "#502732", "#21172a"][j % 3],
+        );
+        box(start, 130 + j, 1, 1, "#f28749");
+        box(end, 130 + j, r(4), 1, "#e44220");
+      }
+      for (let j = 0; j < 9; j++) {
+        const x = 19 + (j % 2) * 6,
+          y = 107 + j * 5;
+        box(x, y, 8, 6, ink);
+        box(x + 1, y + 1, 6, 4, "#813937");
+      }
+      charred(5, 158, 62, 157);
+      charred(38, 157, 73, 121);
+      charred(60, 158, 74, 145);
+      charred(116, 157, 98, 123);
+      charred(113, 158, 148, 157);
+      charred(116, 157, 134, 126);
+      charred(133, 127, 152, 136);
+      charred(172, 165, 156, 146);
+      charred(168, 182, 181, 151);
+      for (const [u, v] of [
+        [142, 175],
+        [149, 171],
+        [151, 180],
+        [140, 181],
+      ]) {
+        circle(u, v, 3, 3, ink);
+        line(u, v, u - 4, v - 5, ink);
+        box(u + 2, v + 2, 2, 1, "#9ee2dd");
+      }
+      for (const x of [9, 57, 115, 168]) {
+        for (let j = 0; j < 15; j++) {
+          const u = x - 9 + r(18),
+            v = 205 - r(5);
+          box(u, v, 5, 3, ink);
+          box(u, v, 4, 1, r(2) ? "#e9481d" : "#97554a");
+        }
+      }
+      blaze(45, 139, 21);
+      blaze(115, 154, 13);
+    }
     chimney(187, 139);
     roof(183, 161, 38, 12);
     beam(184, 178, 36, 33);
@@ -6261,86 +6595,314 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     box(182, 195, 16, 3, "#8ea7bd");
     box(186, 198, 8, 5, "#424059");
     beam(183, 203, 14, 8);
-    // Canvas shelters, straw bales, camp colours and practice ground.
-    for (const [x, y, w] of [
-      [265, 196, 31],
-      [341, 194, 26],
-    ]) {
-      for (let j = 0; j < w; j++) {
-        const u = round(j * 0.84 + j * j * 0.006);
-        box(x - u, y - w + j, 2 * u + 1, 1, ink);
-        box(x - u + 1, y - w + j, u, 1, "#b28055");
-        box(x + 1, y - w + j, u, 1, "#774540");
-        box(x - u * 0.45, y - w + j, u * 0.5, 1, "#40232d");
-        box(x - u + 1, y - w + j, 1, 1, "#edb666");
+    function trainingGround() {
+      const blue = sky("#212956", "#225587", "#493966"),
+        cream = sky("#80a4be", "#fff2bd", "#ffbc86"),
+        red = sky("#712245", "#c33152", "#b02645");
+      // Timber bleachers, with a clear strip below for the practice posts.
+      for (const start of [228, 443]) {
+        for (let row = 0; row < 3; row++) {
+          const y = 162 + row * 11,
+            x = start - row * 3;
+          beam(x, y, 121 + row * 6, 14);
+          box(x + 1, y + 1, 119 + row * 6, 2, "#da9356");
+          for (let j = 5; j < 119 + row * 6; j += 8) {
+            if (!r(5)) continue;
+            const u = x + j,
+              v = y - r(3);
+            box(u - 3, v - 4, 7, 6, ink);
+            box(u - 2, v - 4, 5, 5, [red, blue, "#458581", "#ae6742"][r(4)]);
+            circle(u, v - 7, 3, 3, r(2) ? ink : timber);
+            box(u - 2, v - 7, 4, 4, r(2) ? "#e19863" : "#ac633d");
+            box(u - 1, v - 6, 1, 1, ink);
+            if (r(3)) box(u - 3, v - 9, 6, 2, r(2) ? cream : gold);
+          }
+        }
+        beam(start - 6, 186, 135, 5);
+        for (let j = 0; j < 6; j++) {
+          const x = start + 22 * j;
+          box(x, 186, 14, 11, j % 2 ? red : blue);
+          box(x, 186, 14, 1, gold);
+          star(x + 6, 191, 3, gold);
+        }
       }
-      line(x - 4, y - w - 4, x + 4, y - w + 4, ink, 2);
-      line(x + 4, y - w - 4, x - 4, y - w + 4, ink, 2);
+      function tent(x, top, w, cloth) {
+        const hem = top + round(w * 0.7);
+        beam(x - w + 4, hem, 5, 204 - hem);
+        beam(x + w - 8, hem, 5, 204 - hem);
+        box(x - w + 9, hem, w * 2 - 17, 202 - hem, "#382338");
+        for (const side of [-1, 1]) {
+          for (let j = 0; j < 202 - hem; j++) {
+            const inset = round(
+              w * (0.26 + 0.45 * sin((j * 2.6) / (202 - hem))),
+            );
+            const u = x + side * inset;
+            box(side > 0 ? u : x - w + 6, hem + j, w - inset - 5, 1, cloth);
+            box(u, hem + j, 2, 1, gold);
+            box(u + side * 4, hem + j, 2, 1, ink + "66");
+          }
+        }
+        standard(x, top - 13, 21);
+        for (let j = 0; j <= hem - top; j++) {
+          const span = round(w * (j / (hem - top)) ** 1.5);
+          for (let k = -span; k <= span; k++) {
+            const panel = ((k + span) * 9) / (2 * span + 1);
+            box(x + k, top + j, 1, 1, Math.floor(panel) % 2 ? cloth : cream);
+            if (panel % 1 < 0.21) box(x + k, top + j, 1, 1, ink + "44");
+          }
+        }
+        box(x - w, hem, 2 * w + 1, 2, gold);
+        for (let k = -4; k <= 4; k++) {
+          const u = x + round((k * w * 2) / 9);
+          circle(u, hem + 2, round(w / 9), 5, ink);
+          circle(u, hem + 2, round(w / 9), 4, k % 2 ? cloth : cream);
+        }
+        for (const side of [-1, 1]) lamp(x + side * (w - 7), hem + 9);
+      }
+      tent(601, 147, 31, red);
+      tent(394, 122, 49, blue);
+      // Crown stitched onto the striped canvas above the musician's entrance.
+      circle(394, 149, 10, 10, gold);
+      circle(394, 149, 9, 9, red);
+      for (let k = -5; k <= 5; k++) {
+        const h = 7 - Math.abs(round(4 * sin((k * PI) / 5)));
+        box(394 + k, 152 - h, 1, h, gold);
+      }
+      box(389, 153, 11, 1, ice);
+      for (let j = 0; j < 3; j++) beam(374 - j * 2, 199 + j * 2, 41 + j * 4, 3);
+      // Straw practice target and hay bales at the end of the lane.
+      for (const side of [-1, 1])
+        line(610, 184, 610 + side * 9, 204, timber, 3);
+      for (const [d, color] of [
+        [12, ink],
+        [11, "#c58848"],
+        [9, cream],
+        [7, red],
+        [5, cream],
+        [2, red],
+      ])
+        circle(610, 183, d, d, color);
+      for (const x of [579, 593]) {
+        box(x, 195, 14, 10, "#a66432");
+        box(x, 195, 14, 3, gold);
+        for (const d of [2, 10]) box(x + d, 195, 1, 10, timber);
+      }
+      for (const [x, y, s] of [
+        [229, 121, 1],
+        [559, 121, -1],
+      ]) {
+        beam(x - 2, y + 10, 5, 69);
+        animate(x - 6, y - 3, 14, 14, 5, (i, t) => {
+          const head = 5 + round(1.5 * sin(t));
+          box(5, 10, 3, 2, gold);
+          circle(6, 8, 3, 2, "#a6c0d1");
+          line(6, 8, 6 - s * 5, 6, ice, 2);
+          circle(6 + s * 2, head, 2, 2, "#fff9e2");
+          box(6 + s * 3, head, 1, 1, ink);
+          box(6 + s * 5, head + 1, 1, 1, gold);
+        });
+      }
+      for (const start of [229, 431]) {
+        for (let j = 0; j <= 128; j++) {
+          const y = 131 + round(10 * sin((j * PI) / 128));
+          box(start + j, y, 1, 1, timber);
+          const h = 10 - Math.abs((j % 12) - 6) * 2;
+          if (h > 0)
+            box(
+              start + j,
+              y + 1,
+              1,
+              h,
+              [red, gold, blue][Math.floor(j / 12) % 3],
+            );
+        }
+      }
+      for (let x = 0; x < 640; x += 3) {
+        if (Math.abs(x - 394) < 47 || x > 570) continue;
+        const y = 191 + r(10);
+        circle(x, y + 5, 6, 6, leaves[1]);
+        circle(x, y + 2, 5, 3, leaves[2]);
+        box(x, y, 3, 1, leaves[3]);
+        if (r(2)) box(x + 1, y + 1, 2, 2, r(2) ? ice : "#ff7487");
+      }
     }
-    for (let x = 230; x < 381; x += 4) {
-      const y = 203 - r(4);
-      box(x, y, 5, 9, "#50352e");
-      box(x, y, 5, 1, "#a1794e");
-      if (r(3)) box(x, y + 2, 3, 1, "#6d523a");
+    // Keep the luminous rim
+    // on the bank so the water samples it too, then animate its inner coils.
+    function rift() {
+      const violet = "#9d3dfa",
+        pink = "#ff4dbe",
+        pearl = "#ffefda";
+      glow(599, 179, 59, 64, violet);
+      glow(599, 179, 41, 50, pink);
+      circle(599, 212, 38, 6, "#ae39d965");
+      for (const [d, col] of [
+        [26, "#431b63"],
+        [24, violet],
+        [22, pink],
+        [21, pearl],
+        [19, "#903bee"],
+        [17, "#260e48"],
+      ])
+        circle(599, 179, d, d + 10, col);
+      for (const s of [-1, 1]) {
+        for (let j = 0; j < 30; j++) {
+          const x = 599 + s * (22 + round(7 * sin(j / 12)));
+          box(x - 2, 182 + j, 5, 1, ink);
+          box(x - 2 * s, 182 + j, 1, 1, pink);
+        }
+        for (let j = 0; j < 5; j++) {
+          const a = j * 0.48 + 0.5;
+          const x = 599 + s * 30 * sin(a),
+            y = 179 - 40 * cos(a);
+          circle(x, y, 4, 5, ink);
+          star(x, y, 2, pink);
+        }
+      }
+      animate(
+        546,
+        114,
+        94,
+        105,
+        14,
+        (i, t) => {
+          const pulse = sin(t * 2);
+          glow(53, 65, 28 + 4 * pulse, 38 + 4 * pulse, pink);
+          circle(53, 65, 18, 28, "#260f4a");
+          for (let k = 0; k < 3; k++) {
+            for (let j = 1; j <= 86; j++) {
+              const a = t + (k * 2 * PI) / 3 + j * 0.058,
+                d = j * 0.21;
+              box(
+                52 + d * cos(a),
+                64 + d * 1.52 * sin(a),
+                2,
+                j < 36 ? 1 : 3,
+                j < 39 ? "#58239d" : j < 75 ? violet : pink,
+              );
+            }
+            for (let j = 0; j < 38; j++) {
+              const a = (k * 2 * PI) / 3 - t + j * 0.043;
+              box(
+                52 + (21 + pulse) * cos(a),
+                64 + (31 + pulse) * sin(a),
+                2,
+                2,
+                j < 22 ? pearl : "#8affff",
+              );
+            }
+          }
+          circle(53, 65, 5 + pulse, 8 + pulse, ink);
+          for (let j = 0; j < 30; j++) {
+            const f = ((i + j * 5) % 28) / 28;
+            const x = 53 + sin(j * 15 + t) * (24 + 13 * f) - 12 * f;
+            const y = 98 - 90 * f + 5 * cos(t + j);
+            star(x, y, j % 7 ? 0 : 2, j % 2 ? pink : "#80faff");
+          }
+        },
+        28,
+      );
     }
-    for (const x of [225, 383]) {
-      beam(x - 1, 147, 4, 65);
-      standard(x, 134, 28);
-      for (let j = 0; j < 4; j++) box(x - 3, 186 + j * 3, 8, 2, "#c38855");
-      beam(x - 6, 184, 14, 5);
-      flame(x, 179);
+    function frontLine() {
+      // Tattered cloth, broken palisades and embers behind the fighting lane.
+      for (const x of [225, 479]) {
+        beam(x - 1, 147, 4, 60);
+        standard(x, 134, 28);
+        beam(x - 6, 184, 14, 5);
+        flame(x, 179);
+      }
+      for (const start of [236, 315, 441, 502]) {
+        for (let j = 0; j < 7; j++) {
+          const x = start + j * 6,
+            y = 182 + r(17);
+          line(x, 203, x + r(8) - 3, y, ink, 4);
+          line(x + 1, 202, x + 2, y, "#78423b", 2);
+          box(x + 2, y, 2, 1, "#df9257");
+        }
+        line(start, 198, start + 39, 194, timber, 3);
+        line(start, 198, start + 39, 194, "#985344");
+      }
+      for (const x of [288, 407, 528]) {
+        circle(x, 201, 16, 4, ink);
+        flame(x, 194);
+        for (let j = 0; j < 9; j++)
+          circle(x - 12 + r(24), 203 - r(3), 3, 2, masonry);
+        animate(
+          x - 9,
+          147,
+          47,
+          51,
+          8,
+          (i, t) => {
+            for (let j = 0; j < 12; j++) {
+              const p = (i + 7 * j) % 24;
+              box(
+                5 + ((j * 11) % 13) + p + 4 * sin(j + t),
+                47 - p * 1.9,
+                1,
+                2,
+                j % 2 ? gold : "#ff6632",
+              );
+            }
+          },
+          24,
+        );
+      }
+      rift();
     }
-    for (const x of [276, 330]) {
-      beam(x - 1, 177, 4, 34);
-      beam(x - 7, 182, 17, 4);
-      for (let j = 0; j < 3; j++)
-        line(x - 6 + j * 5, 203, x - 3 + j * 5, 181, "#b88c59", 2);
-      box(x - 6, 192, 17, 3, ink);
+    if (castle) {
+      // Banks of buttercups and clover frame the sand.
+      for (const start of [0, 88, 178, 584]) {
+        for (let j = 0; j < 65; j++) {
+          const x = start + r(40),
+            y = 236 + r(6);
+          circle(x, y, 4, r(3) + 1, leaves[1 + r(2)]);
+          box(x, y - 3, 2, 2, r(4) ? leaves[3] : r(2) ? gold : "#ff92af");
+        }
+      }
+      // Low contrast chalk markings keep the sparring lane clear.
+      for (let j = 0; j < 470; j++) {
+        const x = 223 + r(370),
+          y = 206 + r(34);
+        box(x, y, 2 + r(7), 1, r(2) ? ice + "22" : "#7d452d35");
+      }
+      for (let j = 0; j < 300; j++) {
+        const a = (j * PI) / 150;
+        box(397 + 156 * cos(a), 228 + 10 * sin(a), 3, 1, ice + "66");
+      }
+    } else {
+      for (let j = 0; j < 42; j++) {
+        const x = 225 + r(415),
+          y = 206 + r(35);
+        circle(x, y, 6 + r(13), 1 + r(3), "#1d13285e");
+        box(x - 6, y, 1 + r(7), 1, "#f3512a85");
+      }
+      frontLine();
+      // A mint heart marks the field hospital above the beds.
+      box(134, 145, 15, 13, ink);
+      for (const s of [-1, 1]) {
+        circle(141 + 3 * s, 149, 2, 2, "#79ffd6");
+        line(141 + 5 * s, 150, 141, 155, "#79ffd6");
+      }
+      for (let j = 0; j < 5; j++)
+        box(137 + j, 150 + j, 9 - j * 2, 1, "#79ffd6");
+      glow(141, 151, 13, 11, "#40ff97");
     }
-    // A low boundary stone, visible behind the defenders.
-    for (let j = 0; j < 7; j++)
-      box(455 + j, 206 - j * 3, 19 - 2 * j, 3, j % 2 ? stone : masonry);
-    flame(465, 181);
 
-    // Mineral spring and a brass-bound coffer.
-    circle(58, 237, 25, 6, ink);
-    circle(58, 235, 22, 5, "#46c7c3");
-    for (let i = 0; i < 13; i++) {
-      const a = i * 0.48;
-      circle(58 + 23 * cos(a), 236 + 6 * sin(a), 4, 3, "#364559");
-      box(56 + 23 * cos(a), 233 + 6 * sin(a), 4, 1, "#96afb1");
-    }
-    animate(41, 217, 34, 20, 5, (i, t) => {
-      for (let j = 0; j < 3; j++) {
-        for (let k = 0; k < 12; k++)
-          box(6 + j * 10 + 2 * sin(k * 0.6 + t), 16 - k, 2, 1, "#ddffff60");
-        box(j * 10 + sin(t + j) * 2 + 2, 18, 6, 1, ice);
-      }
-    });
-    beam(144, 227, 19, 13);
-    for (const x of [146, 158]) box(x, 228, 2, 11, gold);
-    box(145, 232, 17, 1, gold);
-    box(152, 231, 3, 4, ice);
     for (let x = 0; x < 640; x += 3) {
       box(x, 241 + r(3), 4, 4, ink);
-      box(x, 240 + r(3), 4, 2, leaves[2]);
+      box(x, 240 + r(3), 4, 2, castle ? leaves[2] : "#543039");
     }
     box(0, 244, 640, 2, ink);
-    box(
-      0,
-      160,
-      640,
-      86,
-      sky("#100e46", "#123853", "#66184b") +
-        ["55", "42", "26", "10"][round(daylight * 3)],
-    );
-    for (const x of [21, 62, 117, 171, 201, 225, 383, 465]) {
+    const tint = sky("#100e46", "#123853", "#66184b");
+    const shade = tint + ["55", "42", "26", "10"][round(daylight * 3)];
+    gradient(122, 124, tint + "00", shade, shade);
+    const lights = castle
+      ? [21, 62, 117, 171, 201, 270, 298, 358, 426, 486, 514, 592, 620]
+      : [21, 62, 117, 171, 201, 225, 288, 407, 479, 528];
+    for (const x of lights) {
       glow(x, 187, 32, 34, "#ff8816");
       circle(x, 221, 26, 6, "#ffad361f");
     }
-    // A cool band of fog separates the smaller beasts from the dark trees.
-    glow(562, 183, 80, 39, "#85a2ab");
-    glow(553, 217, 60, 29, "#b28877");
     // Airborne pollen in the shafts of light between the crowns.
     for (const x of [271, 452]) {
       animate(
@@ -6406,7 +6968,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             );
           }
         }
-        for (const x of [12, 61, 117, 171, 202, 225, 383, 465, 608]) {
+        for (const x of castle ? lights : [...lights, 599]) {
           for (let j = 0; j < 22; j++) {
             const y = j * 3 + sin(j * x + t);
             box(
@@ -6414,7 +6976,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
               y,
               2 + (j % 7),
               1,
-              (x === 608 ? "#ff4297" : gold) + (j % 3 ? "66" : "33"),
+              (x === 599 ? "#ff4297" : gold) + (j % 3 ? "66" : "33"),
             );
           }
         }
@@ -6576,12 +7138,28 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     return result;
   }
   function size(action) {
+    if (action === "fetch" || action === "nap") return [32, 22];
+    if (action === "ferry") return [96, 48];
+    if (action === "wake") return [96, 24];
+    if (action === "lantern") return [28, 32];
+    if (action === "raven" || action === "splash") return [32, 24];
+    if (action === "thunder") return [42, 92];
+    if (action === "omen") return [56, 36];
+    if (action === "wisp") return [20, 20];
     if (action === "slash") return [46, 36];
     if (action === "aura") return [40, 36];
     if (action === "tackle") return [56, 68];
     if (action === "elite" || action === "eliteHit" || action === "shock")
       return [56, 56];
     const small = [
+      "duck",
+      "duckling",
+      "carp",
+      "thanks",
+      "note",
+      "soup",
+      "heal",
+      "crystal",
       "chest",
       "loot",
       "pet",
@@ -6786,15 +7364,36 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         box(x + ((u - x) * j) / length, y + ((v - y) * j) / length, w, w, col);
     }
     function hero(i, stride, up) {
-      const walk = action === "walk",
-        drill = action === "camp" || action === "sentry",
-        strike = action === "attack",
+      const medic = action === "deliver" || action === "serve",
+        bard = action === "bard" || action === "strum",
+        walk = action === "walk" || action === "deliver" || action === "bard",
+        drill =
+          action === "camp" ||
+          action === "jab" ||
+          action === "block" ||
+          (action === "sentry" && (role === 0 || role === 3)),
+        strike = action === "attack" || action === "sentry",
         hurt = action === "hurt",
         sit = ["food", "drink", "rest", "inn", "fish"].includes(action),
         draw = drill || strike ? [0, -1, -2, -1, 1, 3, 2, 1][i] : 0,
         rise = walk ? Math.abs(stride) : up && !sit ? 1 : 0,
-        low = sit ? 4 : action === "pickup" && up ? 5 : hurt ? 3 : 0,
-        shoulder = draw + (walk ? 1 : hurt ? -2 : 0),
+        low =
+          action === "duckStep"
+            ? up
+              ? 6
+              : 2
+            : action === "salute" && up
+              ? 3
+              : sit || action === "serve"
+                ? 4
+                : action === "pickup" && up
+                  ? 5
+                  : hurt
+                    ? 3
+                    : 0,
+        shoulder =
+          (action === "duckStep" ? -4 : action === "block" ? -1 : draw) +
+          (walk ? 1 : hurt ? -2 : 0),
         chest = -15 - rise + low,
         head = chest - 6,
         wind = Math.sin((i * Math.PI) / 4);
@@ -6904,7 +7503,28 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         box(x + 2, head - 1, 2, 3, ink);
         box(x + 3, head - 1, 1, 1, white);
       }
-      if (role === 0) {
+      if (medic) {
+        stamp(x - 5, head - 8, [
+          "  wwwwwwww",
+          " wwwppppww",
+          " wwwppppww",
+          " wwwwwwwww",
+          "  bbbbbbb ",
+        ]);
+        box(x + 1, head - 7, 4, 2, "#13a994");
+        box(x + 2, head - 8, 2, 4, "#13a994");
+      } else if (bard) {
+        stroke(x - 3, head - 5, x - 12, head - 10 + wind, pink, 2);
+        stroke(x - 4, head - 5, x - 11, head - 9 + wind, gold);
+        stamp(x - 8, head - 8, [
+          "      ccccc ",
+          "    cccceccc",
+          "   ccceeeeee",
+          "  cccgggggggg",
+          "ccccccccccccccc",
+          "sssssssssss",
+        ]);
+      } else if (role === 0) {
         stamp(x - 6, head - 6, [
           "   llllmm ",
           "  lmmmmmmm",
@@ -6972,7 +7592,62 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       stroke(x - 2, chest + 1, hand - 1, y, shade, 3);
       stroke(x - 2, chest + 1, hand - 1, y, steel);
       box(hand, y, 3, 2, fur);
-      if (drill) {
+      if (medic) {
+        box(x - 4, chest, 9, 8, "#e0fff3");
+        box(x - 4, chest + 5, 9, 2, "#29ae91");
+        box(x - 5, chest + 8, 11, 2, "#709dad");
+        stroke(x, chest + 2, x + 8, chest + 4, cloth, 3);
+        box(x + 7, chest + 4, 4, 2, white);
+        if (walk) soup(x + 9, chest + 4, i);
+      } else if (bard) {
+        // The neck of the lute pivots with the player's fretting paw.
+        const high = y - 8 + wind * 2;
+        stroke(x + 3, y, x + 14, high, ink, 3);
+        stroke(x + 4, y, x + 14, high, gold);
+        box(x + 14, high - 1, 3, 4, "#e59447");
+        blob(x + 3, y + 1, 6, 5, ink);
+        blob(x + 3, y, 5, 4, "#c15824");
+        blob(x + 4, y, 4, 3, gold);
+        blob(x + 5, y, 1, 2, ink);
+        stroke(x - 3, y - 3, x + 2, y + (walk ? 0 : stride), cloth, 3);
+        box(x + 2, y + (walk ? 0 : stride), 2, 2, white);
+        box(x + 10, high + 3, 2, 2, fur);
+      } else if (["jab", "duckStep", "block", "salute"].includes(action)) {
+        // Quilted mitts and a raised guard, shared by all four classes.
+        const bow = action === "salute";
+        const guard = action === "block";
+        const reach =
+          action === "jab"
+            ? [8, 6, 4, 7, 15, 16, 12, 8][i]
+            : bow
+              ? 7
+              : guard
+                ? 11
+                : 6;
+        const high = bow ? chest - 4 : guard ? -16 : chest + 1;
+        for (const side of [-1, 1]) {
+          const u = side > 0 ? reach : bow ? 4 : 6;
+          const v = side > 0 ? high : bow ? high + 1 : chest + 4;
+          stroke(x, chest + 3, u, v, ink, 4);
+          stroke(x, chest + 3, u, v, cloth, 2);
+          blob(u, v, 4, 4, ink);
+          blob(u, v, 3, 3, side > 0 ? "#27b9bf" : "#147a98");
+          box(u - 1, v - 2, 3, 1, white);
+          box(u - 3, v + 1, 3, 2, gold);
+        }
+        if (bow && up) star(13, -25, "#72ffff");
+      } else if (action === "clap" || action === "greet") {
+        const wave = action === "greet";
+        const v = wave ? y - 9 : y - 3;
+        const u = wave ? 10 + stride : 8;
+        stroke(x, chest + 1, u, v, cloth, 3);
+        box(u, v - 1, 3, 3, fur);
+        if (!wave) {
+          stroke(x - 2, chest + 2, up ? 7 : 3, v + (up ? 1 : 4), shade, 3);
+          box(up ? 6 : 2, v + (up ? 0 : 3), 3, 3, fur);
+          if (i === 3) star(12, v - 1);
+        }
+      } else if (drill) {
         const reach = [6, 4, 3, 6, 10, 15, 10, 7][i];
         stroke(x, chest + 1, reach, -13, cloth, 3);
         stamp(reach - 1, -14, [" ooo ", "ogggo", "ooooo", " kk "]);
@@ -7029,9 +7704,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         box(-13, -10, 27, 2, white);
         for (let j = -10; j <= 10; j += 5) box(j, -7, 2, 5, cloth);
       } else if (action === "rest") {
-        blob(0, -4, 12, 3, "#3f9292");
-        for (let j = -3; j < 4; j++)
-          box(4 * j, -7 + Math.sin(j + i), 4, 1, "#bbe3c4");
+        // Folded cloak under the resting hero.
+        box(-10, -3, 20, 3, ink);
+        box(-9, -3, 18, 2, cloth);
       } else if (action === "food" || action === "drink") {
         const bite = up ? 5 : 0;
         stroke(hand, y, 7, y - bite, fur, 2);
@@ -7213,10 +7888,386 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if (hit) star(-9, -14 + stride, white);
     }
 
+    function soup(x, y, i) {
+      stamp(x - 5, y - 5, [
+        "  gggggg ",
+        "wggrogngw",
+        " nwwwwwn ",
+        "  bbebb  ",
+        "   kkk   ",
+      ]);
+      for (let j = 0; j < 2; j++) {
+        const t = (i + j * 4) % 8;
+        box(x + j * 3 - 2 + Math.sin(t), y - 6 - t, 1, 2, "#fffbedad");
+      }
+    }
+
+    // Low cedar hull, a fox at the oar and a canvas roof stitched over ribs.
+    function ferry(i, stride) {
+      const sway = Math.sin((i * Math.PI) / 4);
+      for (const x of [-25, 1]) box(x, -25, 2, 19, ink);
+      box(-24, -24, 25, 16, "#713936");
+      box(-22, -22, 22, 12, "#f58740");
+      for (let x = -21; x < 0; x += 6) {
+        box(x, -21, 4, 10, "#ffcf66");
+        box(x, -21, 4, 6, "#ffef96");
+        box(x + 4, -23, 1, 14, "#581f31");
+      }
+      box(-24, -16, 26, 1, "#903832");
+      for (let j = -17; j <= 17; j++) {
+        const y = -32 + Math.round((j * j) / 31);
+        box(j - 12, y, 1, -20 - y, ink);
+        box(j - 12, y + 1, 1, -23 - y, j % 6 ? "#176574" : "#592c39");
+        box(j - 12, y + 1, 1, 2, j % 6 ? "#54b7aa" : gold);
+        box(j - 12, -23, 1, 1, "#22a694");
+      }
+      // The tiller's hat and scarf trail the rowing stroke.
+      const u = 13 + stride;
+      box(u - 4, -19, 9, 12, "#185363");
+      box(u - 5, -18, 3, 10, "#36a6ac");
+      stroke(u - 8, -19 + sway * 2, u + 4, -19, pink, 2);
+      stamp(u - 5, -26, [
+        " oddfffff ",
+        " odffffff ",
+        " dfffkkfff",
+        " dffnkwfffnk",
+        "  dnnnnnnnn",
+        "   ddnnnn ",
+      ]);
+      for (let j = 0; j < 5; j++)
+        box(u - 2 * j, -31 + j, j * 4 + 2, 1, j === 4 ? "#843831" : "#f4b450");
+      box(u - 8, -28, 18, 1, "#fff197");
+      for (let x = -36; x <= 37; x++) {
+        const bow = Math.max(0, Math.abs(x) - 27);
+        const y = -10 - Math.floor((bow * bow) / 16);
+        box(x, y, 1, 10 - Math.ceil(bow * 0.87), ink);
+        box(x, y + 1, 1, 1, gold);
+        if (bow < 6) box(x, y + 3, 1, 3, "#853941");
+        if (!(x % 8)) box(x, y + 3, 1, 1, "#ffc467");
+      }
+      for (const side of [-1, 1]) {
+        const x = side * 32;
+        box(x - 1, -30, 2, 18, ink);
+        box(x - 4, -29, 9, 1, gold);
+        const lx = x + side * 4 + Math.round(sway);
+        blob(lx, -23, 8, 8, "#ff8b2724");
+        blob(lx, -23, 3, 4, "#e55624");
+        box(lx - 1, -26, 3, 6, "#ffed94");
+        box(lx, -19, 1, 3, pink);
+      }
+      const blade = 10 - 14 * sway;
+      const depth = i >= 2 && i <= 5 ? -1 : -4;
+      stroke(u + 5, -19, blade, depth - 1, ink, 2);
+      stroke(u + 5, -19, blade, depth, "#df9952");
+      stroke(u, -16, u + 4, -15, "#fff1b8", 2);
+      box(blade - 2, depth - 2, 5, 3, "#cc7843");
+      if (depth === -1) box(blade - 4, -1, 10, 1, "#a4ffec");
+    }
+
     for (let i = 0; i < 8; i++) {
       c.setTransform(1, 0, 0, 1, w * i + w / 2, h);
       const stride = [0, 1, 2, 1, 0, -1, -2, -1][i],
         up = i >= 2 && i <= 5;
+      if (action === "fetch" || action === "nap") {
+        const run = action === "fetch";
+        const lift = run ? Math.abs(stride) : 0;
+        const y = run ? -8 - lift : -5;
+        const tail = run ? y - 4 + stride : y - 2 - (up ? 1 : 0);
+        stroke(-4, y, -11, tail, "#ce5523", 3);
+        box(-12, tail, 3, 3, white);
+        for (const s of [-1, 1]) {
+          const paw = s * (4 + (run ? stride : 0));
+          stroke(4 * s, y + 1, paw, -2 - lift, "#843735", 2);
+          box(paw, -2 - lift, 3, 2, white);
+        }
+        blob(0, y, 7, 4, "#da5725");
+        box(-5, y - 3, 10, 3, "#ffad48");
+        box(-4, y + 1, 9, 2, white);
+        const head = run ? y - 3 : y;
+        stamp(2, head - 7, [
+          "o      o",
+          "og    go",
+          "oggoogggo",
+          "ogggngggg",
+          "ogggngggg",
+          "ooggnnnnnkk",
+          " nnnnnnnnn",
+          "  nnnnnnn ",
+        ]);
+        box(8, head - 3, run ? 1 : 2, run ? 2 : 1, ink);
+        box(3, head + 1, 5, 2, "#eb2147");
+        if (run) {
+          stroke(4, y - 2, -4, y - 4 + stride, "#ff345d", 2);
+        } else if (up) {
+          box(10, -12 - stride, 2, 2, "#daffffcc");
+        }
+        continue;
+      }
+      if (action === "ferry") {
+        ferry(i, stride);
+        continue;
+      }
+      if (action === "wake") {
+        for (let j = 0; j < 11; j++) {
+          const t = (j + i) % 8;
+          const x = Math.sin(j * 7 + i * 0.7) * 3;
+          box(-39 + x, j * 2 - 24, 73, 2, "#18132f50");
+          box(
+            -23 + x + t,
+            j * 2 - 24,
+            21 - t,
+            1,
+            j < 5 ? "#ffb66188" : "#ffbd6840",
+          );
+          for (const s of [-1, 1])
+            box(s * 34 - 4 + x, j * 2 - 24, 2 + t, 1, "#ffc35d8a");
+        }
+        for (let j = 0; j < 6; j++) {
+          const t = (i + j * 3) % 8;
+          box(-40 - t, -23 + j * 2, 8 + t, 1, "#8fe1db93");
+          box(26 - t, -24 + j, 10, 1, "#c3fafa96");
+        }
+        continue;
+      }
+      if (action === "lantern") {
+        blob(0, -14, 13, 13, "#ff83351c");
+        blob(0, -14, 9, 10, "#ff97262d");
+        blob(0, -14, 5, 7, "#fb603a");
+        box(-4, -20, 9, 10, "#ffac49");
+        box(-2, -19, 5, 9, "#ffed8e");
+        box(-3, -9, 7, 1, "#983438");
+        box(-1, -11, 3, 3, white);
+        box(stride, -6 + stride, 1, 2, gold);
+        continue;
+      }
+      if (action === "duck" || action === "duckling") {
+        const baby = action === "duckling";
+        const down = i === 4 || i === 5;
+        const y = down ? -4 : baby ? -7 : -11;
+        const col = baby ? "#ffcf57" : "#fff4d9";
+        box(-9, -1, 15 + stride, 1, "#bcffffab");
+        blob(-1, -4, baby ? 4 : 7, 3, col);
+        blob(-2, -4, baby ? 2 : 4, 1, baby ? "#e59031" : "#deada8");
+        box(2, y, 3, -2 - y, col);
+        blob(4, y, baby ? 2 : 3, baby ? 2 : 3, col);
+        box(5, y - 1, 1, 1, ink);
+        box(6, y + 1, 3, 1, "#ff9533");
+        continue;
+      }
+      if (action === "carp") {
+        blob(0, -6, 6, 3, "#ff8946");
+        box(3, -7, 2, 2, ink);
+        box(-4, -5, 8, 2, "#ffeaa2");
+        box(-8, -8 + stride, 3, 5, pink);
+        box(-2, -10, 4, 2, pink);
+        continue;
+      }
+      if (action === "splash") {
+        box(-5 - i, -2, 10 + 2 * i, 1, "#c9fffcc4");
+        for (const s of [-1, 1])
+          for (let k = 0; k < 3; k++)
+            box(
+              s * (2 + k + i * (0.8 + k * 0.4)),
+              -4 - Math.sin((i * Math.PI) / 7) * (6 + k * 4),
+              1,
+              2,
+              "#ddffff",
+            );
+        continue;
+      }
+      if (action === "raven") {
+        blob(0, -10, 4, 2, ink);
+        box(-5, -12, 4, 3, ink);
+        box(-4, -12, 1, 1, gold);
+        for (const s of [-1, 1]) {
+          const y = -13 - stride * 4;
+          stroke(0, -11, s * 7, y, ink, 2);
+          stroke(s * 7, y, s * 12, y + 2, ink);
+          stroke(s * 7, y + 1, s * 10, y + 4, "#312440");
+        }
+        continue;
+      }
+      if (action === "soup") {
+        soup(0, -1, i);
+        continue;
+      }
+      if (action === "note") {
+        const col = n % 2 ? "#ffe283" : "#8af9d7";
+        box(0, -14, 1, 8, ink);
+        box(-1, -15, 2, 8, col);
+        box(1, -14, 3, 2, col);
+        box(3, -13, 2, 3, col);
+        blob(-2, -7, 2, 2, col);
+        continue;
+      }
+      if (action === "thanks") {
+        stamp(-5, -13, [
+          " rr   rr ",
+          "rwrr rrrr",
+          "rrrrrrrrr",
+          " rrrrrrr ",
+          "  rrrrr  ",
+          "   rrr   ",
+          "    r    ",
+        ]);
+        if (up) star(5, -13);
+        continue;
+      }
+      if (action === "heal") {
+        for (const sign of [-1, 1]) {
+          const t = (i + (sign > 0 ? 4 : 0)) % 8;
+          const x = sign * 5,
+            y = -4 - t * 1.8;
+          box(x - 3, y - 1, 7, 3, "#124e52");
+          box(x - 1, y - 3, 3, 7, "#124e52");
+          box(x - 2, y, 5, 1, "#67ff97");
+          box(x, y - 2, 1, 5, "#67ff97");
+          box(x, y, 1, 1, white);
+        }
+        continue;
+      }
+      if (action === "crystal") {
+        blob(0, -10, 9, 9, "#78faff44");
+        for (let j = -7; j <= 7; j++) {
+          const r = Math.round(
+            ((7 - Math.abs(j)) * (6 - Math.abs(stride))) / 7,
+          );
+          box(-r - 1, j - 8, r * 2 + 3, 1, ink);
+          box(-r, j - 8, r + 1, 1, j < 0 ? "#ccffff" : "#50ddff");
+          box(0, j - 8, r + 1, 1, j < 0 ? "#48b6f9" : "#6354bd");
+        }
+        if (up) star(4, -14, white);
+        continue;
+      }
+      if (action === "belt") {
+        // The two instructors wear matching white jackets and tied red bands.
+        box(-5, -13, 10, 8, white);
+        stroke(-5, -14, 1, -8, "#4896ae", 2);
+        stroke(4, -14, -2, -8, "#174468", 2);
+        box(-6, -7, 12, 3, ink);
+        box(-1, -7, 3, 2, gold);
+        box(-9, -26, 17, 3, "#df3143");
+        box(-8, -26, 15, 1, "#ff9271");
+        stroke(-8, -25, -17, -22 + stride, "#e83446", 2);
+        stroke(-8, -25, -15, -27 + stride, "#ff6858", 2);
+        continue;
+      }
+      if (action === "rush") {
+        for (let j = 0; j < 7; j++) {
+          const length = 3 + ((j * 5 + i * 3) % 13);
+          const u = (j * 3 + i * 4) % 14;
+          const v = -2 - j * 3;
+          box(
+            u - length,
+            v,
+            length,
+            j % 2 ? 1 : 2,
+            n ? "#92fff7aa" : "#ff956faa",
+          );
+          box(u - length, v, 3, 1, white);
+        }
+        continue;
+      }
+      if (action === "impact" || action === "tap") {
+        const soft = action === "tap";
+        const tint = soft ? "#65fff6" : n ? "#a4efff" : "#ff8747";
+        const r = (soft ? 0.66 : 1) * (6 + i * 1.75);
+        if (i < 4) blob(0, -17, 6 - i, 6 - i, tint + "aa");
+        for (let j = 0; j < 10; j++) {
+          const a = (j * Math.PI) / 5;
+          const dx = Math.cos(a),
+            dy = 0.78 * Math.sin(a);
+          const d = r * (j % 2 ? 0.7 : 1);
+          const tail = Math.max(0, d - 10 + i);
+          stroke(
+            tail * dx,
+            -17 + tail * dy,
+            d * dx,
+            -17 + d * dy,
+            i > 4 ? tint : white,
+            i > 3 ? 1 : 2,
+          );
+          box(d * dx, -17 + d * dy, 2, 2, tint);
+        }
+        continue;
+      }
+      if (action === "omen") {
+        const color = n ? "#be8cff" : "#ff653a";
+        for (let j = 0; j < 80; j++) {
+          const t = (j * Math.PI) / 40;
+          const r = 25 - i * 2;
+          const x = r * Math.cos(t),
+            y = -9 + r * 0.26 * Math.sin(t);
+          box(x, y, 2, 2, color);
+          if ((j + i * 2) % 10 < 3) box(x, y - 1, 2, 1, white);
+          if (!(j % 20)) stroke(x, y, x, y - 4 - i * 2, color, 2);
+        }
+        continue;
+      }
+      if (action === "thunder") {
+        let u = -8;
+        for (let j = 0; j <= i; j++) {
+          const v = j === 7 ? 0 : ((j * 13 + i * 3) % 21) - 10;
+          const y = -91 + j * 10;
+          stroke(u, y, v, y + 11, "#954fff66", 7);
+          stroke(u, y, v, y + 11, "#cc9eff", 4);
+          stroke(u, y, v, y + 11, white, 2);
+          if (j % 2) stroke(v, y + 11, v + 9, y + 17, "#ddc3ff");
+          u = v;
+        }
+        continue;
+      }
+      if (action === "rift") {
+        for (let j = 0; j < 3; j++) {
+          const x = (j - 1) * 10;
+          const h = (j === 1 ? 31 : 17) * Math.sin((i * Math.PI) / 8);
+          for (let k = 0; k < h; k++) {
+            const u = x + k * 0.21;
+            const w = Math.ceil(6 * (1 - k / h));
+            box(u - w, -1 - k, w * 2, 1, "#a22d4a");
+            box(u - w, -1 - k, w, 1, "#ff6128");
+            box(u - w, -1 - k, 1, 1, "#fff598");
+          }
+        }
+        continue;
+      }
+      if (action === "claw") {
+        for (let j = -1; j <= 1; j++) {
+          for (let k = 0; k < 20; k++) {
+            const x = j * 6 + 7 - k * 0.76;
+            const y = -26 + k + j * 2 + Math.sin(i) * 2;
+            box(x, y, 4, 2, "#fc424b88");
+            box(x, y, 2, 1, k < 12 ? "#ffebaf" : pink);
+          }
+        }
+        continue;
+      }
+      if (action === "wisp") {
+        const glow = n ? "#ff6948" : "#4effbd";
+        blob(1, -9, 7, 6, glow + "44");
+        for (let j = 0; j < 10; j++)
+          box(-j, -10 + stride * j * 0.2, 1, 3, glow);
+        blob(2, -9, 4, 4, glow);
+        star(3, -9, white);
+        continue;
+      }
+      if (action === "vanish") {
+        for (let j = 0; j < 12; j++) {
+          const angle = (j * Math.PI) / 6;
+          const x = Math.cos(angle) * (5 + i * 1.95);
+          const y = -18 + Math.sin(angle) * (5 + i * 1.55) - i * 0.65;
+          const r = i < 3 ? 3 : i < 6 ? 2 : 1;
+          blob(
+            Math.round(x),
+            Math.round(y),
+            r,
+            r,
+            j % 2 ? "#743895" : "#211a3a",
+          );
+          box(x, y, 1, 1, i < 4 ? white : "#e887ff");
+        }
+        continue;
+      }
       if (action === "aura") {
         const flame = ["", "#68dace", "#93afff", "#ee82ff", "#ff9b35"][n];
         blob(0, -4, 12, 3, flame + "3a");
@@ -7397,7 +8448,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     frameId = 0,
     last = 0,
     time = 0;
-  let generation = 0,
+  let scene = "front",
+    generation = 0,
     selected = -1,
     hover = -1,
     view,
@@ -7407,6 +8459,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     seen = new Set(),
     stats = [];
   const icons = new Map();
+  // Map, sprites and depth sorting stay in 640 × 320 world coordinates.
+  const camera = { top: 56, width: 640, height: 256, scale: 2 };
   const street = 226;
   const doors = {
     food: [36, 209],
@@ -7419,16 +8473,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     fish: [392, 249],
     camp: [239, 210],
   };
-  const positions = [
-    [478, 207],
-    [511, 237],
-    [444, 234],
-    [471, 238],
-    [448, 207],
-    [508, 210],
-    [426, 235],
-    [427, 207],
-  ];
+  const stations = [239, 292, 345, 451, 504, 557];
+  // Fill widely spaced posts first, then their gaps and a reserve road rank.
+  const posts = [0, 5, 6, 11, 12, 1, 2, 3, 4, 7, 8, 9, 10];
+  function position(slot) {
+    const post = posts[slot];
+    if (post == null) return [245 + ((slot - posts.length) % 7) * 27, street];
+    return [
+      412 - Math.floor(post / 2) * 28 - (post % 2) * 12,
+      post % 2 ? 239 : 207,
+    ];
+  }
   const flight = window.createSkyFlight?.();
   let minute, minuteTimer;
   function refreshMap(force = false) {
@@ -7436,7 +8491,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const current = (Math.floor(now / 60000) + 480) % 1440;
     if (force || current !== minute) {
       minute = current;
-      map = window.createTownMap(minute);
+      map = window.createTownMap(minute, scene);
       generation += 2;
       selectMusic();
     }
@@ -7482,7 +8537,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     return el;
   }
   const icon = (i) => portrait(live.get(i), look(i));
-  function bubble(a, amount, prefix = "", effect = null, levy = 0) {
+  function bubble(a, amount, prefix = "", effect = null) {
     if (!Number.isFinite(amount) || !amount) return;
     const value = Math.abs(amount);
     const text =
@@ -7490,7 +8545,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       (amount > 0 ? "+" : "−") +
       (value < 0.0001 ? "<0.0001" : +value.toFixed(4)) +
       " U";
-    a.messages.push({ text, positive: amount > 0, effect, levy });
+    a.messages.push({ text, positive: amount > 0, effect });
     if (a.messages.length > 4) a.messages.splice(1, 1);
     a.until ||= time + 3.6;
   }
@@ -7506,10 +8561,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     highlight(i) {
       hover = i;
       request();
-    },
-    order(i) {
-      const a = live.get(i);
-      if (a && !paused && visible) a.order = time + 1.6;
     },
     result(name, profit, date, mode, effect, index) {
       const a =
@@ -7540,30 +8591,72 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if (a.x !== x) a.path.push([x, lane]);
       if (y !== lane) a.path.push([x, y]);
     }
-    a.wait = time + 12 + (a.seed % 10);
+    a.wait = time + 12 + (a.seed % (a.paper ? 23 : 10));
   }
   function townStop(a, home) {
-    if (home === "field") return [24 + 30 * (a.seat % 12), street + a.lane];
+    if (home === "field")
+      return [24 + 28 * (a.seat % 8), a.seat < 8 ? street : 239];
     if (home === "camp")
-      return [239 + 53 * (a.seat % 3), a.seat < 3 ? 210 : 239];
+      return [
+        stations[a.seat % stations.length],
+        a.seat < stations.length ? 210 : 239,
+      ];
     if (a.seat)
       return [
         clamp(
           doors[home][0] + (a.seat % 2 ? 1 : -1) * Math.ceil(a.seat / 2) * 25,
           18,
-          360,
+          a.paper ? 610 : 219,
         ),
         street + a.lane,
       ];
     return doors[home];
   }
+  // Health is local animation state only. A bed stays reserved across order changes.
+  function withdraw(a) {
+    const occupiedBeds = new Set();
+    for (const b of agents.values()) {
+      if (b === a) continue;
+      if (b.bed != null) occupiedBeds.add(b.bed);
+      else if (!b.paper && !b.battle && !b.seat) {
+        if (b.home === "rest") occupiedBeds.add(1);
+        if (b.home === "plaza") occupiedBeds.add(4);
+      }
+    }
+    let bed = 0;
+    while (occupiedBeds.has(bed)) bed++;
+    a.bed = bed;
+    a.hp = 1;
+    a.hurtUntil = time + 0.42;
+    a.resting = 0;
+    a.served = false;
+    a.roaming = false;
+    a.strike = null;
+    route(a, [24 + (bed % 7) * 30, bed < 7 ? 239 : 209]);
+  }
   function move(a, dt) {
+    if (a.bed != null) {
+      if (time < a.hurtUntil) return;
+      if (!a.path.length) {
+        a.resting += dt;
+        a.hp = Math.min(5, 1 + Math.floor(a.resting));
+        if (a.resting >= 4.5) {
+          a.bed = null;
+          route(a, a.battle ? position(a.slot) : townStop(a, a.home));
+        }
+        return;
+      }
+    }
+
     if (!a.path.length && !a.battle && a.home !== "fish" && time >= a.wait) {
       a.roaming = !a.roaming;
       route(
         a,
         a.roaming
-          ? [24 + ((a.seed + 83 * a.turn++) % 340), street + a.lane]
+          ? [
+              24 + ((a.seed + 83 * a.turn++) % (a.paper ? 560 : 190)),
+              street + a.lane,
+            ]
           : townStop(a, a.home),
       );
     }
@@ -7572,12 +8665,21 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const dx = target[0] - a.x,
       dy = target[1] - a.y,
       len = Math.hypot(dx, dy);
-    const step = dt * (a.battle ? 125 : a.x > 405 ? 76 : 32 + (a.seed % 12));
+    const step =
+      dt *
+      (a.battle || a.bed != null
+        ? 135
+        : a.x > 218 && !a.paper
+          ? 85
+          : 32 + (a.seed % 12));
     if (dx) a.dir = Math.sign(dx);
     if (len <= step) {
       [a.x, a.y] = a.path.shift();
       if (!a.path.length) {
-        a.wait = time + (a.roaming ? 1 : 14) + (a.seed % 6);
+        a.wait =
+          time +
+          (a.roaming ? 1 : 14) +
+          (a.seed % (a.paper && !a.roaming ? 19 : 6));
         a.dir = 1;
       }
     } else {
@@ -7608,24 +8710,32 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const next = new Map();
     const identities = art.identities(town.agents);
     live = new Map();
-    const freshOrders = Math.abs(Date.now() / 1000 - snapshot.ts) <= 60;
+    const now = Date.now() / 1000;
+    const freshOrders = Math.abs(now - snapshot.ts) <= 60;
     const deploying = (row) =>
       freshOrders &&
       !row.paper &&
       row.index >= 0 &&
-      !!snapshot.order_signals?.[snapshot.keys?.[row.index]];
+      !!snapshot.keys?.[row.index] &&
+      !!snapshot.order_signals?.[snapshot.keys[row.index]];
     const slots = new Set(
       town.agents.filter(deploying).map((row) => agents.get(row.key)?.slot),
     );
     // Keep a station through reordering, patrols and deployment.
     const reserved = new Set();
     const homeOf = (row) =>
-      Object.hasOwn(doors, row.activity) ? row.activity : "plaza";
+      !row.paper && row.activity === "camp"
+        ? "field"
+        : Object.hasOwn(doors, row.activity)
+          ? row.activity
+          : "plaza";
+    const seatKey = (row, seat) => [row.paper, homeOf(row), seat].join("/");
     for (const row of town.agents) {
       const old = agents.get(row.key);
-      if (old?.home === homeOf(row)) reserved.add(old.home + "/" + old.seat);
+      if (old?.home === homeOf(row)) reserved.add(seatKey(row, old.seat));
     }
     let nextSlot = 0;
+    let orderCue = false;
     for (const row of town.agents) {
       const home = homeOf(row);
       const battle = deploying(row);
@@ -7635,6 +8745,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         const seed = art.hash(row.key);
         a = {
           seed,
+          hp: 5,
+          paper: row.paper,
           lane: ((seed % 3) - 1) * 4,
           dir: 1,
           turn: seed % 2,
@@ -7645,33 +8757,37 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         };
       }
       // Queue members fill a vacated station while other seats stay put.
-      const seats = home === "camp" ? 3 : home === "field" ? 12 : 1;
+      const seats =
+        home === "camp" ? stations.length : home === "field" ? 12 : 1;
       const promoted =
         a.home === home &&
         a.seat >= seats &&
         Array.from({ length: seats }, (_, i) => i).some(
-          (i) => !reserved.has(home + "/" + i),
+          (i) => !reserved.has(seatKey(row, i)),
         );
-      if (promoted) reserved.delete(home + "/" + a.seat);
+      if (promoted) reserved.delete(seatKey(row, a.seat));
       if (home !== a.home || promoted) {
         a.seat = 0;
-        while (reserved.has(home + "/" + a.seat)) a.seat++;
-        reserved.add(home + "/" + a.seat);
+        while (reserved.has(seatKey(row, a.seat))) a.seat++;
+        reserved.add(seatKey(row, a.seat));
       }
+      const signal = battle ? snapshot.order_signals[snapshot.keys[row.index]] : null;
+      if (signal && !first && signal !== a.signal) orderCue = true;
+      a.signal = signal;
       if (battle && !a.battle) {
         while (slots.has(nextSlot)) nextSlot++;
         a.slot = nextSlot++;
       } else if (!battle) a.slot = undefined;
-      const target = battle
-        ? positions[a.slot % positions.length]
-        : townStop(a, home);
+      const target = battle ? position(a.slot) : townStop(a, home);
       if (
-        paused ||
-        fresh ||
-        a.battle !== battle ||
-        (!battle && (a.home !== home || promoted))
+        a.bed == null &&
+        (paused ||
+          fresh ||
+          a.battle !== battle ||
+          (!battle && (a.home !== home || promoted)))
       ) {
         a.roaming = false;
+        a.strike = null;
         route(a, target, paused || fresh);
         if (!a.path.length) a.dir = 1;
       }
@@ -7713,6 +8829,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       next.set(row.key, a);
       if (!row.paper && row.index >= 0) live.set(row.index, a);
     }
+    if (orderCue && !paused && visible && !document.hidden && scene === "front")
+      window.sceneSound?.order?.();
     agents = next;
     const records = new Set();
     for (const e of [...(town.events ?? [])].sort((a, b) => a.ts - b.ts)) {
@@ -7726,22 +8844,18 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         a.paper === e.paper &&
         !seen.has(key) &&
         !records.has(key) &&
-        e.activity !== "join" &&
+        e.activity === "settle" &&
+        Number.isFinite(e.amount) &&
         !paused &&
         !document.hidden &&
-        (e.activity !== "settle" || freshOrders) &&
+        freshOrders &&
+        now - e.ts <= 60 &&
         e.ts >= snapshot.ts - (first ? 15 : 60) &&
         e.ts <= snapshot.ts
-      )
-        bubble(
-          a,
-          e.amount,
-          "",
-          e.activity === "settle"
-            ? (e.reward ?? (e.amount > 0 ? "loot" : "hurt"))
-            : null,
-          e.levy,
-        );
+      ) {
+        if (!a.paper && e.amount < 0) withdraw(a);
+        bubble(a, e.amount, "", e.reward ?? (e.amount > 0 ? "loot" : "hurt"));
+      }
       records.add(key);
     }
     seen = records;
@@ -7753,7 +8867,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             if (a.battle) {
               a.battle = false;
               a.slot = undefined;
-              route(a, townStop(a, a.home), paused);
+              a.strike = null;
+              if (a.bed == null) route(a, townStop(a, a.home), paused);
             }
           document.dispatchEvent(new Event("raidexpired"));
           request();
@@ -7766,6 +8881,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   }
   window.ElysionTown = {
     sync,
+    setScene(next) {
+      if ((next !== "front" && next !== "castle") || next === scene) return;
+      scene = next;
+      bout = null;
+      nextBout = time + 0.3;
+      refreshMap(true);
+      wake();
+    },
     profile(key) {
       const a = agents.get(key);
       if (!a) return null;
@@ -7787,8 +8910,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     let cursor = 0,
       ctx;
     if (!app) {
-      world.width = 1280;
-      world.height = 640;
+      world.width = camera.width * camera.scale;
+      world.height = camera.height * camera.scale;
       ctx = world.getContext("2d");
       ctx.imageSmoothingEnabled = false;
     }
@@ -7818,8 +8941,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       asset.generation = generation;
       const { frames, w, h } = asset;
       const frame = index % ((frames.length * frames[0].width) / w);
+      const top = y - camera.top;
       if (ctx) {
-        ctx.setTransform(2 * dir * scale, 0, 0, 2 * scale, 2 * x, 2 * y);
+        const r = camera.scale;
+        ctx.setTransform(r * dir * scale, 0, 0, r * scale, r * x, r * top);
         ctx.drawImage(
           frames[frame % frames.length],
           frames.length === 1 ? frame * w : 0,
@@ -7844,7 +8969,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       } else if (node.textures !== asset.textures)
         node.textures = asset.textures;
 
-      node.position.set(x, y);
+      node.position.set(x, top);
       node.scale.set(dir * scale, scale);
       node.gotoAndStop(frame);
     }
@@ -7873,6 +8998,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   const reflected = new Set([
     ...Object.keys(doors),
     "walk",
+    "deliver",
+    "serve",
+    "clap",
+    "jab",
+    "duckStep",
+    "block",
+    "salute",
+    "greet",
+    "bard",
+    "strum",
     "attack",
     "sentry",
     "hurt",
@@ -7882,14 +9017,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     "elite",
     "imp",
   ]);
-  function sprite(n, action, x, y, dir, tick, gear = 0, stage = 1) {
+  function sprite(n, action, x, y, dir, tick, gear = 0, stage = 1, scale = 1) {
     const [w, h] = art.size(action);
     const key = [n, action, gear, stage].join("/");
-    const left = round(x - (dir * w) / 2);
+    const left = round(x - (dir * w * scale) / 2);
     let strip;
     const source = () => (strip ??= art.sheet(n, action, gear, stage).canvas);
     // Bake broken, fading scanlines into a second strip once per pose.
-    if (reflected.has(action))
+    if (scale === 1 && reflected.has(action))
       view.draw(
         "water/" + key,
         () => {
@@ -7911,99 +9046,489 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       key,
       () => ({ frames: [source()], w, h }),
       left,
-      round(y - h),
+      round(y - h * scale),
       tick,
       dir,
+      scale,
     );
   }
-  const formation = [
-    [527, 169, "imp"],
-    [538, 239, "hound"],
-    [603, 219, "elite"],
-    [548, 208, "revenant"],
-  ];
-  const enemies = [];
-  const attackPhase = (a) => (time * 0.59 + (a.seed % 9) / 9) % 1;
-  function invasion(crowd) {
-    const fighters = crowd.filter(
-      (a) => a.battle && !a.path.length && !a.messages[0]?.effect,
+  // Each lane has a permanent watch when no deployed strategy can defend it.
+  // The watch and its drops have no strategy key, profile, receipts or audio.
+  const lanes = [
+    [458, 207, "revenant", 7, 14],
+    [476, 239, "hound", 24, 31],
+    [517, 155, "imp", 17, 56],
+    [524, 238, "elite", 10, 29],
+    [573, 204, "hound", 20, 32],
+  ].map(([x, y, kind, look, reach], slot) => {
+    const [u, v] = position(slot);
+    return {
+      x,
+      y,
+      kind,
+      reach,
+      wave: slot % 2,
+      watch: {
+        slot,
+        look,
+        x: u,
+        y: v,
+
+        seed: slot * 17,
+        sentry: true,
+        gear: 2,
+      },
+    };
+  });
+  let nextBirth = 0;
+  function spawn(lane, born) {
+    const max = lane.kind === "elite" ? 5 : 3 + (lane.wave % 2);
+    lane.wave++;
+    lane.enemy = {
+      born,
+      hp: max,
+      max,
+      kind: lane.kind,
+      x: 599,
+      y: 201,
+      counter: born + (lane.kind === "elite" ? 0.79 : 1.12),
+    };
+  }
+  lanes.forEach((lane, i) => spawn(lane, -2.3 + i * 0.55));
+
+  function health(x, y, hp, max, hostile) {
+    const fill = round((20 * hp) / max);
+    view.draw(
+      "health/" + hostile + "/" + fill,
+      () => {
+        const bar = canvas(22, 5),
+          c = bar.getContext("2d");
+        c.fillStyle = "#160f28";
+        c.fillRect(0, 0, 22, 5);
+        c.fillStyle = "#5c364a";
+        c.fillRect(1, 1, 20, 3);
+        c.fillStyle = hostile ? "#e8385e" : "#21c488";
+        c.fillRect(1, 1, fill, 3);
+        c.fillStyle = hostile ? "#ffad79" : "#bcffab";
+        c.fillRect(1, 1, fill, 1);
+        return still(bar);
+      },
+      round(x) - 11,
+      round(y),
     );
-    const hits = new Set();
-    for (const a of fighters) {
-      const phase = attackPhase(a);
-      if (phase >= 0.68 && phase < 0.83) hits.add(a.slot % formation.length);
+  }
+  function fight(a, e, rank) {
+    const role = art.job(a.look);
+    if (!a.strike && e.hp && time >= e.born + 0.36) {
+      a.strike = {
+        e,
+        start: time + (a.seed % 7) * 0.028 + rank * 0.25,
+        counter: time - a.hit < 1.05,
+        rank,
+        melee: role === 0 || role === 3,
+      };
     }
-    // The watch is decorative. It has no strategy key, receipts or sound events.
-    const watch = !fighters.length;
-    const cycle = (time * 0.32) % 1;
-    if (watch && !crowd.some((a) => a.battle && !a.path.length)) {
-      const step =
-        clamp((cycle - 0.25) * 5, 0, 1) - clamp((cycle - 0.6) * 4, 0, 1);
-      sprite(7, "sentry", 491 + step * 18, 239, 1, Math.floor(cycle * 8), 1);
-      if (cycle >= 0.5 && cycle < 0.64) hits.add(1);
-    }
-    formation.forEach(([u, v, kind], j) => {
-      const hit = hits.has(j);
-      const target = watch
-        ? null
-        : (fighters.find((a) => a.slot % formation.length === j) ??
-          fighters[j % fighters.length]);
-      const phase = target ? attackPhase(target) : cycle;
-      // Each wave advances from the thicket, hesitates, then recoils.
-      const wave = (1 - Math.cos(time * 1.41 + j * 2.3)) / 2;
-      let x = u + wave * (kind === "elite" ? 7 : kind === "revenant" ? 21 : 38);
-      let y = v,
-        tick = Math.floor(time * 9) + j;
-      if (kind === "imp") {
-        y += Math.sin(time * 4) * 5;
-        if (target && [0, 3].includes(art.job(target.look)))
-          y += 41 * clamp(1 - Math.abs(phase - 0.72) * 4, 0, 1);
-      } else if (kind === "elite") {
-        tick = Math.min(7, Math.floor(cycle * 12));
-        if (!hit && cycle >= 0.33 && cycle < 0.65) {
-          const p = (cycle - 0.33) / 0.32;
-          sprite(0, "shock", x - 18 - 55 * p, y + 10, 1, Math.floor(p * 8));
+    const strike = a.strike;
+    if (!strike) return;
+    const t = time - strike.start;
+    if (t >= 0.53 && !strike.hit && e.hp) {
+      strike.hit = true;
+      e.hit = time;
+      e.crushed = strike.counter;
+      if (--e.hp === 0) {
+        e.died = time;
+        if (e.kind === "elite" && time >= nextFetch) {
+          salvage = { x: e.x - 19, start: time };
+          nextFetch = time + 13;
         }
-      } else {
-        const p = clamp(phase / (watch && j === 1 ? 0.92 : 0.5), 0, 1);
-        const lunge = Math.sin(Math.PI * p) ** 2;
-        const goal = target
-          ? Math.max(525, target.x + 26)
-          : j === 1
-            ? 529
-            : 544;
-        x += (goal - x) * lunge;
-        y += clamp((target?.y ?? v) - v, -5, 5) * lunge;
-        if (kind === "hound") y -= Math.sin(lunge * Math.PI) * 8;
-        tick = Math.floor(time * 14);
-        if (p > 0.4 && p < 0.59)
-          sprite(0, "blast", x - 13, y - 4, 1, Math.floor((p - 0.4) * 40));
+        e.shot = null;
       }
-      x = round(x + (hit ? 8 : 0));
-      y = round(y - (hit ? 4 : 0));
-      enemies[j] = [x, y];
-      if (kind !== "imp")
-        view.draw("shadow", () => still(shade), x - 11, y - 4);
-      sprite(j % 3, hit ? kind + "Hit" : kind, x, y, 1, tick);
+    }
+    if (t >= 0.86) a.strike = null;
+  }
+  function invasion(crowd) {
+    // A staggered charge rolls down the ranks, with room to rally between waves.
+    const surge = time % 3.45;
+    const groups = lanes.map(() => []);
+    const busy = new Set();
+    for (const a of crowd) {
+      if (a.battle && a.bed == null && !a.path.length) {
+        if (!a.messages[0]?.effect) {
+          groups[a.slot % lanes.length].push(a);
+          continue;
+        }
+        busy.add(a.slot);
+      }
+      a.strike = null;
+    }
+    lanes.forEach((lane, j) => {
+      if (
+        !lane.enemy.hp &&
+        time >= lane.enemy.died + 1.15 &&
+        time >= nextBirth
+      ) {
+        spawn(lane, time);
+        nextBirth = time + 0.38;
+      }
+      const e = lane.enemy;
+      const defenders = groups[j];
+      if (!defenders.length && !busy.has(j)) defenders.push(lane.watch);
+      else lane.watch.strike = null;
+      lane.guarding = defenders[0] === lane.watch;
+      if (e.hp) {
+        const age = time - e.born;
+        const p = clamp(age / 0.94, 0, 1);
+        const wave = Math.sin(age * 5 + j);
+        const charge = clamp((surge - j * 0.085) / 1.48, 0, 1);
+        const push =
+          clamp((charge - 0.18) / 0.23, 0, 1) -
+          clamp((charge - 0.58) / 0.42, 0, 1);
+        const windup = Math.sin(Math.PI * Math.min(1, charge / 0.22));
+        const hound = e.kind === "hound";
+        const imp = e.kind === "imp";
+        const elite = e.kind === "elite";
+        const attack = e.shot ? (time - e.shot.start) / e.shot.duration : 0;
+        const spring = Math.sin(Math.PI * Math.min(1, attack));
+        const stagger = clamp(1 - (time - (e.hit ?? -1)) / 0.36, 0, 1);
+        const dash = Math.max(push, hound ? spring : 0);
+        e.rushing = p === 1 && dash > 0.1 && dash < 0.99 && !stagger;
+        e.x =
+          599 +
+          p *
+            (lane.x -
+              599 +
+              8 * windup -
+              lane.reach * dash +
+              wave * 4 +
+              stagger * (e.crushed ? 15 : 6));
+        e.y = 201 + (lane.y - 201) * p - 14 * Math.sin(Math.PI * p);
+        if (imp) e.y += p * (wave * 10 + 21 * dash - spring * 13);
+        else if (hound) e.y -= 13 * Math.sin(Math.PI * dash);
+        else if (elite)
+          e.y -= 16 * Math.sin(Math.PI * Math.min(1, attack * 1.65));
+        else e.y += wave * 4 - spring * 6;
+        if (defenders.length && time >= e.counter) {
+          e.shot = {
+            target: defenders[lane.wave % defenders.length],
+            start: time,
+            duration: elite ? 1 : hound ? 0.46 : 0.62,
+            storm: elite && lane.wave % 2 === 0,
+          };
+          e.counter = time + (elite ? 1.78 : 1.23 + j * 0.04);
+        }
+        if (e.shot) {
+          const target = e.shot.target;
+          if (!defenders.includes(target)) e.shot = null;
+          else if (time - e.shot.start >= e.shot.duration) {
+            if (elite) target.special = time;
+            e.shot = null;
+            target.hit = time;
+            if (!target.sentry && --target.hp <= 1) withdraw(target);
+          }
+        }
+      }
+      defenders.forEach((a, rank) => {
+        if (a.bed == null) fight(a, e, rank);
+      });
     });
+  }
+  // Enemy projectiles track a fighter even during a leap.
+  function lunge(a) {
+    if (!a.strike?.melee) return [0, 0];
+    const { start, e, rank } = a.strike;
+    const phase = clamp((time - start) / 0.86, 0, 1);
+    const p =
+      clamp((phase - 0.16) / 0.44, 0, 1) - clamp((phase - 0.72) / 0.28, 0, 1);
+    const advance = p * p * (3 - 2 * p);
+    return [
+      (e.x - 23 - (rank % 3) * 8 - a.x) * advance,
+      (e.y - (rank % 2) * 11 - a.y) * advance - 9 * Math.sin(Math.PI * p),
+    ];
+  }
+  function hostileAttack(e, x, y) {
+    const { target, start, duration, storm } = e.shot;
+    const t = (time - start) / duration;
+    const [dx, dy] = lunge(target);
+    const end = target.x + dx,
+      floor = target.y + dy;
+    const tick = Math.floor(t * 8);
+    if (e.kind === "elite") {
+      // A contracting ring marks the living target before the leap lands.
+      sprite(+storm, "omen", end, floor + 8, 1, tick);
+      if (t < 0.58) {
+        sprite(+storm, "omen", x, y + 8, 1, tick);
+      } else if (storm) {
+        sprite(0, "thunder", end, floor, 1, Math.floor((t - 0.58) * 19));
+      } else {
+        for (let k = 0; k < 4; k++) {
+          const p = (t - 0.58) / 0.42 - k * 0.09;
+          if (p >= 0)
+            sprite(0, "rift", x + (end - x) * p, y + (floor - y) * p, 1, k + 2);
+        }
+      }
+    } else if (e.kind === "hound") {
+      if (t > 0.35) {
+        const p = (t - 0.35) / 0.65;
+        sprite(
+          0,
+          "claw",
+          x + (end - x) * p,
+          y + (floor - y) * p,
+          1,
+          Math.floor(p * 8),
+        );
+      }
+    } else {
+      const aerial = e.kind === "imp";
+      for (let j = 0; j < 3; j++) {
+        const p = Math.max(0, t - j * 0.06);
+        const bend = Math.sin(p * Math.PI);
+        sprite(
+          aerial ? 1 : 0,
+          "wisp",
+          x + (end - x) * p,
+          y + (floor - y) * p - 6 + bend * (aerial ? -28 : 4),
+          -1,
+          tick,
+          0,
+          1,
+          1 - j * 0.25,
+        );
+      }
+    }
+  }
+  function drawInvasion(taken) {
+    for (const { enemy: e } of lanes) {
+      const age = time - e.born;
+      const dead = e.hp === 0;
+      const death = dead ? time - e.died : 0;
+      const recoil = clamp(1 - (time - (e.hit ?? -1)) / 0.2, 0, 1);
+      const x = round(e.x + recoil * 7),
+        y = round(e.y - recoil * 4);
+      const size =
+        clamp(0.25 + age * 2, 0.25, 1) * (1 - clamp(death / 0.41, 0, 1));
+      if (age < 0.42) sprite(0, "shock", 599, 211, 1, Math.floor(age * 18));
+      if (size > 0) {
+        if (!dead && e.rushing)
+          sprite(0, "rush", x + 15, y, 1, Math.floor(time * 20));
+        if (e.kind !== "imp")
+          view.draw("shadow", () => still(shade), x - 11, y - 4);
+        sprite(
+          0,
+          e.kind + (recoil || dead ? "Hit" : ""),
+          x,
+          y,
+          1,
+          Math.floor(time * 13),
+          0,
+          1,
+          size,
+        );
+        if (recoil)
+          sprite(
+            +!!e.crushed,
+            "impact",
+            x - 9,
+            y,
+            1,
+            Math.floor((1 - recoil) * 8),
+          );
+      }
+      if (!dead && age > 0.34) {
+        const offset = { imp: 32, hound: 29, elite: 56, revenant: 40 }[e.kind];
+        health(x, y - offset, e.hp, e.max, true);
+        taken.push([x - 18, y - offset, 36, offset]);
+      }
+      if (e.shot) hostileAttack(e, x, y);
+      if (dead) {
+        if (death < 0.57) sprite(0, "vanish", x, y, 1, Math.floor(death * 14));
+        const t = clamp((death - 0.12) / 0.58, 0, 1);
+        const lift =
+          88 * t * (1 - t) + Math.max(0, Math.sin((death - 0.7) * 13)) * 6;
+        if (t > 0 && death < 1.08)
+          sprite(
+            0,
+            "crystal",
+            x - 19 * t,
+            y + (238 - y) * t - lift,
+            1,
+            Math.floor(time * 12),
+          );
+        if (death > 0.93 && !(e.kind === "elite" && e.died === salvage?.start))
+          sprite(0, "spark", x - 19, 238, 1, Math.floor((death - 0.93) * 30));
+      }
+    }
+    // Finish the hostile effects pass before painting any defenders.
+    for (const { watch, guarding } of lanes) {
+      if (guarding) {
+        watch.px = watch.x;
+        watch.py = watch.y;
+        drawHero(watch);
+      }
+    }
+  }
+  // Sparring changes display poses only. Participants retain their station,
+  // path and roster identity. Instructors never enter agents or the ledger.
+  let bout,
+    nextBout = 0,
+    lesson = 0;
+  const dancers = (number = song) => (number % 2 ? [0, 5] : [1, 4]);
+  function spar(bodies, bard, taken) {
+    if (paused) {
+      bout = null;
+      return;
+    }
+    const available = (a) =>
+      a.paper &&
+      a.home === "camp" &&
+      !a.roaming &&
+      !a.path.length &&
+      !a.messages.length &&
+      !a.status &&
+      !(a.evolving > time) &&
+      !a.response &&
+      a.bed == null &&
+      !a.battle;
+
+    if (
+      bout &&
+      bout.pair.some((a) => !a.coach && (!bodies.includes(a) || !available(a)))
+    ) {
+      bout = null;
+      nextBout = time + 0.45;
+    }
+    if (!bout) {
+      if (time < nextBout) return;
+      const untilSong = songLength() - concert;
+      // A quick round can finish before the next dancers step downstage.
+      const tempo = untilSong >= 3.6 ? Math.max(1, 7 / (untilSong + 1.45)) : 1;
+      const upcoming = untilSong < 3.6;
+      const reserved =
+        bard && concert < 8.25 ? dancers() : upcoming ? dancers(song + 1) : [];
+      const candidates = bodies
+        .filter(available)
+        .filter((a) => !reserved.includes(a.seat))
+        .sort((a, b) => a.seat - b.seat);
+      // Keep the ring on the open flank while the concert occupies the centre.
+      const right = bard
+        ? song % 2 === 1
+        : upcoming
+          ? song % 2 === 0
+          : lesson % 2 === 1;
+      const center = right ? 528 : 288;
+      const nearby = candidates.filter((a) =>
+        right ? a.px > 394 : a.px < 394,
+      );
+      const pool = nearby.length >= 2 ? nearby : candidates;
+      const first = lesson % Math.max(1, pool.length);
+      const pair =
+        pool.length > 1
+          ? [pool[first], pool[(first + 1) % pool.length]]
+          : pool.slice();
+      pair.sort((a, b) => a.px - b.px);
+      while (pair.length < 2) {
+        const side = pair.length ? 1 : -1;
+        pair.push({
+          coach: true,
+          look: side < 0 ? 3 : 7,
+          px: center + side * 42,
+          py: 221,
+        });
+      }
+      bout = { pair, center, start: time, tempo, lead: lesson++ % 2 };
+    }
+
+    const { pair, center, start, lead } = bout;
+    const age = (time - start) * bout.tempo;
+    if (age >= 7) {
+      bout = null;
+      nextBout = time + (bard && !pair.some((a) => a.coach) ? 6.7 : 2.2);
+      return;
+    }
+    const step = clamp(Math.min(age, 7 - age) / 1.05, 0, 1);
+    const travel = step * step * (3 - 2 * step);
+    const exchange = clamp((age - 1.05) / 1.1, 0, 4);
+    const turn = Math.floor(exchange);
+    const phase = exchange - turn;
+    const attacker = (lead + turn) % 2;
+    const dodge = turn === 2;
+    const contact =
+      clamp((phase - 0.22) / 0.35, 0, 1) - clamp((phase - 0.64) / 0.36, 0, 1);
+    for (const [i, a] of pair.entries()) {
+      const dir = i ? -1 : 1;
+      const spot = center - dir * 21;
+      const attacking = i === attacker;
+      const evade = !attacking && dodge;
+      const gesture =
+        step < 1
+          ? "walk"
+          : turn === 4
+            ? "salute"
+            : attacking
+              ? "jab"
+              : evade
+                ? "duckStep"
+                : "block";
+      const advance =
+        step < 1 || turn === 4
+          ? 0
+          : attacking
+            ? 13 * contact
+            : evade
+              ? -12 * contact
+              : -2 * contact;
+      const facing =
+        step === 1
+          ? dir
+          : Math.sign(spot - a.px) * (age < 1.05 ? 1 : -1) || dir;
+      const x = round(a.px + (spot - a.px) * travel + dir * advance);
+      const y = round(
+        a.py +
+          (240 - a.py) * travel -
+          (evade ? 6 * Math.sin(contact * Math.PI) : 0),
+      );
+      const beat =
+        step < 1 ? age * 1.55 : turn === 4 ? (age - 5.45) * 2 : phase;
+      if (a.coach) {
+        view.draw("shadow", () => still(shade), x - 11, y - 4);
+        sprite(a.look, gesture, x, y, facing, Math.floor(beat * 8));
+        sprite(0, "belt", x, y, facing, Math.floor(beat * 8));
+        taken.push([x - 12, y - 34, 24, 34]);
+      } else {
+        a.wait = Math.max(a.wait, time + 1);
+        a.px = x;
+        a.py = y;
+        a.response = { gesture, facing, beat };
+      }
+    }
+    if (!dodge && turn < 4 && phase >= 0.55 && phase < 0.82)
+      sprite(
+        0,
+        "tap",
+        center + (attacker ? -9 : 9),
+        243,
+        1,
+        Math.floor((phase - 0.55) * 29),
+      );
   }
   const practiceTick = (a) => (Math.floor(time * 7) + (a.seed % 8)) % 8;
   function targets(crowd) {
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < stations.length; j++) {
       const trainee = crowd.find(
         (a) =>
           !a.battle &&
           !a.roaming &&
+          !a.response &&
           !a.path.length &&
           !a.messages[0]?.effect &&
           a.home === "camp" &&
           a.seat === j,
       );
-      const x = 263 + j * 53;
+      const x = stations[j] + 24;
       view.draw("shadow", () => still(shade), x - 11, 206);
       sprite(
         0,
-        j === 1 ? "post" : "dummy",
+        j % 3 === 1 ? "post" : "dummy",
         x,
         210,
         1,
@@ -8012,9 +9537,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
   }
   function drawHero(a) {
-    const effect = a.messages[0]?.effect;
-    const elapsed = clamp(3.6 - (a.until - time), 0, 3.6);
-    const walking = a.path.length > 0;
+    const effect = a.messages?.[0]?.effect;
+    const elapsed = a.until ? clamp(3.6 - (a.until - time), 0, 3.6) : 0;
+    const walking = !!a.path?.length;
     let tick =
       Math.floor(
         time * (walking ? 12 : a.battle || a.home === "camp" ? 8 : 4),
@@ -8022,17 +9547,35 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       (a.seed % 8);
     let x = a.px,
       y = a.py,
-      dir = a.dir;
-    let action = walking
-      ? "walk"
-      : a.battle
-        ? "attack"
-        : a.roaming || a.waiting
-          ? "plaza"
-          : a.home;
+      dir = a.dir ?? 1;
+    let action = a.sentry
+      ? "sentry"
+      : walking
+        ? "walk"
+        : a.battle
+          ? "attack"
+          : a.roaming || a.waiting
+            ? "plaza"
+            : a.home;
     if (action === "camp") tick = practiceTick(a);
     if (action === "fish") tick = Math.floor(time * 2) % 8;
-    if (effect === "hurt" && elapsed < 2.1) {
+    if (a.response) {
+      const { gesture, facing, beat } = a.response;
+      action = gesture;
+      dir = facing;
+      tick = Math.floor(beat * 8);
+      if (gesture === "clap")
+        y -= 4 * Math.max(0, Math.sin(2 * Math.PI * (beat - 0.14)));
+    }
+    if (a.bed != null) {
+      if (time < a.hurtUntil) {
+        action = "hurt";
+        sprite(0, "heart", x, y - 31, 1, tick);
+      } else if (!walking) {
+        action = a.resting < 1.5 ? "rest" : "food";
+        sprite(0, "heal", x, y - 32, 1, Math.floor(time * 9));
+      }
+    } else if (effect === "hurt" && elapsed < 2.1) {
       action = "hurt";
       const recoil = Math.sin(Math.min(1, elapsed / 0.9) * Math.PI);
       x += dir * (-12 * recoil + 2 * Math.sin(elapsed * 42));
@@ -8046,9 +9589,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         side = x > 593 ? -1 : 1;
       dir = side;
       const land = x + side * 24;
-      const inArena = a.battle && !walking && a.px > 401;
+      const inArena = a.battle && !walking;
       const [source, sourceY] = inArena
-        ? enemies[a.slot % enemies.length]
+        ? [
+            lanes[a.slot % lanes.length].enemy.x,
+            lanes[a.slot % lanes.length].enemy.y,
+          ]
         : [x + side * 37, y - 18];
       const lift =
         4 * t * (1 - t) * 29 +
@@ -8086,50 +9632,50 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             tick,
           );
       }
-    } else if (a.battle && !walking) {
-      const phase = attackPhase(a);
-      const [tx, ty] = enemies[a.slot % enemies.length];
-      const job = art.job(a.look);
-      if (job === 0 || job === 3) {
-        const advance =
-          clamp((phase - 0.23) / 0.42, 0, 1) -
-          clamp((phase - 0.79) / 0.21, 0, 1);
-        const progress = advance * advance * (3 - 2 * advance);
-        x += (tx - 21 - x) * progress;
-        y +=
-          (Math.max(207, ty) - y) * progress -
-          Math.sin(Math.PI * advance) * (job === 0 ? 10 : 3);
-        tick = Math.floor(phase * 8);
-        if (phase >= 0.64 && phase < 0.84)
+    } else if (a.strike) {
+      const { e, start, melee } = a.strike;
+      const phase = clamp((time - start) / 0.86, 0, 1);
+      tick = Math.floor(phase * 8);
+      if (a.strike.counter && phase > 0.19 && phase < 0.62)
+        sprite(1, "rush", x - 8, y, -1, tick);
+      if (melee) {
+        const [dx, dy] = lunge(a);
+        x += dx;
+        y += dy;
+        if (phase > 0.53 && phase < 0.82)
           sprite(
             a.look,
             "slash",
             x + 18,
             y,
             1,
-            Math.floor((phase - 0.64) * 40),
+            Math.floor((phase - 0.53) * 27),
           );
       } else {
-        const t = clamp((phase - 0.18) * 2, 0, 1);
+        const t = clamp((time - start - 0.1) / 0.43, 0, 1);
         x -= 4 * Math.sin(Math.PI * t);
-        if (t > 0 && t < 1) {
-          for (let j = 0; j < (job === 2 ? 1 : 4); j++) {
-            const p = Math.max(0, t - j * 0.04);
+        const arrow = art.job(a.look) === 2;
+        if (t > 0 && t < 1)
+          for (let j = 0; j < (arrow ? 1 : 4); j++) {
+            const p = Math.max(0, t - j * 0.045);
             sprite(
               a.look,
-              job === 2 ? "arrow" : "bolt",
-              x + 12 + (tx - x - 12) * p,
-              y -
-                6 +
-                (ty - y) * p -
-                Math.sin(p * Math.PI) * (job === 2 ? 5 : 16),
+              arrow ? "arrow" : "bolt",
+              x + 12 + (e.x - x - 12) * p,
+              y - 6 + (e.y - y) * p - Math.sin(Math.PI * p) * (arrow ? 5 : 16),
               1,
               4 - j,
             );
           }
-        } else if (t === 1 && phase < 0.9)
-          sprite(0, "blast", tx, ty - 6, 1, tick);
       }
+    }
+    if (!effect && !walking && a.bed == null && time - a.hit < 0.38) {
+      const p = (time - a.hit) / 0.38;
+      const heavy = a.special === a.hit;
+      x -= (heavy ? 14 : 8) * Math.sin(Math.PI * Math.sqrt(p));
+      y -= (heavy ? 6 : 3) * Math.sin(Math.PI * p);
+      if (p < 0.7)
+        sprite(heavy ? 1 : 0, "impact", x + 11, y, -1, Math.floor(p * 11));
     }
     a.px = round(x);
     a.py = round(y);
@@ -8137,19 +9683,22 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (a.aura) sprite(a.aura, "aura", x, y, 1, Math.floor(time * 12));
     sprite(a.look, action, x, y, dir, tick, a.gear, a.stage);
     if (action === "fish") sprite(0, "tackle", x + 24, y + 28, 1, tick);
-    if (a.messages[0]?.levy > 0 && elapsed >= 2.2) {
-      const p = clamp((elapsed - 2.2) / 1.12, 0, 1);
+    if (
+      !walking &&
+      !effect &&
+      (action === "plaza" || (a.home === "plaza" && a.response))
+    ) {
+      const p = (time + a.seed) % 6;
+      const jump = Math.max(0, Math.sin(Math.min(1, p) * Math.PI));
       sprite(
-        0,
-        p === 1 ? "spark" : "loot",
-        x + (153 - x) * p,
-        y - 14 + (239 - y) * p - Math.sin(p * Math.PI) * 55,
-        1,
-        Math.floor(time * 12),
+        a.look,
+        "pet",
+        x + dir * (16 + 5 * jump),
+        y - 2 - jump * 11,
+        -dir,
+        tick,
       );
     }
-    if (!walking && !effect && action === "plaza")
-      sprite(a.look, "pet", x + 18, y - 2, 1, tick);
     if (a.evolving > time)
       for (let j = -1; j <= 1; j++)
         sprite(
@@ -8162,13 +9711,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         );
   }
 
-  // Reserve room for bodies first, then give selected residents and receipts
-  // priority. Rotate names when a crowd shares the same stopping point.
+  // Only ledger receipts use text labels.
   const measure = canvas(1, 1).getContext("2d");
   const font = "bold 19px Fusion, sans-serif";
   const widths = new Map();
   let fontVersion = 0;
-  function label(text, color, x, y, taken, priority) {
+  function label(text, color, x, y, taken) {
     if (!widths.has(text)) {
       if (widths.size >= 512) widths.clear();
       measure.font = font;
@@ -8185,13 +9733,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     const [short, w] = widths.get(text);
     const left = clamp(x - Math.floor(w / 2), 1, 639 - w);
-    const options = priority
-      ? [y - 50, y - 66, y - 82, y + 5]
-      : [y - 50, y - 66];
+    const options = [y - 53, y - 69, y - 85, y + 5];
     const top = options.find(
       (v) =>
-        v > 0 &&
-        v < 305 &&
+        v >= camera.top &&
+        v + 15 <= camera.top + camera.height &&
         !taken.some(
           ([u, b, width, height]) =>
             u < left + w + 1 &&
@@ -8286,6 +9832,306 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       return;
     }
   }
+  // Ambient characters have no roster entry. They share the animation clock
+  // with the heroes, so no timers run when the canvas is out of sight.
+  let salvage,
+    nextFetch = 0;
+  function startledFlock() {
+    if (!salvage) return;
+    const age = time - salvage.start;
+    if (age > 3.4) return;
+    for (let i = 0; i < 5; i++) {
+      const t = age - i * 0.12;
+      if (t < 0) continue;
+      const x = salvage.x - 13 * (i % 3) - (52 + i * 8) * t;
+      const y = 166 - (72 + i * 5) * t + Math.sin(7 * t + i) * 4;
+      sprite(
+        0,
+        "raven",
+        x,
+        y,
+        1,
+        Math.floor(t * 11 + i),
+        0,
+        1,
+        0.75 - i * 0.075,
+      );
+    }
+  }
+
+  // One elite crystal survives the normal fade. The courier owns its
+  // trajectory after landing, even if the next wave has already spawned.
+  function courier() {
+    const age = salvage ? time - salvage.start : Infinity;
+    if (age < 0.35 || age > 6.5) {
+      sprite(0, "nap", 180, 241, 1, Math.floor(time * 3));
+      return;
+    }
+    const tick = Math.floor(time * 14);
+    const turn = age >= 3.1;
+    const p = clamp(turn ? (5.65 - age) / 2.35 : (age - 0.35) / 2.55, 0, 1);
+    const x = 180 + (salvage.x - 180 - 12) * p;
+    const y = 241 - 6 * Math.sin(p * Math.PI * 3) ** 12;
+    if (age >= 1.08 && age < 3.3) {
+      const lift = clamp((age - 2.9) / 0.4, 0, 1);
+      sprite(
+        0,
+        "crystal",
+        salvage.x - lift * 24,
+        238 - lift * 3 - 17 * Math.sin(lift * Math.PI),
+        1,
+        tick,
+        0,
+        1,
+        1 - lift * 0.4,
+      );
+    }
+    sprite(0, "fetch", x, y, turn ? -1 : 1, age > 5.65 ? 0 : tick);
+    if (age >= 3.3 && age < 6.15) {
+      const arc = clamp((age - 5.65) * 2, 0, 1);
+      sprite(
+        0,
+        "crystal",
+        x - 12 - 4 * arc,
+        y - 6 - 15 * Math.sin(Math.PI * arc),
+        1,
+        tick,
+        0,
+        1,
+        0.6,
+      );
+    } else if (age >= 6.15) {
+      sprite(0, "spark", x - 16, y - 6, 1, Math.floor((age - 6.15) * 21));
+    }
+  }
+
+  const nurse = { x: 83, y: 209, dir: 1, patient: null, elapsed: 0 };
+  function rounds(dt) {
+    let next;
+    for (const a of live.values()) {
+      if (a.bed == null || a.path.length || a.served) continue;
+      if (!next || a.resting > next.resting) next = a;
+      if (a === nurse.patient) {
+        next = a;
+        break;
+      }
+    }
+    if (nurse.patient !== next) {
+      nurse.patient = next;
+      nurse.elapsed = 0;
+    }
+    const a = nurse.patient;
+    const side = a && a.x < 110 ? 1 : -1;
+    const dx = (a ? a.x + side * 20 : 83) - nurse.x;
+    const dy = (a ? a.y : 209) - nurse.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > 0) {
+      const step = Math.min(1, (dt * 95) / distance);
+      nurse.x += dx * step;
+      nurse.y += dy * step;
+      if (dx) nurse.dir = Math.sign(dx);
+    } else if (a) {
+      nurse.dir = -side;
+      nurse.elapsed += dt;
+      if (nurse.elapsed >= 2.2) a.served = true;
+    }
+  }
+  function drawNurse() {
+    const { x, y, dir, elapsed, patient } = nurse;
+    if (!patient && x === 83 && y === 209) return;
+    const tick = Math.floor(time * 10);
+    view.draw("shadow", () => still(shade), round(x) - 11, round(y) - 4);
+    sprite(17, elapsed ? "serve" : "deliver", x, y, dir, tick);
+    if (!elapsed) return;
+    const p = clamp((elapsed - 0.32) * 1.8, 0, 1);
+    if (p < 1)
+      sprite(
+        0,
+        "soup",
+        x + dir * (8 + p * 10),
+        y - 7 - 4 * Math.sin(p * Math.PI),
+        1,
+        tick,
+      );
+    else sprite(0, "thanks", x + dir * 6, y - 16 - elapsed * 10, 1, tick);
+  }
+
+  // A performance starts at the pavilion. Applause travels from the closest
+  // practice stations outwards, then each trainee goes back to their target.
+  let concert = 0,
+    song = 0;
+  const songLength = () => 19 + ((song * 7) % 11);
+  function musician(dt) {
+    concert += dt;
+    if (concert >= songLength()) {
+      concert = 0;
+      song++;
+    }
+    if (concert >= 10) return null;
+    const p = clamp(Math.min(concert, 10 - concert) / 1.6, 0, 1);
+    const dir = song % 2 ? -1 : 1;
+    return {
+      x: round(394 + dir * 21 * p),
+      y: round(199 + 35 * p),
+      dir: concert >= 8.4 ? -dir : concert < 1.6 ? dir : concert < 5 ? -1 : 1,
+      playing: p === 1,
+    };
+  }
+  function drawMusician({ x, y, dir, playing, beat }) {
+    view.draw("shadow", () => still(shade), x - 11, y - 4);
+    sprite(
+      18,
+      playing ? "strum" : "bard",
+      x,
+      y,
+      dir,
+      Math.floor(playing ? beat * 8 : concert * 10),
+    );
+    if (!playing) return;
+    for (let i = 0; i < 4; i++) {
+      const age = (concert - 1.6 - i * 0.42) % 1.68;
+      if (age < 0) continue;
+      const side = concert - age < 5 ? -1 : 1;
+      sprite(
+        i % 2,
+        "note",
+        x + side * (10 + age * 23 + Math.sin(age * 7) * 5),
+        y - 12 - age * 29,
+        1,
+        0,
+      );
+    }
+  }
+  function reactions(bodies, bard) {
+    const winner = bodies.find((a) => {
+      const left = a.until - time;
+      return (
+        (a.messages[0]?.effect === "chest" && left > 0 && left < 1.5) ||
+        a.evolving > time
+      );
+    });
+    for (const a of bodies) {
+      a.response = null;
+      if (
+        a.battle ||
+        a.bed != null ||
+        a.path.length ||
+        a.messages.length ||
+        a.status
+      )
+        continue;
+      if (
+        !(a.waiting || a.roaming || ["plaza", "camp", "field"].includes(a.home))
+      )
+        continue;
+      if (winner && winner !== a && Math.abs(winner.px - a.px) < 115) {
+        a.response = {
+          gesture: "greet",
+          facing: winner.px < a.px ? -1 : 1,
+          beat: time * 1.8,
+        };
+      } else if (bard?.playing) {
+        const distance = Math.abs(bard.x - a.px);
+        const facing = bard.x < a.px ? -1 : 1;
+        // Two partners step downstage. Their station stays reserved so a
+        // snapshot reorder cannot move them to a different target mid-dance.
+        const pair = dancers();
+        if (a.home === "camp" && !a.roaming && pair.includes(a.seat)) {
+          const step = clamp(
+            Math.min(concert - 1.75, 8.25 - concert) / 1.15,
+            0,
+            1,
+          );
+          if (!step) continue;
+          const turning = concert > 7.1;
+          const pace = step * step * (3 - 2 * step);
+          const shift = (bard.x - facing * 57 - a.px) * pace;
+          a.px += round(shift + 4 * pace * Math.sin(bard.beat * Math.PI));
+          a.py += round(28 * Math.min(1, step * 2));
+          a.response = {
+            gesture: step < 1 ? "walk" : "clap",
+            facing: turning ? -facing : facing,
+            beat: bard.beat,
+          };
+        } else {
+          const start = 1.8 + distance / 145 + (facing < 0 ? 2.4 : 0);
+          if (
+            !bout?.pair.includes(a) &&
+            distance < 210 &&
+            concert > start &&
+            concert < start + 2.3
+          )
+            a.response = { gesture: "clap", facing, beat: bard.beat };
+        }
+      }
+    }
+  }
+
+  // The river continues across both views. Launch lanterns from the boat's
+  // position at release, never dragging them along with its current position.
+  function crossing() {
+    const journey = time + 10;
+    const trip = Math.floor(journey / 44);
+    const t = journey % 44;
+    const dir = trip % 2 ? -1 : 1;
+    const bow = (age) => (dir === 1 ? -80 : 720) + dir * age * 21;
+    const x = bow(t);
+    const y = 298 + round(Math.sin(t * 3.5) * 1.5);
+    const tick = Math.floor(time * 7);
+    if (x > -50 && x < 690) {
+      sprite(0, "wake", x, y + 24, dir, tick);
+      sprite(0, "ferry", x, y, dir, tick);
+    }
+    if (minute < 360 || minute >= 1080) {
+      for (let i = 0; i < 5; i++) {
+        const launch = 10 + i * 3.6;
+        const age = t - launch;
+        if (age < 0 || age > 10) continue;
+        const u = bow(launch) + dir * (Math.sin(age * 1.8) * 9 + age * 6);
+        sprite(
+          0,
+          "lantern",
+          u,
+          283 - age * 30,
+          dir,
+          tick + i,
+          0,
+          1,
+          1 - age * 0.046,
+        );
+      }
+    } else {
+      for (let j = 0; j < 4; j++) {
+        const u = x - dir * (60 + j * 16 + Math.sin(time * 2 - j) * 3);
+        if (u < -10 || u > 650) continue;
+        const v = y - 2 + 3 * Math.sin(time * 2.7 - j);
+        sprite(0, j ? "duckling" : "duck", u, v, dir, Math.floor(time * 3 + j));
+      }
+    }
+    for (let j = 0; j < 2; j++) {
+      const phase = ((time + 1.8) % 8) - j * 0.47;
+      if (phase < 0 || phase > 1.35) continue;
+      let bank = [473, 207, 505, 115, 312][Math.floor((time + 1.8) / 8) % 5];
+      const launchX = bow(t - phase - j * 0.47);
+      if (Math.abs(bank + 34 - launchX) < 110) bank += bank > 300 ? -240 : 240;
+      const v = 279 + j * 8;
+      const u = bank + j * 21;
+      if (phase < 0.4 || phase >= 0.95)
+        sprite(
+          0,
+          "splash",
+          phase < 0.4 ? u : u + 47,
+          v,
+          1,
+          Math.floor((phase < 0.4 ? phase : phase - 0.95) * 20),
+        );
+      if (phase < 0.95) {
+        const p = phase / 0.95;
+        sprite(0, "carp", u + p * 47, v - p * (1 - p) * (95 - j * 25), 1, tick);
+      }
+    }
+  }
+
   const occupied = new Uint8Array(640 * 320);
   function layer(details) {
     for (const detail of details)
@@ -8303,10 +10149,18 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     flight?.(view.draw, time);
     view.draw(map.background, () => still(map.background), 0, 0);
     layer(map.details);
-    const crowd = Array.from(agents.values());
-
-    for (const a of crowd) {
-      if (dt && (!a.messages[0]?.effect || (a.battle && a.path.length)))
+    const crowd = [];
+    const bard = scene === "castle" ? musician(dt) : null;
+    const beat = window.sceneSound?.minstrel?.(!!bard?.playing && !paused);
+    if (bard) bard.beat = Math.max(0, beat ?? concert * 1.5);
+    for (const a of agents.values()) {
+      if (a.paper === (scene === "castle")) crowd.push(a);
+      if (bard && a.paper && a.home === "camp" && !a.roaming)
+        a.wait = Math.max(a.wait, time + 1 + (a.seed % 13));
+      if (
+        dt &&
+        (a.bed != null || !a.messages[0]?.effect || (a.battle && a.path.length))
+      )
         move(a, dt);
       if (a.messages.length && a.until <= time) {
         a.messages.shift();
@@ -8318,14 +10172,24 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         ? 3
         : a.messages.length
           ? 2
-          : a.order > time || a.battle
+          : a.battle
             ? 1
             : 0;
       a.rank = ((a.seed % 997) + Math.floor(time / 4) * 283) % 997;
     }
-    // A bounded grid keeps spacing checks independent of the size of the roster.
+    invasion(live.values());
+    rounds(dt);
+    // Station users and recovering fighters reserve their spot before queues.
+    const flexible = (a) =>
+      !a.path.length &&
+      !a.battle &&
+      a.bed == null &&
+      (a.roaming ||
+        a.home === "field" ||
+        a.seat >= (a.home === "camp" ? stations.length : 1));
     crowd.sort(
       (a, b) =>
+        Number(flexible(a)) - Number(flexible(b)) ||
         b.priority - a.priority ||
         Number(!!a.path.length) - Number(!!b.path.length) ||
         a.seed - b.seed,
@@ -8337,19 +10201,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         y = round(a.y);
       // Keep activity poses anchored. Only idle residents queue on the road.
       a.waiting =
-        !a.battle && a.home !== "field" && a.home !== "camp" && a.seat > 0;
-      let px = x;
-      if (
-        !a.path.length &&
+        a.bed == null &&
         !a.battle &&
-        (a.waiting ||
-          a.roaming ||
-          a.home === "field" ||
-          (a.home === "camp" && a.seat >= 6))
-      ) {
+        a.home !== "field" &&
+        a.home !== "camp" &&
+        a.seat > 0;
+      let px = x;
+      if (flexible(a)) {
         for (let step = 0; step < 15; step++) {
           const free = [x - step * 24, x + step * 24].find(
-            (u) => u >= 16 && u <= 368 && !occupied[y * 640 + u],
+            (u) =>
+              u >= 16 && u <= (a.paper ? 615 : 222) && !occupied[y * 640 + u],
           );
           if (free !== undefined) {
             px = free;
@@ -8365,17 +10227,29 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       bodies.push(a);
     }
-    invasion(bodies);
-    targets(bodies);
+    const taken = [];
+    reactions(bodies, bard);
+    crossing();
+    if (scene === "front") {
+      startledFlock();
+      drawInvasion(taken);
+    } else {
+      spar(bodies, bard, taken);
+      targets(bodies);
+      for (const x of stations) taken.push([x + 14, 177, 21, 34]);
+    }
     for (const a of [...bodies].sort((a, b) => a.py - b.py)) drawHero(a);
+    if (scene === "front") {
+      drawNurse();
+      courier();
+    }
+    if (bard) drawMusician(bard);
     layer(map.foreground ?? []);
-    const taken = enemies.map(([x, y], j) => {
-      const [w, h] = art.size(formation[j][2]);
-      return [x - w / 2, y - h, w, h];
-    });
-    for (let j = 0; j < 3; j++) taken.push([253 + 53 * j, 177, 21, 34]);
     for (const a of bodies) {
-      const effect = a.messages[0]?.effect;
+      if (a.bed != null || a.battle) health(a.px, a.py - 35, a.hp, 5, false);
+    }
+    for (const a of bodies) {
+      const effect = a.messages?.[0]?.effect;
       if (effect === "chest" || effect === "loot") {
         const side = a.px > 593 ? -1 : 1;
         taken.push([a.px + side * 24 - 12, a.py - 25, 24, 28]);
@@ -8391,11 +10265,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     let budget = compact ? 1 : 2;
     bodies.sort((a, b) => b.priority - a.priority || b.rank - a.rank);
     for (const a of bodies) {
-      if (!a.focus && budget <= 0) break;
+      if (budget <= 0) break;
       const msg = a.messages[0];
-      const name = a.name.replace(/^PM /, "");
-      const color = a.color;
-      const title = a.focus && a.level ? "Lv." + a.level + " " + name : name;
       if (
         msg &&
         label(
@@ -8404,20 +10275,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           a.px,
           a.py,
           taken,
-          true,
-        )
-      ) {
-        budget--;
-        if (!a.focus) continue;
-      }
-      if (
-        label(
-          (a.battle ? "⚡ " : "") + title,
-          color,
-          a.px,
-          a.py,
-          taken,
-          a.focus,
         )
       )
         budget--;
@@ -8441,6 +10298,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   }
   function wake() {
     cancelAnimationFrame(frameId);
+    if (paused || !visible || document.hidden || scene !== "castle")
+      window.sceneSound?.minstrel?.(false);
     frameId = 0;
     last = 0;
     request();
@@ -8474,9 +10333,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         app = new window.PIXI.Application();
         await app.init({
           canvas: world,
-          width: 640,
-          height: 320,
-          resolution: 2,
+          width: camera.width,
+          height: camera.height,
+          resolution: camera.scale,
           preference: window.PIXI.isWebGLSupported() ? "webgl" : "canvas",
           autoStart: false,
           antialias: false,
@@ -8844,15 +10703,6 @@ const STATUS_LABELS = {
   status_stale: "状态过期",
   no_runtime_snapshot: "未上报",
 };
-const STATUS_ICONS = {
-  paused: "💫",
-  halted: "💫",
-  cooldown: "💫",
-  guard: "💫",
-  offline: "⚠️",
-  unknown: "⚠️",
-  done: "🏁",
-};
 function statusTitle(rt) {
   if (!rt) return "";
   const label = tr(STATUS_LABELS[rt.reason] || rt.reason || "未知");
@@ -8950,32 +10800,20 @@ function renderMaturity(sizing) {
 }
 const boostPaint = new Map();
 // Join live statistics by snapshot index. Paper residents never enter the live series.
-function appendResident(row, label, status, actor, progress) {
+function appendResident(row, label, actor, progress) {
   const profile = profiles.get(actor?.key);
   const meta = element("span", "", "resident-meta");
-  meta.append(progress);
+  meta.append(
+    element("span", tr(actor?.paper ? "训练" : "实盘"), actor?.paper ? "paper-tag" : "live-tag"),
+    progress,
+  );
   const boost = label.querySelector(".boost-line");
   if (boost) meta.append(boost);
   label.querySelector(".bot-title").after(meta);
 
   if (actor) {
     const action = profile?.battle ? "出战" : destinations[actor.activity];
-    if (action)
-      status.prepend(
-        element("span", tr(action), profile?.battle ? "fighting" : "location"),
-      );
-
-    const detail = [
-      tr("虚拟口袋") + " " + coins(actor.balance) + " U",
-      (profile?.equipment ?? []).join(" · "),
-      tr("入镇盈亏") + " " + coins(actor.pnl) + " U",
-      tr("抽成 / 消费") +
-        " " +
-        coins(actor.levy ?? 0) +
-        " / " +
-        coins(actor.spent) +
-        " U",
-    ]
+    const detail = [action && tr(action), ...(profile?.equipment ?? [])]
       .filter(Boolean)
       .join("  ·  ");
     row.title = [row.title, detail].filter(Boolean).join("  ·  ");
@@ -8996,21 +10834,6 @@ function levelBar(g) {
     "Lv." + g.level + " · " + g.display + " XP",
   );
   return progress;
-}
-function quotaCell(size) {
-  const value = Number.isFinite(size?.quota)
-    ? size.quota + " " + (size.shares ? tr("份") : "U")
-    : "—";
-  const cell = element("span", "", "metric metric-quota");
-  cell.append(element("b", value));
-  return cell;
-}
-function streakBadge(status, streak) {
-  if (!Number.isFinite(streak) || streak < 1) return;
-  const badge = element("span", "🔥x " + streak, "win-streak-badge");
-  badge.dataset.tier = streakTier(streak);
-  badge.title = tr("当前连胜") + " " + streak + " " + tr("场");
-  status.append(badge);
 }
 function compareLifetime(a, b) {
   return Number(Number.isFinite(b)) - Number(Number.isFinite(a)) ||
@@ -9037,7 +10860,6 @@ function renderRoster(all) {
   // Latest hourly dynamic-sizing multiplier per strategy (index-aligned), for the boost bar.
   const sizing = data.sizing || [];
   renderMaturity(sizing);
-  const winStreaks = data.win_streaks || [];
   const boostMax = Math.max(
     1,
     ...sizing.filter((z) => z && z.live_enabled !== false)
@@ -9086,29 +10908,8 @@ function renderRoster(all) {
       b.onpointerleave = () => pets.highlight?.(-1);
     }
     label.append(element("span", name, "bot-title"));
-    const statusCell = element("span", "", "metric metric-status");
-    statusCell.append(element("span", tr("实盘"), "live-tag"));
-    streakBadge(statusCell, winStreaks[i]);
     const rt = stat.runtime;
     if (rt) b.dataset.strategyState = rt.state;
-    if (!stat.liveEnabled && (!rt || rt.state === "disabled")) {
-      const disabled = element("span", "💀", "live-disabled-badge");
-      disabled.title = tr("实盘已关闭");
-      disabled.setAttribute("aria-label", tr("实盘已关闭"));
-      statusCell.append(disabled);
-
-    } else if (rt && rt.state !== "online" && rt.state !== "active") {
-      const badge = element(
-        "span",
-        STATUS_ICONS[rt.state] || "⚠️",
-        "strategy-status-badge",
-      );
-      badge.dataset.state = rt.state;
-      badge.dataset.reason = rt.reason || "";
-      badge.title = statusTitle(rt);
-      badge.setAttribute("aria-label", badge.title);
-      statusCell.append(badge);
-    }
     const sz = sizing[i];
     if (Number.isFinite(sz?.factor)) {
       // Applied live multiplier; disabled bots are zero and excluded from normalization.
@@ -9188,13 +10989,11 @@ function renderRoster(all) {
       .join(" · ");
     b.append(
       label,
-      statusCell,
       metric("entry", [entered, opportunities], leaders),
       metric("win", [wins, closed], leaders),
       metric("profit", lifetime, leaders),
-      quotaCell(sz),
     );
-    appendResident(b, label, statusCell, stat.resident, progress);
+    appendResident(b, label, stat.resident, progress);
     if (stat.resident) b.setAttribute("aria-expanded", String(id === i));
     b.onclick = () => selectStrategy(id === i ? -1 : i);
     rows.append(b);
@@ -9226,28 +11025,22 @@ function renderRoster(all) {
     }
     label.append(element("span", a.name, "bot-title"));
     b.title = a.name;
-    const status = element("span", "", "metric metric-status");
     const training = data.training?.[a.key];
     const [entered, opportunities, wins, closed] = training?.rates?.[days] ?? [];
-    status.append(element("span", tr("训练"), "paper-tag"));
-    streakBadge(status, training?.streak);
     if (Number.isFinite(training?.factor))
       label.append(element("span", "×" + training.factor.toFixed(2), "boost-line"));
     b.append(
       label,
-      status,
       metric("entry", [entered, opportunities]),
       metric("win", [wins, closed]),
       metric("profit", training?.lifetime),
-      quotaCell(training),
     );
-    appendResident(b, label, status, a, levelBar(growth(null, a)));
+    appendResident(b, label, a, levelBar(growth(null, a)));
     rows.append(b);
   }
   list.textContent = "";
   list.append(rows);
   list.closest(".ranking").classList.add("unified");
-  radar.paint();
   if (!ranked.length && !paper.length)
     list.append(element("p", tr("暂无已成交策略"), "empty"));
   if (focus != null)
@@ -9795,6 +11588,7 @@ function playResult(row, mode = "回放") {
     window.strategyPets?.result(name,profit,date(ts),mode,effect,i);
   };
   if (mode !== "回放") return play();
+  selectScene($("#front-tab"));
   lastReplay = resultKey(row);
   const map = $("#world");
   map.scrollIntoView({ block: "center" });
@@ -9886,206 +11680,12 @@ function syncVenueReferral(venue) {
   );
   $("#venue-name").textContent = referral.name;
 }
-// The demo deck is local to the radar. Its ticks cannot update the journal,
-// the ranking, or the real order notification queue.
-function opportunityDeck() {
-  const symbols = "BTC ETH SOL BNB XRP DOGE ADA AVAX LINK SUI TRX OP DOT NEAR LTC TON".split(" ");
-  const durations = ["5m", "15m", "1h", "4h"];
-  const size = symbols.length * durations.length * 2 * 80;
-  const deck = [];
-  return (shown) => {
-    if (!deck.length) {
-      for (let i = 0; i < size; i++) deck.push(i);
-      for (let i = size - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
-    }
-    // Keep different symbols on screen, even when the deck rolls over.
-    let k = deck.length - 1;
-    while (k > 0 && shown.some((s) => s.symbol === symbols[deck[k] % symbols.length])) k--;
-    const n = deck[k];
-    deck[k] = deck[deck.length - 1];
-    deck.pop();
-    const market = Math.floor(n / symbols.length);
-    const quote = Math.floor(market / durations.length);
-    return {
-      symbol: symbols[n % symbols.length],
-      duration: durations[market % durations.length],
-      up: quote % 2 === 0,
-      cents: 10 + Math.floor(quote / 2),
-      angle: Math.floor(Math.random() * 360),
-      distance: 16 + Math.random() * 25,
-    };
-  };
-}
-
-// Each tile is drawn once, then recycled while edge-on at the rim of the wheel.
-// The graphic is decorative; only a real acknowledgement can light the agent.
-function paintOpportunity(tile, signal) {
-  const ctx = tile.getContext("2d");
-  if (!ctx) return;
-  const { symbol, up, cents, duration } = signal;
-  const ink = up ? "#b8d494" : "#e47669";
-  const seed = [...symbol].reduce((v, c) => v * 31 + c.charCodeAt(0), 0);
-  const color = "hsl(" + (seed % 360) + " 95% 72%)";
-  const width = tile.clientWidth, height = tile.clientHeight;
-  if (!width || !height) return;
-  // Stretch only the waveform, keeping the end icons square in both layouts.
-  const scale = Math.min(1.1, height / 36, width / 120);
-  const span = width / scale;
-  tile.width = 2 * width;
-  tile.height = 2 * height;
-  ctx.setTransform(2 * scale, 0, 0, 2 * scale, 0, height - 36 * scale);
-  ctx.lineJoin = ctx.lineCap = "round";
-  ctx.save();
-  ctx.translate(16, 18);
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 1.5;
-  const sides = 3 + seed % 6;
-  ctx.beginPath();
-  for (let i = 0; i < sides; i++) {
-    const angle = i * Math.PI * 2 / sides;
-    ctx.lineTo(11 * Math.sin(angle), -11 * Math.cos(angle));
-  }
-  ctx.closePath();
-  ctx.stroke();
-  ctx.rotate((seed % 4) * Math.PI / 8);
-  ctx.fillRect(-3.5, -3.5, 7, 7);
-  ctx.restore();
-
-  const path = new Path2D();
-  const count = signal.wave.length - 1;
-  for (let i = 0; i <= count; i++) {
-    const t = i / count;
-    const noise = Math.sin(t * Math.PI) * signal.wave[i];
-    const value = 18 + (up ? -1 : 1) * (t - 0.5) * 18 + noise;
-    path.lineTo(36 + t * (span - 78), value);
-  }
-  const area = new Path2D(path);
-  area.lineTo(span - 42, 34);
-  area.lineTo(36, 34);
-  const shade = ctx.createLinearGradient(0, 0, 0, 34);
-  shade.addColorStop(0, ink + "88");
-  shade.addColorStop(1, ink + "00");
-  ctx.fillStyle = shade;
-  ctx.fill(area);
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 1.8;
-  ctx.stroke(path);
-
-  ctx.translate(span - 148, 0);
-  const bars = ["5m", "15m", "1h", "4h"].indexOf(duration) + 1;
-  for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = i < bars ? ink : "#284152";
-    ctx.fillRect(113 + 4 * i, 27 - 4 * i, 2, 4 + 4 * i);
-  }
-  ctx.fillStyle = ink;
-  ctx.beginPath();
-  ctx.moveTo(137, up ? 8 : 28);
-  ctx.lineTo(131, up ? 16 : 20);
-  ctx.lineTo(143, up ? 16 : 20);
-  ctx.fill();
-  ctx.fillRect(136, up ? 16 : 20 - cents / 8, 2, cents / 8);
-}
-
-function createRadar() {
-  const panel = $("#radar"), feed = $("#radar-feed");
-  const agent = $("#radar-agent"), ticket = $("#radar-order"), echoes = $("#radar-echoes");
-  const next = opportunityDeck(), shown = [], queue = new Map();
-  let current = null, previous = null, lastTs = 0, announcedAt = 0;
-  panel.hidden = false;
-  const slots = 8;
-  for (let i = 0; i < slots; i++) {
-    const tile = document.createElement("canvas");
-    tile.className = "signal";
-    tile.style.setProperty("--phase", (i + 0.5) / slots);
-    feed.insertBefore(tile, agent);
-    const refill = () => {
-      const signal = next(shown);
-      signal.wave = Array.from({ length: 19 }, () => (Math.random() - 0.5) * 19);
-      shown[i] = signal;
-      paintOpportunity(tile, signal);
-      const dot = element("i", "", "radar-dot");
-      dot.dataset.side = signal.up ? "up" : "down";
-      dot.style.transform = "rotate(" + signal.angle + "deg) translateY(-" + signal.distance + "%)";
-      echoes.prepend(dot);
-      if (echoes.childElementCount > 3) echoes.lastElementChild.remove();
-    };
-    refill();
-    tile.addEventListener("animationiteration", refill);
-  }
-  if (window.ResizeObserver) {
-    new ResizeObserver(() => {
-      shown.forEach((signal, i) => paintOpportunity(feed.children[i], signal));
-    }).observe(feed);
-  }
-
-  function paint() {
-    const index = current ? data.keys.indexOf(current) : -1;
-    const live = index >= 0;
-    panel.classList.toggle("locked", live);
-    for (const row of document.querySelectorAll("#list .line"))
-      row.classList.toggle("ordering", live && row.dataset.key === current);
-    if (!live) {
-      agent.replaceChildren();
-      ticket.replaceChildren();
-      return;
-    }
-    panel.style.setProperty("--agent", strategyInk(index, "#e6c98f"));
-    if (window.strategyPets) agent.replaceChildren(window.strategyPets.icon(index));
-    ticket.textContent = [tr("实盘"), data.names[index], tr("已下单"),
-      tr("快照"), date(announcedAt).slice(6)].join(" ");
-  }
-  function playNext() {
-    if (current || !queue.size || document.hidden) return;
-    [current, announcedAt] = queue.entries().next().value;
-    queue.delete(current);
-    const index = data.keys.indexOf(current);
-    if (index < 0) {
-      current = null;
-      playNext();
-      return;
-    }
-    paint();
-    revealStrategy(index);
-    window.strategyPets?.order?.(index);
-    window.sceneSound?.order?.();
-    setTimeout(() => {
-      current = null;
-      paint();
-      playNext();
-    }, 3600);
-  }
-  function update(snapshot) {
-    if (snapshot.ts <= lastTs) return;
-    const signals = snapshot.order_signals ?? {};
-    const fresh = Date.now() / 1000 - snapshot.ts <= 60;
-    if (previous && fresh && !document.hidden) {
-      for (const [key, token] of Object.entries(signals)) {
-        if (token && previous[key] !== token) queue.set(key, snapshot.ts);
-      }
-    }
-    previous = document.hidden ? null : signals;
-    lastTs = snapshot.ts;
-    playNext();
-  }
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      queue.clear();
-      previous = null;
-    }
-  });
-  return { paint, update };
-}
-const radar = createRadar();
 const destinations = {
   food: "星月酒店·餐厅",
   drink: "星月酒店·酒吧",
   inn: "星月酒店·客房",
   fish: "河畔垂钓",
-  rest: "温泉",
+  rest: "休息",
   gear: "工坊",
   camp: "训练营",
   field: "巡逻",
@@ -10115,6 +11715,41 @@ function bindViews(group) {
 bindViews("#activity-switch");
 $(".activity-log").hidden = false;
 
+const sceneTabs = Array.from(document.querySelectorAll("#scene-switch [data-scene]"));
+function selectScene(tab) {
+  const scene = tab.dataset.scene;
+  const castle = scene === "castle";
+  for (const button of sceneTabs) {
+    button.setAttribute("aria-selected", String(button === tab));
+    button.tabIndex = button === tab ? 0 : -1;
+  }
+  $("#scene-panel").setAttribute("aria-labelledby", tab.id);
+  $("#scene-title").textContent = tab.querySelector("strong").textContent;
+  $("#world").setAttribute("aria-label", tr(castle
+    ? "模拟盘策略化身动物英雄，在王国训练场两两对练、休整"
+    : "实盘策略化身动物英雄，在战火中的前线村庄迎击怪物，撤回后方补给"));
+  $(".raid-counter").hidden = castle;
+  if (castle) $("#outcome").hidden = true;
+  window.ElysionTown?.setScene(scene);
+}
+sceneTabs.forEach((tab, index) => {
+  tab.onclick = () => selectScene(tab);
+  tab.onkeydown = (event) => {
+    const n = sceneTabs.length;
+    const next = {
+      ArrowRight: (index + 1) % n,
+      ArrowLeft: (index + n - 1) % n,
+      Home: 0,
+      End: n - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectScene(sceneTabs[next]);
+    sceneTabs[next].focus();
+  };
+});
+selectScene(sceneTabs[0]);
+
 let profiles = new Map();
 function townLedger(town) {
   const agents = town?.agents ?? [];
@@ -10122,9 +11757,7 @@ function townLedger(town) {
     agents.map((a) => [a.key, window.ElysionTown?.profile?.(a.key)]),
   );
   const paper = agents.filter((a) => a.paper).length;
-  $("#town-live").textContent = coins(town?.pool);
-  $("#town-paper").textContent = coins(town?.paperPool);
-  const count = (n) => (town ? n + tr("人") : "");
+  const count = (n) => (town ? n : "—");
   $("#town-live-count").textContent = count(agents.length - paper);
   $("#town-paper-count").textContent = count(paper);
 
@@ -10146,7 +11779,7 @@ function townLedger(town) {
     );
     target.scrollTop = offset;
   }
-  const fighters = agents.filter((a) => profiles.get(a.key)?.battle).length;
+  const fighters = agents.filter((a) => !a.paper && profiles.get(a.key)?.battle).length;
   $("#raid-count").textContent = fighters
     ? fighters + " " + tr("出战")
     : tr("待命");
@@ -10166,18 +11799,12 @@ function townLedger(town) {
         today ? stamp.slice(6, 11) : stamp.slice(0, 5),
       );
       time.title = stamp + " UTC+8";
-      const value =
-        (event.amount > 0 ? "+" : "") + coins(event.amount) + " U";
+      const value = event.activity === "settle" && Number.isFinite(event.amount)
+        ? (event.amount > 0 ? "+" : "") + coins(event.amount) + " U"
+        : "";
       const reward = { chest: "拾取宝箱", loot: "拾取金币", hurt: "受伤" }[
         event.reward
       ];
-      const gross =
-        event.activity === "settle"
-          ? coins(event.amount + (event.levy ?? 0)) + " U"
-          : "";
-      const levy = event.levy
-        ? tr("归入小镇") + " " + coins(event.levy) + " U"
-        : "";
       row.append(
         time,
         resident(event),
@@ -10186,8 +11813,6 @@ function townLedger(town) {
           tr(reward ?? destinations[event.activity] ?? "—"),
           event.reward,
         ),
-        element("span", gross, "gross"),
-        element("span", levy, "town-share"),
         element("b", value, color(event.amount)),
       );
       return row;
@@ -10217,7 +11842,6 @@ function display(snapshot) {
   window.ElysionTown?.sync(snapshot);
   townLedger(snapshot.town);
   render();
-  radar.update(snapshot);
   announceResults();
   const ver = $("#version");
   if (ver) {
@@ -10267,6 +11891,7 @@ async function refresh() {
 document.addEventListener("boardlanguage", () => {
   syncVenueReferral(data?.venue);
   syncLanguage();
+  selectScene($('#scene-switch [aria-selected="true"]'));
   townLedger(data?.town);
   render();
   showSync();
