@@ -4589,6 +4589,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     结算: ["Settlements", "決済"],
     切换场景: ["Switch scene", "シーン切替"],
     前线: ["Frontline", "前線"],
+    呆呆熊将军: ["General Dazed Bear", "ぽやクマ将軍"],
+    烈日斩: ["Sun Cleave", "日輪斬"],
+    星陨: ["Starfall", "星降り"],
+    风矢连射: ["Gale Volley", "疾風連射"],
+    霜震: ["Frost Quake", "氷震"],
     王国训练场: ["Training", "王国訓練場"],
     模拟盘: ["PAPER", "模擬取引"],
     "实盘策略化身动物英雄，在战火中的前线村庄迎击怪物，撤回后方补给": [
@@ -4600,6 +4605,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       "模擬取引戦略を表す動物の勇者たちが王国の訓練場で二人一組で手合わせをし、休息します。"
     ],
     人: ["", "人"],
+    防守:["Defending","防衛"], 全员防守:["All defending","全員防衛"],
     巡逻:["Patrol","巡回"],出战:["Fighting","出撃"], 待命:["Standby","待機"], 村庄防线:["Village guard","村の守り"],
     赤狐:["Fox","キツネ"],雪兔:["Bunny","ウサギ"],橘猫:["Tabby","トラ猫"],熊猫:["Panda","パンダ"],
     柴犬:["Shiba","柴犬"],黑猫:["Cat","黒猫"],白熊:["Bear","白熊"],蓝狼:["Wolf","狼"],
@@ -5253,6 +5259,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const old = bus;
     if (!old) return;
     bus = music = cue = null;
+    readyAt.clear();
+    // The audio clock freezes on suspension. Never resume a stale hit or jingle.
+    if (!audible()) {
+      old.disconnect();
+      return;
+    }
     old.gain.setTargetAtTime(0, audio.currentTime, 0.1);
     setTimeout(() => old.disconnect(), 850);
   }
@@ -5351,31 +5363,85 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       tone(at + 0.55, 146, 0.63, 0.24, "sine", 38, 0.016, cue);
     }
   }
-  function order() {
+  // Merge simultaneous actors by cue, before allocating any audio nodes.
+  // Separate clocks keep a launch from swallowing a pickup or an injury.
+  const readyAt = new Map();
+  function onset(kind, spacing) {
     if (!audible() || !bus) return;
-    const at = audio.currentTime + 0.01;
-    tone(at, hz(76), 0.075, 0.075, "square", hz(79), 0.004, bus);
-    tone(at + 0.076, hz(83), 0.2, 0.16, "triangle", hz(83), 0.006, bus);
+    const now = audio.currentTime;
+    if (now < (readyAt.get(kind) ?? 0)) return;
+    readyAt.set(kind, now + spacing);
+    return now + 0.005;
   }
-  function settlement(profit, index) {
-    if (!audible() || !bus) return;
-    const at = audio.currentTime + 0.01,
-      base = [74, 72, 69][scene];
-    if (profit > 0) {
-      const f = hz(base + [0, 4, 7, 12][index]);
-      tone(at, f, 0.22, 0.15, "triangle", f, 0.009, bus);
-      tone(at + 0.065, f * 1.5, 0.26, 0.09, "sine", f * 1.5, 0.009, bus);
-    } else if (profit < 0) {
-      if (index === 0) {
-        tone(at, 200, 0.26, 0.2, "sine", 48, 0.009, bus);
-        wind(at, 0.15, 0.13, 1200, 0.003, bus);
-      } else
-        tone(at, hz(base), 0.45, 0.12, "triangle", hz(base - 12), 0.009, bus);
-    } else tone(at, hz(base), 0.5, 0.07, "sine", hz(base), 0.009, bus);
+  function order(job = 0) {
+    const at = onset("order", 0.09);
+    if (!at) return;
+    // A crisp two-note confirm, with a different upper note for each class.
+    const f = hz([74, 72, 69][scene]);
+    const top = f * [1.5, 1.25, 2, 4 / 3][job & 3];
+    tone(at, f, 0.085, 0.14, "triangle", f, 0.002, bus);
+    tone(at, f * 2, 0.045, 0.045, "square", f * 2, 0.002, bus);
+    tone(at + 0.052, top, 0.19, 0.19, "triangle", top, 0.004, bus);
+  }
+  function skill(job = 0) {
+    const at = onset("skill", 0.14);
+    if (!at) return;
+    switch (job & 3) {
+      case 0: // Knight — blade sweep and a ringing fifth.
+        wind(at, 0.17, 0.21, 2300, 0.035, bus);
+        tone(at, 320, 0.14, 0.16, "triangle", 1280, 0.015, bus);
+        tone(at + 0.045, 1320, 0.29, 0.11, "sine", 1320, 0.003, bus);
+        break;
+      case 1: // Meteor — falling whistle over a low rumble.
+        wind(at, 0.34, 0.24, 520, 0.075, bus);
+        tone(at, 880, 0.31, 0.14, "triangle", 110, 0.04, bus);
+        tone(at + 0.06, 180, 0.29, 0.21, "sine", 46, 0.04, bus);
+        break;
+      case 2: // Volley — three staggered string releases.
+        for (let i = 0; i < 3; i++) {
+          const t = at + i * 0.051;
+          wind(t, 0.085, 0.17, 3200, 0.003, bus);
+          tone(t, 720 + i * 160, 0.12, 0.13, "triangle", 260, 0.003, bus);
+        }
+        break;
+      case 3: // Frost — low shock with glassy overtones.
+        tone(at, 245, 0.23, 0.2, "sine", 55, 0.003, bus);
+        wind(at, 0.19, 0.16, 4600, 0.004, bus);
+        for (const [i, f] of [1760, 2637, 2093].entries())
+          tone(at + i * 0.03, f, 0.24, 0.08, "sine", f * 1.02, 0.003, bus);
+    }
+  }
+  function settlement(profit, index = 0, effect) {
+    let kind = "draw";
+    if (profit < 0 || effect === "hurt") kind = "hurt";
+    else if (profit > 0) kind = effect === "chest" ? "chest" : "loot";
+    const chest = kind === "chest";
+    const at = onset(kind, chest ? 0.28 : 0.12);
+    if (!at) return;
+    const base = [74, 72, 69][scene];
+    if (kind === "hurt") {
+      wind(at, 0.12, 0.21, 1150, 0.002, bus);
+      tone(at, 210, 0.25, 0.24, "sine", 48, 0.003, bus);
+      tone(at + 0.018, 370, 0.23, 0.095, "square", 115, 0.005, bus);
+    } else if (kind === "draw") {
+      tone(at, hz(base), 0.5, 0.07, "sine", hz(base), 0.009, bus);
+    } else {
+      // Coin doublet or a wooden latch followed by a longer cascade.
+      if (chest) tone(at, 300, 0.13, 0.18, "triangle", 100, 0.003, bus);
+      const root = base + (chest ? 0 : [0, 4, 7, 12][index & 3]);
+      const notes = chest ? [0, 7, 12, 16, 19] : [0, 7];
+      notes.forEach((offset, i) => {
+        const t = at + (chest ? 0.035 : 0) + i * 0.059;
+        const f = hz(root + offset);
+        const duration = i === notes.length - 1 ? 0.36 : 0.15;
+        tone(t, f, duration, 0.17, "sine", f, 0.003, bus);
+        tone(t, f * 2.01, 0.105, 0.05, "sine", f * 2, 0.002, bus);
+      });
+    }
   }
   function impact(stage, hit) {
-    if (!audible() || !bus) return;
-    const at = audio.currentTime + 0.005;
+    const at = onset(stage === 3 ? "heavy" : "impact", 0.065);
+    if (!at) return;
     const heavy = stage === 3;
     tone(
       at,
@@ -5429,7 +5495,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (document.hidden) sync();
     else start();
   });
-  window.sceneSound = { select, fanfare, settlement, impact, order, minstrel };
+  window.sceneSound = { select, fanfare, settlement, impact, order, skill, minstrel };
 })();
 
 ;
@@ -7020,6 +7086,298 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   };
 })();
 
+// 呆呆熊 stands on the front rampart, independent of the strategy sprites.
+(() => {
+  "use strict";
+  const { round, sin, PI } = Math;
+  const ink = "#191327",
+    gold = "#ffc047",
+    light = "#fff4aa",
+    bronze = "#ad5626";
+  const fur = "#86472c",
+    shade = "#522634",
+    honey = "#bd703d",
+    rim = "#ffb05d";
+  const navy = "#172856",
+    blue = "#2454b0",
+    silk = "#459fff";
+
+  // Local coordinates are anchored at the general's feet.
+  function strip(left, top, w, h, count, paint) {
+    const sheet = document.createElement("canvas");
+    sheet.width = w * count;
+    sheet.height = h;
+    const ctx = sheet.getContext("2d");
+    function box(x, y, width, height, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(round(x), round(y), width, height);
+    }
+    function oval(x, y, rx, ry, color) {
+      for (let j = -ry; j <= ry; j++) {
+        const d = round(rx * Math.sqrt(1 - (j / (ry + 0.4)) ** 2));
+        box(x - d, y + j, 2 * d + 1, 1, color);
+      }
+    }
+    for (let i = 0; i < count; i++) {
+      ctx.setTransform(1, 0, 0, 1, i * w - left, -top);
+      paint(box, oval, i);
+    }
+    return { frames: [sheet], w, h };
+  }
+
+  function rampart(box, oval) {
+    oval(0, 9, 32, 3, "#160e2380");
+    box(-27, 0, 55, 11, ink);
+    for (let x = -25; x < 26; x += 13) {
+      box(x, 5, 12, 5, "#47364a");
+      box(x, 5, 12, 2, "#775356");
+      box(x + 1, 7, 3, 1, "#986454");
+    }
+    box(-30, -2, 61, 7, ink);
+    box(-29, -1, 59, 5, bronze);
+    box(-29, -1, 59, 2, rim);
+    box(-29, 2, 59, 1, "#683340");
+    oval(0, 0, 22, 1, ink);
+    for (const x of [-24, 0, 24]) {
+      oval(x, 4, 4, 4, ink);
+      oval(x, 4, 3, 3, bronze);
+      oval(x, 3, 2, 2, gold);
+      box(x - 1, 2, 2, 1, light);
+    }
+  }
+
+  function standard(box, oval, i) {
+    const phase = (i * PI) / 6;
+    box(18, -105, 5, 105, ink);
+    box(19, -104, 3, 103, "#863638");
+    box(19, -104, 1, 103, gold);
+    for (const y of [-101, -71, -11]) {
+      box(17, y, 7, 5, ink);
+      box(18, y + 1, 5, 3, bronze);
+      box(18, y + 1, 5, 1, light);
+    }
+    for (let y = -6; y <= 6; y++) {
+      const d = 4 - Math.floor(Math.abs(y) * 0.65);
+      box(19 - d, -106 + y, d * 2 + 3, 1, ink);
+      box(20 - d, -106 + y, d + 1, 1, light);
+      box(21, -106 + y, d, 1, gold);
+    }
+    // Warp the gold embroidery with the cloth, one pixel column at a time.
+    const paw = [
+      "     ##  ##     ",
+      "    ###  ###    ",
+      " ## ###  ### ## ",
+      "###  ##  ##  ###",
+      "###          ###",
+      " ##   ####   ## ",
+      "     ######     ",
+      "    ########    ",
+      "   ##########   ",
+      "  ############  ",
+      "  ############  ",
+      "   ####  ####   ",
+    ];
+    for (let x = 0; x < 49; x++) {
+      const wave = sin(phase - x * 0.16);
+      const y = -96 + round(wave * (x / 20 + Math.max(0, x - 30) / 9));
+      const u = 17 - x;
+      const notch = Math.max(0, x - 38);
+      const red = wave > 0.5 ? "#f03338" : wave < -0.5 ? "#a51236" : "#d81936";
+      if (notch) {
+        // Forked fly, open to the sky.
+        for (const edge of [0, 12 + notch]) {
+          box(u, y + edge - 1, 1, 14 - notch, ink);
+          box(u, y + edge, 1, 12 - notch, gold);
+          if (notch < 10) box(u, y + edge + 1, 1, 10 - notch, red);
+        }
+      } else {
+        box(u, y - 1, 1, 26, ink);
+        box(u, y, 1, 24, gold);
+        box(u, y + 1, 1, 22, red);
+      }
+      if (notch < 8) {
+        box(u, y + 3, 1, 1, "#ff9050");
+        box(u, y + 20, 1, 1, bronze);
+      }
+      for (let j = 0; j < paw.length; j++)
+        if (paw[j][x - 13] === "#") {
+          box(u, y + 7 + j, 1, 1, "#781737");
+          box(u, y + 6 + j, 1, 1, j < 4 ? light : gold);
+        }
+    }
+  }
+
+  function cub(box, oval, frame) {
+    const blink = frame === 1,
+      bite = frame === 2,
+      rally = frame === 3;
+    const cheer = frame === 4,
+      worry = frame === 5;
+    const y = worry ? -32 : -35;
+    function paw(x, v) {
+      oval(x, v, 5, 5, ink);
+      oval(x, v, 4, 4, shade);
+      oval(x, v - 1, 4, 3, fur);
+      box(x - 2, v - 4, 4, 1, rim);
+      for (const dx of [-2, 0, 2]) box(x + dx, v - 2, 1, 2, honey);
+    }
+
+    // Wind in the cape, gilded hem and two short boots.
+    for (let x = -27; x <= 14; x++) {
+      const fold = round(2 * sin(x / 4));
+      const top = -23 + Math.max(0, round((-x - 7) * 0.7));
+      const bottom =
+        -4 + fold - (cheer || rally ? Math.max(0, -x - 15) / 3 : 0);
+      box(x, top, 1, round(bottom - top) + 2, ink);
+      if (x > -27) {
+        box(x, top + 1, 1, round(bottom - top), fold > 0 ? navy : blue);
+        box(x, bottom - 1, 1, 2, fold > 0 ? bronze : gold);
+        box(x, top + 1, 1, 2, silk);
+      }
+    }
+    for (const x of [-7, 7]) {
+      oval(x, -4, 6, 5, ink);
+      oval(x, -4, 5, 3, shade);
+      box(x - 4, -6, 8, 2, bronze);
+      box(x - 4, -6, 6, 1, gold);
+    }
+    oval(0, -14, 12, 10, ink);
+    oval(0, -14, 11, 9, navy);
+    oval(0, -16, 10, 8, blue);
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 12; k++) {
+        box(k * side, -15 - k / 2, 1, 2, gold);
+        box(k * side, -17 - k / 2, 1, 2, silk);
+      }
+    }
+    oval(0, -15, 4, 4, bronze);
+    oval(0, -15, 3, 3, gold);
+    oval(0, -15, 2, 2, "#cd213b");
+    box(-1, -17, 2, 2, light);
+    box(11, rally ? -24 : -20, 9, 7, navy);
+    box(13, rally ? -24 : -20, 4, 6, gold);
+    paw(20, rally ? -23 : -17);
+
+    // The higher right ear, eye and cheek give the cub his quizzical tilt.
+    for (const [x, v] of [
+      [-14, y - 7],
+      [11, y - 13],
+    ]) {
+      oval(x, v, 7, 7, ink);
+      oval(x, v, 6, 6, honey);
+      oval(x, v + 1, 6, 5, fur);
+      oval(x, v + 1, 4, 4, shade);
+      oval(x, v + 1, 3, 3, "#361e29");
+      box(x - 3, v - 5, 5, 1, rim);
+    }
+    oval(0, y, 17, 15, ink);
+    oval(0, y, 16, 14, shade);
+    oval(0, y - 2, 16, 12, fur);
+    oval(-1, y - 5, 14, 9, "#9e5632");
+    box(-6, y - 14, 11, 1, honey);
+    for (const [x, dy] of [
+      [-15, -7],
+      [-17, 2],
+      [-5, -14],
+      [-2, -15],
+      [3, -14],
+      [14, -8],
+      [16, -1],
+      [15, 5],
+    ]) {
+      box(x - 1, y + dy, 3, 2, fur);
+      box(x, y + dy, 2, 1, x < 0 ? honey : rim);
+    }
+    for (const [x, v, s] of [
+      [-7, y - 2, -1],
+      [9, y - 6, 1],
+    ]) {
+      oval(x, v, 4, 4, fur);
+      if (blink || cheer) {
+        box(x - 2, v, 5, 2, ink);
+        if (cheer) box(x - 1, v - 1, 3, 1, ink);
+      } else {
+        oval(x, v, 3, 3, shade);
+        oval(x, v, 2, 3, "#170f1d");
+        box(x - 1, v - 2, 2, 2, "#fffdf2");
+        box(x + 1, v + 1, 1, 1, "#e0ac90");
+      }
+      box(x - 2, v - 5, 4, 1, worry ? ink : honey);
+      if (worry) {
+        box(x - 3 * s, v - 6, 2, 1, ink);
+        box(x + s, v + 2, 2, 1, "#97d7ff");
+      }
+      box(x + 2 * s - 2, v + 4, 4, 1, "#ed8461");
+    }
+
+    oval(3, y + 4, 8, 7, honey);
+    oval(3, y + 3, 7, 6, "#eaa462");
+    oval(3, y + 2, 6, 4, "#ffd18a");
+    const open = bite || cheer || rally;
+    if (worry) {
+      box(1, y + 6, 6, 1, ink);
+      box(2, y + 5, 4, 1, ink);
+    } else {
+      oval(4, y + 6, 4, open ? 4 : 2, ink);
+      oval(5, y + (open ? 8 : 7), 2, 1, "#ff7873");
+    }
+    oval(2, y, 4, 3, "#3b1d28");
+    oval(2, y + 1, 3, 2, "#211421");
+    box(0, y - 2, 4, 1, "#95594a");
+    box(0, y - 1, 2, 1, "#ffdfa8");
+    for (const [x, dy] of [
+      [-4, 5],
+      [2, 10],
+      [9, 7],
+      [7, 11],
+    ]) {
+      box(x, y + dy, 2, 2, bronze);
+      box(x, y + dy, 1, 1, light);
+    }
+    if (bite) {
+      for (let j = 0; j < 6; j++) {
+        box(-4 + j, y + 9 - j, 5, 4, bronze);
+        box(-4 + j, y + 9 - j, 4, 3, gold);
+        box(-4 + j, y + 9 - j, 1, 1, light);
+      }
+      paw(-6, y + 13);
+    } else if (cheer || rally) {
+      oval(-16, -20, 7, 5, blue);
+      paw(-21, cheer ? -27 : -21);
+    } else paw(worry ? -5 : -12, worry ? -17 : -14);
+  }
+
+  const buildBase = () => strip(-33, -3, 67, 16, 1, rampart);
+  const buildFlag = () => strip(-32, -113, 59, 114, 12, standard);
+  const buildCub = () => strip(-28, -56, 55, 59, 6, cub);
+
+  window.drawTownGeneral = (draw, time, pose, age) => {
+    let frame = 0,
+      lift = 0,
+      hop = 0;
+    const reacting = pose === "order" || pose === "win" || pose === "loss";
+    if (age >= 0 && age < 2.2 && reacting) {
+      const strength = Math.min(1, age * 6, (2.2 - age) * 4);
+      if (pose === "loss") {
+        frame = 5;
+        lift = -round(5 * strength);
+      } else {
+        frame = pose === "order" ? 3 : 4;
+        lift = round((5 + 2 * sin(age * 10)) * strength);
+        if (pose === "win") hop = round(6 * Math.abs(sin(age * 6)) * strength);
+      }
+    } else {
+      const cycle = time % 8;
+      if (cycle >= 5 && cycle < 6.2 && (cycle - 5) % 0.6 < 0.43) frame = 2;
+      else if (time % 3.7 > 3.56) frame = 1;
+      hop = sin(time * 3) > 0.3 ? 1 : 0;
+    }
+    draw("general-base", buildBase, 162, 175);
+    draw("general-standard", buildFlag, 163, 65 - lift, Math.floor(time * 10));
+    draw("general-cub", buildCub, 167, 122 - hop, frame);
+  };
+})();
+
 ;
 
 /* town-actors.js */
@@ -7069,7 +7427,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   }
   const accent = (n) => "hsl(" + ((n * 137 + 344) % 360) + " 92% 72%)";
   // Assign in canonical name order, independent of P&L sorting and array indices.
-  function identities(rows) {
+  function identities(rows, previous) {
     const result = new Map(),
       counts = new Uint32Array(32),
       hues = [];
@@ -7089,7 +7447,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       );
     const classes = new Uint32Array(4),
       kinds = new Uint32Array(8);
+    // Reserve existing appearances first so a roster change cannot swap
+    // another hero's animal, class or colour mid-animation.
+    for (const row of rows) {
+      const old = previous?.get(row.key);
+      if (!old || old.name !== row.name) continue;
+      result.set(row.key, { look: old.look, color: old.color, hue: old.hue });
+      counts[old.look]++;
+      classes[job(old.look)]++;
+      kinds[old.look % 8]++;
+      hues.push(old.hue);
+    }
     for (const { id, name } of sorted) {
+      if (result.has(id)) continue;
       let look = 0,
         best = Infinity;
       for (let k = 0; k < 32; k++) {
@@ -7126,6 +7496,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       hues.push(hue);
       result.set(id, {
         look,
+        hue,
         color:
           "hsl(" + hue + " 95% " + (hue > 217 && hue < 278 ? 81 : 72) + "%)",
       });
@@ -7133,7 +7504,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     return result;
   }
   function size(action) {
-    if (action === "fetch" || action === "nap") return [32, 22];
     if (action === "ferry") return [96, 48];
     if (action === "wake") return [96, 24];
     if (action === "lantern") return [28, 32];
@@ -7150,9 +7520,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       "duck",
       "duckling",
       "carp",
-      "thanks",
       "note",
-      "soup",
       "heal",
       "crystal",
       "chest",
@@ -7359,15 +7727,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         box(x + ((u - x) * j) / length, y + ((v - y) * j) / length, w, w, col);
     }
     function hero(i, stride, up) {
-      const medic = action === "deliver" || action === "serve",
-        bard = action === "bard" || action === "strum",
-        walk = action === "walk" || action === "deliver" || action === "bard",
-        drill =
-          action === "camp" ||
-          action === "jab" ||
-          action === "block" ||
-          (action === "sentry" && (role === 0 || role === 3)),
-        strike = action === "attack" || action === "sentry",
+      const walk = action === "walk",
+        drill = action === "camp" || action === "jab" || action === "block",
+        strike = action === "attack",
         hurt = action === "hurt",
         sit = ["food", "drink", "rest", "inn", "fish"].includes(action),
         draw = drill || strike ? [0, -1, -2, -1, 1, 3, 2, 1][i] : 0,
@@ -7379,7 +7741,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
               : 2
             : action === "salute" && up
               ? 3
-              : sit || action === "serve"
+              : sit
                 ? 4
                 : action === "pickup" && up
                   ? 5
@@ -7498,28 +7860,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         box(x + 2, head - 1, 2, 3, ink);
         box(x + 3, head - 1, 1, 1, white);
       }
-      if (medic) {
-        stamp(x - 5, head - 8, [
-          "  wwwwwwww",
-          " wwwppppww",
-          " wwwppppww",
-          " wwwwwwwww",
-          "  bbbbbbb ",
-        ]);
-        box(x + 1, head - 7, 4, 2, "#13a994");
-        box(x + 2, head - 8, 2, 4, "#13a994");
-      } else if (bard) {
-        stroke(x - 3, head - 5, x - 12, head - 10 + wind, pink, 2);
-        stroke(x - 4, head - 5, x - 11, head - 9 + wind, gold);
-        stamp(x - 8, head - 8, [
-          "      ccccc ",
-          "    cccceccc",
-          "   ccceeeeee",
-          "  cccgggggggg",
-          "ccccccccccccccc",
-          "sssssssssss",
-        ]);
-      } else if (role === 0) {
+      if (role === 0) {
         stamp(x - 6, head - 6, [
           "   llllmm ",
           "  lmmmmmmm",
@@ -7587,27 +7928,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       stroke(x - 2, chest + 1, hand - 1, y, shade, 3);
       stroke(x - 2, chest + 1, hand - 1, y, steel);
       box(hand, y, 3, 2, fur);
-      if (medic) {
-        box(x - 4, chest, 9, 8, "#e0fff3");
-        box(x - 4, chest + 5, 9, 2, "#29ae91");
-        box(x - 5, chest + 8, 11, 2, "#709dad");
-        stroke(x, chest + 2, x + 8, chest + 4, cloth, 3);
-        box(x + 7, chest + 4, 4, 2, white);
-        if (walk) soup(x + 9, chest + 4, i);
-      } else if (bard) {
-        // The neck of the lute pivots with the player's fretting paw.
-        const high = y - 8 + wind * 2;
-        stroke(x + 3, y, x + 14, high, ink, 3);
-        stroke(x + 4, y, x + 14, high, gold);
-        box(x + 14, high - 1, 3, 4, "#e59447");
-        blob(x + 3, y + 1, 6, 5, ink);
-        blob(x + 3, y, 5, 4, "#c15824");
-        blob(x + 4, y, 4, 3, gold);
-        blob(x + 5, y, 1, 2, ink);
-        stroke(x - 3, y - 3, x + 2, y + (walk ? 0 : stride), cloth, 3);
-        box(x + 2, y + (walk ? 0 : stride), 2, 2, white);
-        box(x + 10, high + 3, 2, 2, fur);
-      } else if (["jab", "duckStep", "block", "salute"].includes(action)) {
+      if (["jab", "duckStep", "block", "salute"].includes(action)) {
         // Quilted mitts and a raised guard, shared by all four classes.
         const bow = action === "salute";
         const guard = action === "block";
@@ -7647,16 +7968,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         stroke(x, chest + 1, reach, -13, cloth, 3);
         stamp(reach - 1, -14, [" ooo ", "ogggo", "ooooo", " kk "]);
         if (i === 5) star(18, -14, white);
-        if (action === "sentry")
-          stamp(-5, -15, [
-            " ggggg ",
-            "gmmllmg",
-            "gmmlmmg",
-            "gmlglmg",
-            "gmmlmmg",
-            " gmmmg ",
-            "  ggg  ",
-          ]);
       } else if (strike) {
         if (role === 0 || role === 3) {
           const a = [-1.5, -1.7, -1.9, -1.6, -0.8, -0.15, 0.38, -0.65][i];
@@ -7883,22 +8194,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if (hit) star(-9, -14 + stride, white);
     }
 
-    function soup(x, y, i) {
-      stamp(x - 5, y - 5, [
-        "  gggggg ",
-        "wggrogngw",
-        " nwwwwwn ",
-        "  bbebb  ",
-        "   kkk   ",
-      ]);
-      for (let j = 0; j < 2; j++) {
-        const t = (i + j * 4) % 8;
-        box(x + j * 3 - 2 + Math.sin(t), y - 6 - t, 1, 2, "#fffbedad");
-      }
-    }
-
-    // Low cedar hull, a fox at the oar and a canvas roof stitched over ribs.
-    function ferry(i, stride) {
+    function ferry(i) {
       const sway = Math.sin((i * Math.PI) / 4);
       for (const x of [-25, 1]) box(x, -25, 2, 19, ink);
       box(-24, -24, 25, 16, "#713936");
@@ -7916,22 +8212,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         box(j - 12, y + 1, 1, 2, j % 6 ? "#54b7aa" : gold);
         box(j - 12, -23, 1, 1, "#22a694");
       }
-      // The tiller's hat and scarf trail the rowing stroke.
-      const u = 13 + stride;
-      box(u - 4, -19, 9, 12, "#185363");
-      box(u - 5, -18, 3, 10, "#36a6ac");
-      stroke(u - 8, -19 + sway * 2, u + 4, -19, pink, 2);
-      stamp(u - 5, -26, [
-        " oddfffff ",
-        " odffffff ",
-        " dfffkkfff",
-        " dffnkwfffnk",
-        "  dnnnnnnnn",
-        "   ddnnnn ",
-      ]);
-      for (let j = 0; j < 5; j++)
-        box(u - 2 * j, -31 + j, j * 4 + 2, 1, j === 4 ? "#843831" : "#f4b450");
-      box(u - 8, -28, 18, 1, "#fff197");
+      // Supply crates on the lantern boat.
+      for (const x of [6, 17]) {
+        box(x, -19, 11, 10, ink);
+        box(x + 1, -18, 9, 8, "#995633");
+        stroke(x + 1, -18, x + 9, -11, gold);
+        stroke(x + 9, -18, x + 1, -11, gold);
+      }
       for (let x = -36; x <= 37; x++) {
         const bow = Math.max(0, Math.abs(x) - 27);
         const y = -10 - Math.floor((bow * bow) / 16);
@@ -7950,56 +8237,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         box(lx - 1, -26, 3, 6, "#ffed94");
         box(lx, -19, 1, 3, pink);
       }
-      const blade = 10 - 14 * sway;
-      const depth = i >= 2 && i <= 5 ? -1 : -4;
-      stroke(u + 5, -19, blade, depth - 1, ink, 2);
-      stroke(u + 5, -19, blade, depth, "#df9952");
-      stroke(u, -16, u + 4, -15, "#fff1b8", 2);
-      box(blade - 2, depth - 2, 5, 3, "#cc7843");
-      if (depth === -1) box(blade - 4, -1, 10, 1, "#a4ffec");
     }
 
     for (let i = 0; i < 8; i++) {
       c.setTransform(1, 0, 0, 1, w * i + w / 2, h);
       const stride = [0, 1, 2, 1, 0, -1, -2, -1][i],
         up = i >= 2 && i <= 5;
-      if (action === "fetch" || action === "nap") {
-        const run = action === "fetch";
-        const lift = run ? Math.abs(stride) : 0;
-        const y = run ? -8 - lift : -5;
-        const tail = run ? y - 4 + stride : y - 2 - (up ? 1 : 0);
-        stroke(-4, y, -11, tail, "#ce5523", 3);
-        box(-12, tail, 3, 3, white);
-        for (const s of [-1, 1]) {
-          const paw = s * (4 + (run ? stride : 0));
-          stroke(4 * s, y + 1, paw, -2 - lift, "#843735", 2);
-          box(paw, -2 - lift, 3, 2, white);
-        }
-        blob(0, y, 7, 4, "#da5725");
-        box(-5, y - 3, 10, 3, "#ffad48");
-        box(-4, y + 1, 9, 2, white);
-        const head = run ? y - 3 : y;
-        stamp(2, head - 7, [
-          "o      o",
-          "og    go",
-          "oggoogggo",
-          "ogggngggg",
-          "ogggngggg",
-          "ooggnnnnnkk",
-          " nnnnnnnnn",
-          "  nnnnnnn ",
-        ]);
-        box(8, head - 3, run ? 1 : 2, run ? 2 : 1, ink);
-        box(3, head + 1, 5, 2, "#eb2147");
-        if (run) {
-          stroke(4, y - 2, -4, y - 4 + stride, "#ff345d", 2);
-        } else if (up) {
-          box(10, -12 - stride, 2, 2, "#daffffcc");
-        }
-        continue;
-      }
       if (action === "ferry") {
-        ferry(i, stride);
+        ferry(i);
         continue;
       }
       if (action === "wake") {
@@ -8082,10 +8327,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         }
         continue;
       }
-      if (action === "soup") {
-        soup(0, -1, i);
-        continue;
-      }
       if (action === "note") {
         const col = n % 2 ? "#ffe283" : "#8af9d7";
         box(0, -14, 1, 8, ink);
@@ -8093,19 +8334,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         box(1, -14, 3, 2, col);
         box(3, -13, 2, 3, col);
         blob(-2, -7, 2, 2, col);
-        continue;
-      }
-      if (action === "thanks") {
-        stamp(-5, -13, [
-          " rr   rr ",
-          "rwrr rrrr",
-          "rrrrrrrrr",
-          " rrrrrrr ",
-          "  rrrrr  ",
-          "   rrr   ",
-          "    r    ",
-        ]);
-        if (up) star(5, -13);
         continue;
       }
       if (action === "heal") {
@@ -8132,19 +8360,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           box(0, j - 8, r + 1, 1, j < 0 ? "#48b6f9" : "#6354bd");
         }
         if (up) star(4, -14, white);
-        continue;
-      }
-      if (action === "belt") {
-        // The two instructors wear matching white jackets and tied red bands.
-        box(-5, -13, 10, 8, white);
-        stroke(-5, -14, 1, -8, "#4896ae", 2);
-        stroke(4, -14, -2, -8, "#174468", 2);
-        box(-6, -7, 12, 3, ink);
-        box(-1, -7, 3, 2, gold);
-        box(-9, -26, 17, 3, "#df3143");
-        box(-8, -26, 15, 1, "#ff9271");
-        stroke(-8, -25, -17, -22 + stride, "#e83446", 2);
-        stroke(-8, -25, -15, -27 + stride, "#ff6858", 2);
         continue;
       }
       if (action === "rush") {
@@ -8429,6 +8644,256 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   };
 })();
 
+// Combat and collection overlays. Only placement depends on world coordinates.
+// Each palette/phase has one lazy horizontal strip shared by both renderers.
+(() => {
+  "use strict";
+  const { round, sin, cos, PI, abs, min, max } = Math;
+  const palettes = [
+    ["#aa3427", "#ff8326", "#ffde48", "#ffffcc"],
+    ["#5417a7", "#a040ff", "#ff85fa", "#fff2ff"],
+    ["#096148", "#00de87", "#acff69", "#f6ffdb"],
+    ["#2347b5", "#209aff", "#68faff", "#efffff"],
+  ];
+
+  function strip(w, h, count, palette, paint) {
+    const canvas = document.createElement("canvas");
+    canvas.width = w * count;
+    canvas.height = h;
+    const c = canvas.getContext("2d");
+    function dot(x, y, ink, width = 1, height = 1, alpha = 1) {
+      c.globalAlpha = alpha;
+      c.fillStyle = palette[ink] ?? ink;
+      c.fillRect(round(x), round(y), width, height);
+    }
+    function glow(x, y, radius) {
+      for (let r = radius; r > 1; r -= 4)
+        for (let j = 1 - r; j < r; j++) {
+          const span = round(Math.sqrt(r * r - j * j));
+          dot(x - span, y + j, 1, span * 2 + 1, 1, 0.11);
+        }
+    }
+    function star(x, y, r) {
+      dot(x - r, y, 2, 2 * r + 1);
+      dot(x, y - r, 2, 1, 2 * r + 1);
+      if (r > 1) dot(x - 1, y - 1, 3, 3, 3);
+      dot(x, y, "#ffffff");
+    }
+    function ring(rx, ry, y, ink, alpha) {
+      for (let i = -rx; i <= rx; i++) {
+        const dy = ry * Math.sqrt(1 - (i / rx) ** 2);
+        dot(i, y - dy, ink, 1, 1, alpha);
+        dot(i, y + dy, ink, 1, 1, alpha);
+      }
+    }
+    const pen = { dot, glow, star, ring };
+    for (let i = 0; i < count; i++) {
+      c.setTransform(1, 0, 0, 1, i * w + w / 2, h / 2);
+      paint(pen, i / (count - 1), i);
+    }
+    return { frames: [canvas], w, h };
+  }
+
+  function play(draw, key, job, x, y, dir, t, w, h, count, paint) {
+    draw(
+      "town-fx/" + key + "/" + job,
+      () => strip(w, h, count, palettes[job], paint),
+      round(x - dir * w / 2),
+      round(y - h / 2),
+      Math.floor(t * count),
+      dir,
+    );
+  }
+
+  function cast({ dot, star, glow, ring }, t) {
+    const r = round(7 + 9 * min(1, t * 3));
+    const light = min(1, 4 * (1 - t));
+    glow(0, 6, round(14 * light));
+    ring(r, 4, 10, 1, light);
+    ring(r - 3, 3, 10 - 7 * t, 3, light * 0.8);
+    for (let i = 0; i < 6; i++) {
+      const a = i * PI / 3 + t * 2;
+      const x = r * cos(a), y = 10 + 4 * sin(a);
+      dot(x, y - 2, 2, 1, 4, light);
+      dot(x - 1, y, 3, 3, 1, light);
+      const lift = (t + i * 0.37) % 1;
+      dot((i % 2 ? 1 : -1) * (11 + i), 8 - lift * 20, 2, 1, 2, light);
+    }
+    if (t > 0.36 && t < 0.91) {
+      for (const side of [-1, 1])
+        for (let j = -10; j <= 10; j++) {
+          const x = side * (12 - round(j * j / 22));
+          dot(x, j - 2, 2, 1, 1, 0.86);
+          dot(x + side, j - 2, 1, 2, 1, 0.35);
+        }
+      star(14, -4, round(4 * sin((t - 0.36) * 5.6)));
+    }
+  }
+
+  // The crescent is carved scanline by scanline to keep a sharp white edge.
+  function crescent({ dot, star, glow }, t, frame) {
+    glow(2, 0, 16);
+    for (let j = -15; j <= 15; j++) {
+      const x = round(8 - j * j / 14), w = round(7 * (1 - j * j / 225));
+      dot(x - w - 2, j, 1, w + 4);
+      dot(x - w, j, 2, w + 1);
+      dot(x, j, 3, 1 + Number(w > 2));
+      if (abs(j) < 11) dot(x - w - 5, j, 2);
+    }
+    for (let i = -2; i <= 2; i++)
+      dot(-16 + ((frame + i * i) % 4), i * 5, 1, 6, 1, 0.8);
+    star(8, -4 + frame, 3);
+  }
+
+  function meteor({ dot, glow, star }, t, frame) {
+    glow(0, 0, 16);
+    for (let j = 18; j >= 0; j--) {
+      const r = 7 - round(j / 3);
+      const x = -j + round(sin(frame + j * 0.6));
+      const y = round(j * (1 - t * 2));
+      dot(x - r, y - r, 1, 2 * r + 1, 2 * r + 1);
+      dot(x, y, 2, r, r);
+      if (j % 4 === frame % 4) dot(x, y - r - 4, 2, 2, 2);
+    }
+    for (let j = -7; j <= 7; j++) {
+      const r = round(Math.sqrt(53 - j * j));
+      dot(-r, j, 2, 2 * r + 1);
+      dot(1 - r, j, 0, 2 * r - 1);
+      if (abs(j) < 5) dot(-3, j, 1, 7);
+    }
+    star(1, 1, 5);
+    star(8, -7, 2);
+  }
+
+  function volley({ dot, glow, star }, t, frame) {
+    glow(0, 0, 12);
+    for (let i = -1; i <= 1; i++) {
+      const x = i ? -3 - abs(frame - 3) : 3, y = i * 7;
+      dot(x - 14, y - 1, 1, 19, 3, 0.6);
+      dot(x - 9, y, 3, 16);
+      for (let j = -3; j <= 3; j++) {
+        dot(x + 5 - abs(j), y + j, 1, 5 - abs(j));
+        dot(x + 6 - abs(j), y + j, 3, 2);
+        dot(x - 7 - abs(j), y + j, 2, 3);
+      }
+    }
+    star(-frame, -4, 1);
+  }
+
+  function shard(dot, x, y, height, lean) {
+    for (let j = 0; j < height; j++) {
+      const u = j / height, w = round(4 * min(1, 1.6 - u, u * 1.5));
+      const left = x + (1 - u) * lean;
+      dot(left - w, y - height + j, 1, 2 * w + 1);
+      dot(left, y - height + j, 2, w + 1);
+      dot(left + w, y - height + j, 3);
+    }
+  }
+
+  function frost({ dot, glow, star }, t, frame) {
+    glow(0, 2, 13);
+    dot(-19, 7, 2, 30, 2);
+    for (let i = -2; i <= 1; i++)
+      shard(dot, i * 6, 7, round(13 + 6 * sin(frame * PI / 4 + i * 2)), 5);
+    star(9, 5, 3);
+  }
+
+  const strikes = [crescent, meteor, volley, frost];
+
+  function impact({ dot, glow, star, ring }, t, job) {
+    const flash = max(0, 1 - 3 * t);
+    glow(0, 0, round(22 * (1 - t)));
+    ring(round(7 + 23 * (1 - (1 - t) ** 3)), 5, 10, 2, flash);
+    if (job === 3 && t < 0.6)
+      for (let i = -2; i <= 2; i++)
+        shard(dot, i * 6, 10, round((30 - abs(i) * 5) * sin(PI * t / 0.6)), i * 5);
+    if (flash > 0) {
+      for (let j = -16; j <= 16; j++) {
+        const w = round(flash * 22 / (1 + abs(j)));
+        dot(-w, j, 3, w * 2 + 1, 1, flash);
+      }
+      star(0, 0, round(8 * flash));
+    }
+    for (let i = 0; i < 14; i++) {
+      const life = t * (1 + (i % 4) * 0.24);
+      if (life >= 1) continue;
+      const angle = i * 2.4, distance = 5 + (i % 3 + 2) * 6 * Math.sqrt(life);
+      const x = cos(angle) * distance, y = sin(angle) * distance * 0.64 - 9 * life;
+      for (let j = 0; j < round(8 * flash); j++)
+        dot(x - j * cos(angle), y - j * sin(angle), 1, 2, 2, flash);
+      if (i % 3 === 0 && life < 0.56) star(x, y, life < 0.32 ? 2 : 1);
+      else dot(x, y, life < 0.5 ? 3 : 2, 1, 2, 1 - life);
+    }
+  }
+
+  window.drawTownSkill = (draw, job, x, y, tx, ty, age) => {
+    if (age < 0 || age >= 2.2 || !strikes[job]) return;
+    const dir = tx < x ? -1 : 1;
+    if (age < 0.85)
+      play(draw, "cast", job, x, y - 10, dir, age / 0.85, 40, 40, 16, cast);
+    if (age >= 0.62 && age < 1.15) {
+      const p = (age - 0.62) / 0.53;
+      const start = x + dir * min(14, abs(tx - x) / 3);
+      const arc = [4, 28, 9, 0][job] * 4 * p * (1 - p);
+      const py = y + (ty - y) * p - (job === 3 ? 8 : 12) - arc;
+      play(draw, "shot", job, start + (tx - start) * p, py, dir, p, 48, 48, 8, strikes[job]);
+    }
+    if (age >= 1.15)
+      play(draw, "hit", job, tx, ty - 11, dir, (age - 1.15) / 1.05, 64, 56, 20,
+        (pen, t) => impact(pen, t, job));
+  };
+
+  function treasure({ dot, glow, star }, t, rare) {
+    if (t < 0.28) glow(0, 13, round(13 * (1 - t / 0.28)));
+    const count = rare ? 5 : 3;
+    for (let i = 0; i < count; i++) {
+      const p = (t - (i % 3) * 0.055) * 1.13;
+      if (p < 0 || p >= 1) continue;
+      const spread = i / (count - 1);
+      const x = round((3 + spread * 21) * min(1, 2 * Math.sqrt(p)));
+      const lift = 16 + 11 * sin(PI * spread) + (rare && i % 2 ? 8 : 0);
+      const y = round(13 - lift * (2 * p - p * p) + 4 * p ** 4);
+      if (p > 0.74) {
+        star(x, y, round(3 * (1 - p) / 0.26));
+      } else if (rare && i % 2 === 1) {
+        const color = i === 1 ? "#36ffd9" : "#ff64ce";
+        for (let j = -3; j <= 3; j++) {
+          const w = 3 - abs(j);
+          dot(x - w - 1, y + j, "#41226a", 2 * w + 3);
+          dot(x - w, y + j, color, 2 * w + 1);
+          dot(x - w, y + j, "#ffffff");
+        }
+        dot(x, y - 1, "#ffffff", 2);
+      } else {
+        const w = round(2 * abs(cos(p * 16 + i * 0.37)));
+        dot(x - w - 1, y - 2, "#843522", w * 2 + 3, 5);
+        dot(x - w, y - 3, 1, w * 2 + 1, 7);
+        dot(x - w, y - 2, 2, w * 2 + 1, 4);
+        dot(x - w, y - 2, 3, 1, 3);
+      }
+      if (p > 0.22 && p < 0.6) star(x - 2, y + 6, 1);
+    }
+  }
+
+  window.drawTownPrize = (draw, effect, x, y, age) => {
+    if (age < 1.25 || age >= 3.3 || (effect !== "loot" && effect !== "chest")) return;
+    const dir = x > 593 ? -1 : 1, paw = x + dir * 10;
+    if (age < 2.05) {
+      play(draw, "motes", 0, paw, y - 8, dir, (age - 1.25) / 0.8, 40, 32, 14,
+        ({ star }, t) => {
+          for (let i = 0; i < 4; i++) {
+            const p = min(1, max(0, t * 1.6 - i * 0.2));
+            if (p > 0 && p < 1)
+              star(16 * (1 - p), (i % 2 ? 6 : -10) * sin(PI * p), i % 2 ? 1 : 2);
+          }
+        });
+    } else {
+      play(draw, effect, 0, paw, y - 21, dir, (age - 2.05) / 1.25, 56, 48, 24,
+        (pen, t) => treasure(pen, t, effect === "chest"));
+    }
+  };
+})();
+
 ;
 
 /* scene.js */
@@ -8539,7 +9004,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const a = actorAt(i);
     return a ? portrait(a, a.look) : null;
   }
-  function bubble(a, amount, prefix = "", effect = null) {
+  const skillNames = ["烈日斩", "星陨", "风矢连射", "霜震"];
+  const skillColors = ["#ffe178", "#efa8ff", "#91ffd1", "#96e4ff"];
+  const general = { pose: "idle", start: -3, showName: false };
+  const signals = new Map();
+  function queue(a, message) {
+    a.messages.push(message);
+    if (a.messages.length > 6) a.messages.splice(1, 1);
+  }
+  function bubble(a, amount, prefix = "", effect = null, silent = false) {
     if (!Number.isFinite(amount) || !amount) return;
     const value = Math.abs(amount);
     const text =
@@ -8547,9 +9020,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       (amount > 0 ? "+" : "−") +
       (value < 0.0001 ? "<0.0001" : +value.toFixed(4)) +
       " U";
-    a.messages.push({ text, positive: amount > 0, effect });
-    if (a.messages.length > 4) a.messages.splice(1, 1);
-    a.until ||= time + 3.6;
+    queue(a, { text, amount, effect, silent, replay: !!prefix, positive: amount > 0 });
   }
   window.strategyPets = {
     icon,
@@ -8570,15 +9041,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       const a = index == null
         ? Array.from(live.values()).find((actor) => actor.name === name)
         : live.get(index);
-      if (!a || paused || !visible || document.hidden) return;
-      if (mode === "回放")
-        bubble(
-          a,
-          profit,
-          tr("回放") + " ",
-          effect ?? (profit < 0 ? "hurt" : "loot"),
-        );
-      if (mode !== "首屏") window.sceneSound?.settlement?.(profit, a.index % 4);
+      if (!a || paused || !visible || document.hidden || mode !== "回放") return;
+      bubble(a, profit, tr("回放") + " ", effect ?? (profit < 0 ? "hurt" : "loot"));
       request();
     },
   };
@@ -8633,7 +9097,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     a.hp = 1;
     a.hurtUntil = time + 0.42;
     a.resting = 0;
-    a.served = false;
     a.roaming = false;
     a.strike = null;
     route(a, [24 + (bed % 7) * 30, bed < 7 ? 239 : 209]);
@@ -8669,13 +9132,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const dx = target[0] - a.x,
       dy = target[1] - a.y,
       len = Math.hypot(dx, dy);
-    const step =
-      dt *
-      (a.battle || a.bed != null
-        ? 135
-        : a.x > 218 && !a.paper
-          ? 85
-          : 32 + (a.seed % 12));
+    const brisk = a.battle || a.bed != null || (!a.paper && a.x > 218);
+    const step = dt * (brisk ? 50 : 32 + (a.seed % 12));
     if (dx) a.dir = Math.sign(dx);
     if (len <= step) {
       [a.x, a.y] = a.path.shift();
@@ -8721,17 +9179,21 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     generation++;
     const next = new Map();
     // Assign appearances before filtering so pauses never reshuffle other heroes.
-    const identities = art.identities(town.agents);
+    const identities = art.identities(town.agents, agents);
     const roster = town.agents.filter(row => onDuty(snapshot, row));
     live = new Map();
     const now = Date.now() / 1000;
-    const freshOrders = Math.abs(now - snapshot.ts) <= 60;
-    const deploying = (row) =>
-      freshOrders &&
-      !row.paper &&
-      row.index >= 0 &&
-      !!snapshot.keys?.[row.index] &&
-      !!snapshot.order_signals?.[snapshot.keys[row.index]];
+    const freshOrders = Math.abs(now - snapshot.ts) < 60;
+    const signalFor = row => {
+      const key = snapshot.keys?.[row.index];
+      return key && snapshot.order_signals?.[key];
+    };
+    const ordered = row => !row.paper && row.index >= 0 &&
+      (!!signalFor(row) || snapshot.runtime?.[row.index]?.resting === true);
+    // All on-duty live strategies defend between orders. Defence never emits an order cue.
+    const allDefend = !roster.some(ordered);
+    const deploying = row => freshOrders && !row.paper && row.index >= 0 &&
+      (allDefend || ordered(row));
     const slots = new Set(
       roster.filter(deploying).map((row) => agents.get(row.key)?.slot),
     );
@@ -8749,7 +9211,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if (old?.home === homeOf(row)) reserved.add(seatKey(row, old.seat));
     }
     let nextSlot = 0;
-    let orderCue = false;
+    let rally = 0;
+    for (const [token, ts] of signals)
+      if (now - ts > 120) signals.delete(token);
     for (const row of roster) {
       const home = homeOf(row);
       const battle = deploying(row);
@@ -8785,9 +9249,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         while (reserved.has(seatKey(row, a.seat))) a.seat++;
         reserved.add(seatKey(row, a.seat));
       }
-      const signal = battle ? snapshot.order_signals[snapshot.keys[row.index]] : null;
-      if (signal && !first && signal !== a.signal) orderCue = true;
-      a.signal = signal;
+      const signal = battle ? signalFor(row) : null;
+      // First load establishes a baseline. A resting order keeps the post, but
+      // only a newly observed acknowledgement can trigger a skill.
+      const token = signal && row.key + "/" + signal;
+      if (token && !first && !signals.has(token) && !paused && visible &&
+          !document.hidden && scene === "front") {
+        queue(a, { effect: "skill", lane: null, delay: Math.min(2, rally++ * 0.28) });
+      }
+      if (token) signals.set(token, now);
       if (battle && !a.battle) {
         while (slots.has(nextSlot)) nextSlot++;
         a.slot = nextSlot++;
@@ -8819,6 +9289,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         key: row.key,
         home,
         battle,
+        ordered: battle && ordered(row),
         status,
         streak: Number.isInteger(streak) && streak > 0 ? streak : 0,
         aura:
@@ -8839,11 +9310,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       next.set(row.key, a);
       if (!row.paper && row.index >= 0) live.set(row.index, a);
     }
-    if (orderCue && !paused && visible && !document.hidden && scene === "front")
-      window.sceneSound?.order?.();
     agents = next;
     const records = new Set();
-    for (const e of [...(town.events ?? [])].sort((a, b) => a.ts - b.ts)) {
+    for (const e of [...(town.events ?? [])].sort(
+      (a, b) => a.ts - b.ts || (a.id ?? 0) - (b.id ?? 0),
+    )) {
       const key =
         e.id == null
           ? JSON.stringify([e.key, e.ts, e.activity, e.amount])
@@ -8863,8 +9334,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         e.ts >= snapshot.ts - (first ? 15 : 60) &&
         e.ts <= snapshot.ts
       ) {
-        if (!a.paper && e.amount < 0) withdraw(a);
-        bubble(a, e.amount, "", e.reward ?? (e.amount > 0 ? "loot" : "hurt"));
+        const effect = e.amount < 0 ? "hurt" : e.reward === "chest" ? "chest" : "loot";
+        bubble(a, e.amount, "", effect, first || !visible || a.paper !== (scene === "castle"));
       }
       records.add(key);
     }
@@ -8875,7 +9346,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         () => {
           for (const a of agents.values())
             if (a.battle) {
-              a.battle = false;
+              a.battle = a.ordered = false;
               a.slot = undefined;
               a.strike = null;
               if (a.bed == null) route(a, townStop(a, a.home), paused);
@@ -8894,7 +9365,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     setScene(next) {
       if ((next !== "front" && next !== "castle") || next === scene) return;
       scene = next;
+      targetsOnScreen = [];
+      for (const a of agents.values()) a.screenX = a.screenY = null;
       selected = hover = null;
+      general.showName = false;
       bout = null;
       nextBout = time + 0.3;
       refreshMap(true);
@@ -8907,6 +9381,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         icon: portrait(a, a.look),
         color: a.color,
         battle: a.battle,
+        ordered: a.ordered,
         equipment: art.profile(a.look, a.gear).map(tr),
       };
     },
@@ -8918,8 +9393,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const P = window.PIXI,
       cache = new Map(),
       nodes = [];
-    let cursor = 0,
-      ctx;
+    let cursor = 0, previous = 0, sweep = 0, lastGeneration = 0, ctx;
     if (!app) {
       world.width = camera.width * camera.scale;
       world.height = camera.height * camera.scale;
@@ -8951,7 +9425,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       asset.used = time;
       asset.generation = generation;
       const { frames, w, h } = asset;
-      const frame = index % ((frames.length * frames[0].width) / w);
+      const count = (frames.length * frames[0].width) / w;
+      const frame = ((index % count) + count) % count;
       const top = y - camera.top;
       if (ctx) {
         const r = camera.scale;
@@ -8980,19 +9455,27 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       } else if (node.textures !== asset.textures)
         node.textures = asset.textures;
 
+      node.visible = true;
       node.position.set(x, top);
       node.scale.set(dir * scale, scale);
       node.gotoAndStop(frame);
     }
     function finish() {
       if (app) {
-        while (nodes.length > cursor) nodes.pop().destroy();
+        // Retain a small pool for transient particles and spell effects.
+        for (let i = cursor; i < previous; i++) nodes[i].visible = false;
+        previous = cursor;
+        while (nodes.length > cursor + 32) nodes.pop().destroy();
         cursor = 0;
         app.render();
       }
+      if (lastGeneration === generation && time < sweep) return;
+      lastGeneration = generation;
+      sweep = time + 1;
       for (const [key, asset] of cache) {
-        if (asset.used >= time - 2 && asset.generation >= generation - 1)
-          continue;
+        if (asset.used >= time - 2 && asset.generation >= generation - 1) continue;
+        // These 15 bounded strips can be reused by every class and roster.
+        if (typeof key === "string" && key.startsWith("town-fx/")) continue;
         asset.textures?.forEach((t) => t.destroy());
         asset.sources?.forEach((s) => s.destroy());
         cache.delete(key);
@@ -9009,18 +9492,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   const reflected = new Set([
     ...Object.keys(doors),
     "walk",
-    "deliver",
-    "serve",
     "clap",
     "jab",
     "duckStep",
     "block",
     "salute",
     "greet",
-    "bard",
-    "strum",
     "attack",
-    "sentry",
     "hurt",
     "pickup",
     "hound",
@@ -9063,34 +9541,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       scale,
     );
   }
-  // Each lane has a permanent watch when no deployed strategy can defend it.
-  // The watch and its drops have no strategy key, profile, receipts or audio.
   const lanes = [
-    [458, 207, "revenant", 7, 14],
-    [476, 239, "hound", 24, 31],
-    [517, 155, "imp", 17, 56],
-    [524, 238, "elite", 10, 29],
-    [573, 204, "hound", 20, 32],
-  ].map(([x, y, kind, look, reach], slot) => {
-    const [u, v] = position(slot);
-    return {
-      x,
-      y,
-      kind,
-      reach,
-      wave: slot % 2,
-      watch: {
-        slot,
-        look,
-        x: u,
-        y: v,
-
-        seed: slot * 17,
-        sentry: true,
-        gear: 2,
-      },
-    };
-  });
+    [458, 207, "revenant", 14],
+    [476, 239, "hound", 31],
+    [517, 155, "imp", 56],
+    [524, 238, "elite", 29],
+    [573, 204, "hound", 32],
+  ].map(([x, y, kind, reach], slot) => ({ x, y, kind, reach, wave: slot % 2 }));
   let nextBirth = 0;
   function spawn(lane, born) {
     const max = lane.kind === "elite" ? 5 : 3 + (lane.wave % 2);
@@ -9135,7 +9592,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         e,
         start: time + (a.seed % 7) * 0.028 + rank * 0.25,
         counter: time - a.hit < 1.05,
-        rank,
         melee: role === 0 || role === 3,
       };
     }
@@ -9144,33 +9600,87 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const t = time - strike.start;
     if (t >= 0.53 && !strike.hit && e.hp) {
       strike.hit = true;
-      e.hit = time;
-      e.crushed = strike.counter;
-      if (--e.hp === 0) {
-        e.died = time;
-        if (e.kind === "elite" && time >= nextFetch) {
-          salvage = { x: e.x - 19, start: time };
-          nextFetch = time + 13;
-        }
-        e.shot = null;
-      }
+      damage(e, 1, strike.counter);
     }
     if (t >= 0.86) a.strike = null;
+  }
+  function damage(e, points, heavy) {
+    if (!e?.hp) return;
+    e.hit = time;
+    e.crushed = heavy;
+    e.hp = Math.max(0, e.hp - points);
+    if (e.hp) return;
+    e.died = time;
+    e.shot = null;
+    if (e.kind === "elite" && time >= nextFlock) {
+      flock = { x: e.x - 19, start: time };
+      nextFlock = time + 13;
+    }
+  }
+  // Each strategy has a single timeline. A receipt arriving with its order
+  // waits for the skill to finish so neither the cue nor the pose gets lost.
+  function advanceEvent(a, active) {
+    if (a.until && time >= a.until) {
+      a.messages.shift();
+      a.until = 0;
+    }
+    const msg = a.messages[0];
+    if (!msg || paused) return;
+    const casting = msg.effect === "skill";
+    if (!a.until) {
+      msg.start = time + (msg.delay || 0);
+      a.until = msg.start + (casting ? 2.2 : 3.6);
+    }
+    const age = time - msg.start;
+    if (age < 0) return;
+    if (!active) msg.silent = true;
+    if (casting) {
+      if (!active) return;
+      if (!msg.lane) {
+        msg.job = art.job(a.look);
+        msg.lane = lanes[a.slot % lanes.length] ?? lanes[0];
+        if (!msg.lane.enemy.hp)
+          msg.lane = lanes.find(l => l.enemy.hp) ?? msg.lane;
+        msg.target = msg.lane.enemy;
+        general.pose = "order";
+        general.start = time;
+        if (!msg.silent) window.sceneSound?.order?.(msg.job);
+      }
+      if (!msg.launched && age >= 0.55) {
+        msg.launched = true;
+        if (!msg.silent) window.sceneSound?.skill?.(msg.job);
+      }
+      if (!msg.hit && age >= 1.15) {
+        msg.hit = true;
+        // Stop tracking at impact. A new spawn cannot inherit this hit.
+        msg.tx = msg.target.x;
+        msg.ty = msg.target.y;
+        damage(msg.target, 3, true);
+      }
+    } else if (!msg.played && age >= (msg.positive ? 2.05 : 0)) {
+      msg.played = true;
+      if (!msg.positive && !a.paper && !msg.replay) withdraw(a);
+      if (active && !a.paper) {
+        general.pose = msg.positive ? "win" : "loss";
+        general.start = time;
+      }
+      if (active && !msg.silent)
+        window.sceneSound?.settlement?.(msg.amount, art.job(a.look), msg.effect);
+    }
   }
   function invasion(crowd) {
     // A staggered charge rolls down the ranks, with room to rally between waves.
     const surge = time % 3.45;
     const groups = lanes.map(() => []);
-    const busy = new Set();
+    let deployed = 0, ready = 0;
     for (const a of crowd) {
-      if (a.battle && a.bed == null && !a.path.length) {
-        if (!a.messages[0]?.effect) {
-          groups[a.slot % lanes.length].push(a);
-          continue;
-        }
-        busy.add(a.slot);
+      if (a.battle) {
+        deployed++;
+        if (a.bed == null && !a.path.length) ready++;
       }
-      a.strike = null;
+      if (a.battle && a.bed == null && !a.path.length && !a.messages[0]?.effect)
+        groups[a.slot % lanes.length].push(a);
+      else a.strike = null;
     }
     lanes.forEach((lane, j) => {
       if (
@@ -9183,9 +9693,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       const e = lane.enemy;
       const defenders = groups[j];
-      if (!defenders.length && !busy.has(j)) defenders.push(lane.watch);
-      else lane.watch.strike = null;
-      lane.guarding = defenders[0] === lane.watch;
       if (e.hp) {
         const age = time - e.born;
         const p = clamp(age / 0.94, 0, 1);
@@ -9234,7 +9741,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             if (elite) target.special = time;
             e.shot = null;
             target.hit = time;
-            if (!target.sentry && --target.hp <= 1) withdraw(target);
+            // Stagger simulated retreats so a wave cannot empty the whole line.
+            // A real loss still sends its own strategy home immediately.
+            if (target.hp > 2) target.hp--;
+            else if (ready > Math.max(1, Math.floor(deployed * 2 / 3))) {
+              withdraw(target);
+              ready--;
+            }
           }
         }
       }
@@ -9243,25 +9756,21 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       });
     });
   }
-  // Enemy projectiles track a fighter even during a leap.
+  // Only the slash crosses the field. The fighter takes a short step.
   function lunge(a) {
     if (!a.strike?.melee) return [0, 0];
-    const { start, e, rank } = a.strike;
+    const { start } = a.strike;
     const phase = clamp((time - start) / 0.86, 0, 1);
     const p =
       clamp((phase - 0.16) / 0.44, 0, 1) - clamp((phase - 0.72) / 0.28, 0, 1);
     const advance = p * p * (3 - 2 * p);
-    return [
-      (e.x - 23 - (rank % 3) * 8 - a.x) * advance,
-      (e.y - (rank % 2) * 11 - a.y) * advance - 9 * Math.sin(Math.PI * p),
-    ];
+    return [8 * advance, -2 * Math.sin(Math.PI * p)];
   }
   function hostileAttack(e, x, y) {
     const { target, start, duration, storm } = e.shot;
     const t = (time - start) / duration;
-    const [dx, dy] = lunge(target);
-    const end = target.x + dx,
-      floor = target.y + dy;
+    const end = target.screenX ?? target.x,
+      floor = target.screenY ?? target.y;
     const tick = Math.floor(t * 8);
     if (e.kind === "elite") {
       // A contracting ring marks the living target before the leap lands.
@@ -9365,26 +9874,18 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             1,
             Math.floor(time * 12),
           );
-        if (death > 0.93 && !(e.kind === "elite" && e.died === salvage?.start))
+        if (death > 0.93)
           sprite(0, "spark", x - 19, 238, 1, Math.floor((death - 0.93) * 30));
-      }
-    }
-    // Finish the hostile effects pass before painting any defenders.
-    for (const { watch, guarding } of lanes) {
-      if (guarding) {
-        watch.px = watch.x;
-        watch.py = watch.y;
-        drawHero(watch);
       }
     }
   }
   // Sparring changes display poses only. Participants retain their station,
-  // path and roster identity. Instructors never enter agents or the ledger.
+  // path and roster identity.
   let bout,
     nextBout = 0,
     lesson = 0;
   const dancers = (number = song) => (number % 2 ? [0, 5] : [1, 4]);
-  function spar(bodies, bard, taken) {
+  function spar(bodies, music) {
     if (paused) {
       bout = null;
       return;
@@ -9403,7 +9904,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
     if (
       bout &&
-      bout.pair.some((a) => !a.coach && (!bodies.includes(a) || !available(a)))
+      bout.pair.some((a) => !bodies.includes(a) || !available(a))
     ) {
       bout = null;
       nextBout = time + 0.45;
@@ -9411,49 +9912,33 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (!bout) {
       if (time < nextBout) return;
       const untilSong = songLength() - concert;
-      // A quick round can finish before the next dancers step downstage.
-      const tempo = untilSong >= 3.6 ? Math.max(1, 7 / (untilSong + 1.45)) : 1;
       const upcoming = untilSong < 3.6;
       const reserved =
-        bard && concert < 8.25 ? dancers() : upcoming ? dancers(song + 1) : [];
+        music && concert < 8.25 ? dancers() : upcoming ? dancers(song + 1) : [];
       const candidates = bodies
         .filter(available)
-        .filter((a) => !reserved.includes(a.seat))
-        .sort((a, b) => a.seat - b.seat);
-      // Keep the ring on the open flank while the concert occupies the centre.
-      const right = bard
-        ? song % 2 === 1
-        : upcoming
-          ? song % 2 === 0
-          : lesson % 2 === 1;
-      const center = right ? 528 : 288;
-      const nearby = candidates.filter((a) =>
-        right ? a.px > 394 : a.px < 394,
-      );
-      const pool = nearby.length >= 2 ? nearby : candidates;
-      const first = lesson % Math.max(1, pool.length);
-      const pair =
-        pool.length > 1
-          ? [pool[first], pool[(first + 1) % pool.length]]
-          : pool.slice();
-      pair.sort((a, b) => a.px - b.px);
-      while (pair.length < 2) {
-        const side = pair.length ? 1 : -1;
-        pair.push({
-          coach: true,
-          look: side < 0 ? 3 : 7,
-          px: center + side * 42,
-          py: 221,
-        });
-      }
-      bout = { pair, center, start: time, tempo, lead: lesson++ % 2 };
+        .filter((a) => !reserved.includes(a.seat));
+      if (candidates.length < 2) return;
+      candidates.sort((a, b) => a.px - b.px);
+      const first = lesson % (candidates.length - 1);
+      const pair = candidates.slice(first, first + 2);
+      const center = round((pair[0].px + pair[1].px) / 2);
+      // Give widely separated trainees enough time to meet at walking pace.
+      const approach = Math.max(1.05, Math.hypot(center - 21 - pair[0].px, 30) / 38);
+      bout = { pair, center, start: time, approach, lead: lesson++ % 2 };
     }
 
-    const { pair, center, start, lead } = bout;
-    const age = (time - start) * bout.tempo;
+    const { pair, center, start, lead, approach } = bout;
+    const elapsed = time - start;
+    // Only stretch the walk in and out. The exchange itself lasts 4.9 s.
+    const age = elapsed < approach
+      ? elapsed * 1.05 / approach
+      : elapsed < approach + 4.9
+        ? elapsed - approach + 1.05
+        : 5.95 + (elapsed - approach - 4.9) * 1.05 / approach;
     if (age >= 7) {
       bout = null;
-      nextBout = time + (bard && !pair.some((a) => a.coach) ? 6.7 : 2.2);
+      nextBout = time + (music ? 6.7 : 2.2);
       return;
     }
     const step = clamp(Math.min(age, 7 - age) / 1.05, 0, 1);
@@ -9500,17 +9985,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       );
       const beat =
         step < 1 ? age * 1.55 : turn === 4 ? (age - 5.45) * 2 : phase;
-      if (a.coach) {
-        view.draw("shadow", () => still(shade), x - 11, y - 4);
-        sprite(a.look, gesture, x, y, facing, Math.floor(beat * 8));
-        sprite(0, "belt", x, y, facing, Math.floor(beat * 8));
-        taken.push([x - 12, y - 34, 24, 34]);
-      } else {
-        a.wait = Math.max(a.wait, time + 1);
-        a.px = x;
-        a.py = y;
-        a.response = { gesture, facing, beat };
-      }
+      a.wait = Math.max(a.wait, time + 1);
+      a.px = x;
+      a.py = y;
+      a.response = { gesture, facing, beat };
     }
     if (!dodge && turn < 4 && phase >= 0.55 && phase < 0.82)
       sprite(
@@ -9547,9 +10025,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       );
     }
   }
-  function drawHero(a) {
-    const effect = a.messages?.[0]?.effect;
-    const elapsed = a.until ? clamp(3.6 - (a.until - time), 0, 3.6) : 0;
+  function drawHero(a, dt) {
+    const message = a.messages[0];
+    const elapsed = message ? time - message.start : 0;
+    const effect = elapsed >= 0 && !paused ? message?.effect : null;
     const walking = !!a.path?.length;
     let tick =
       Math.floor(
@@ -9559,15 +10038,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     let x = a.px,
       y = a.py,
       dir = a.dir ?? 1;
-    let action = a.sentry
-      ? "sentry"
-      : walking
-        ? "walk"
-        : a.battle
-          ? "attack"
-          : a.roaming || a.waiting
-            ? "plaza"
-            : a.home;
+    let action = walking ? "walk" : a.battle ? "attack" :
+      a.roaming || a.waiting ? "plaza" : a.home;
     if (action === "camp") tick = practiceTick(a);
     if (action === "fish") tick = Math.floor(time * 2) % 8;
     if (a.response) {
@@ -9578,9 +10050,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if (gesture === "clap")
         y -= 4 * Math.max(0, Math.sin(2 * Math.PI * (beat - 0.14)));
     }
-    if (a.bed != null) {
+    if (effect === "skill") {
+      action = "attack";
+      tick = Math.min(7, Math.floor(elapsed * 8));
+      dir = 1;
+    } else if (a.bed != null && effect !== "loot" && effect !== "chest" && !message?.replay) {
       if (time < a.hurtUntil) {
         action = "hurt";
+        sprite(0, "blast", x, y - 9, 1, Math.floor((time + 0.42 - a.hurtUntil) * 16));
         sprite(0, "heart", x, y - 31, 1, tick);
       } else if (!walking) {
         action = a.resting < 1.5 ? "rest" : "food";
@@ -9589,7 +10066,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     } else if (effect === "hurt" && elapsed < 2.1) {
       action = "hurt";
       const recoil = Math.sin(Math.min(1, elapsed / 0.9) * Math.PI);
-      x += dir * (-12 * recoil + 2 * Math.sin(elapsed * 42));
+      x -= dir * 8 * recoil;
       y -= recoil * 6;
       sprite(0, "heart", x, y - 28 - elapsed * 7, 1, tick);
       if (elapsed < 0.55)
@@ -9600,7 +10077,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         side = x > 593 ? -1 : 1;
       dir = side;
       const land = x + side * 24;
-      const inArena = a.battle && !walking;
+      const inArena = a.battle && a.bed == null && !walking;
       const [source, sourceY] = inArena
         ? [
             lanes[a.slot % lanes.length].enemy.x,
@@ -9622,7 +10099,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           : elapsed < 1.8
             ? "walk"
             : "pickup";
-      if (elapsed < 2.15) {
+      if (elapsed < 2.05) {
         sprite(
           0,
           effect,
@@ -9653,15 +10130,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         const [dx, dy] = lunge(a);
         x += dx;
         y += dy;
-        if (phase > 0.53 && phase < 0.82)
-          sprite(
-            a.look,
-            "slash",
-            x + 18,
-            y,
-            1,
-            Math.floor((phase - 0.53) * 27),
-          );
+        if (phase > 0.28 && phase < 0.76) {
+          const p = clamp((phase - 0.28) / 0.34, 0, 1);
+          sprite(a.look, "slash", x + 18 + (e.x - x - 18) * p,
+            y + (e.y - y) * p, 1, Math.floor((phase - 0.28) * 16));
+        }
       } else {
         const t = clamp((time - start - 0.1) / 0.43, 0, 1);
         x -= 4 * Math.sin(Math.PI * t);
@@ -9683,16 +10156,31 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (!effect && !walking && a.bed == null && time - a.hit < 0.38) {
       const p = (time - a.hit) / 0.38;
       const heavy = a.special === a.hit;
-      x -= (heavy ? 14 : 8) * Math.sin(Math.PI * Math.sqrt(p));
-      y -= (heavy ? 6 : 3) * Math.sin(Math.PI * p);
+      x -= (heavy ? 7 : 4) * Math.sin(Math.PI * p);
+      y -= (heavy ? 3 : 1) * Math.sin(Math.PI * p);
       if (p < 0.7)
         sprite(heavy ? 1 : 0, "impact", x + 11, y, -1, Math.floor(p * 11));
     }
-    a.px = round(x);
-    a.py = round(y);
+    // Limit the combined offset of pathing, queue changes and interruptible poses.
+    // Keep subpixels between frames so a slow walk never sticks or oscillates.
+    if (!paused && a.screenX != null) {
+      const dx = x - a.screenX, dy = y - a.screenY;
+      const distance = Math.hypot(dx, dy);
+      if (distance > dt * 60) {
+        const step = dt * 60 / distance;
+        x = a.screenX + dx * step;
+        y = a.screenY + dy * step;
+      }
+    }
+    a.screenX = x;
+    a.screenY = y;
+    x = a.px = round(x);
+    y = a.py = round(y);
     view.draw("shadow", () => still(shade), a.px - 11, a.py - 4);
     if (a.aura) sprite(a.aura, "aura", x, y, 1, Math.floor(time * 12));
     sprite(a.look, action, x, y, dir, tick, a.gear, a.stage);
+    if (effect === "loot" || effect === "chest")
+      window.drawTownPrize(view.draw, effect, x, y, elapsed);
     if (action === "fish") sprite(0, "tackle", x + 24, y + 28, 1, tick);
     if (
       !walking &&
@@ -9875,18 +10363,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       return;
     }
   }
-  // Ambient characters have no roster entry. They share the animation clock
-  // with the heroes, so no timers run when the canvas is out of sight.
-  let salvage,
-    nextFetch = 0;
+  // Wildlife reacts to elite defeats on the same clock as the battle.
+  let flock,
+    nextFlock = 0;
   function startledFlock() {
-    if (!salvage) return;
-    const age = time - salvage.start;
+    if (!flock) return;
+    const age = time - flock.start;
     if (age > 3.4) return;
     for (let i = 0; i < 5; i++) {
       const t = age - i * 0.12;
       if (t < 0) continue;
-      const x = salvage.x - 13 * (i % 3) - (52 + i * 8) * t;
+      const x = flock.x - 13 * (i % 3) - (52 + i * 8) * t;
       const y = 166 - (72 + i * 5) * t + Math.sin(7 * t + i) * 4;
       sprite(
         0,
@@ -9902,109 +10389,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
   }
 
-  // One elite crystal survives the normal fade. The courier owns its
-  // trajectory after landing, even if the next wave has already spawned.
-  function courier() {
-    const age = salvage ? time - salvage.start : Infinity;
-    if (age < 0.35 || age > 6.5) {
-      sprite(0, "nap", 180, 241, 1, Math.floor(time * 3));
-      return;
-    }
-    const tick = Math.floor(time * 14);
-    const turn = age >= 3.1;
-    const p = clamp(turn ? (5.65 - age) / 2.35 : (age - 0.35) / 2.55, 0, 1);
-    const x = 180 + (salvage.x - 180 - 12) * p;
-    const y = 241 - 6 * Math.sin(p * Math.PI * 3) ** 12;
-    if (age >= 1.08 && age < 3.3) {
-      const lift = clamp((age - 2.9) / 0.4, 0, 1);
-      sprite(
-        0,
-        "crystal",
-        salvage.x - lift * 24,
-        238 - lift * 3 - 17 * Math.sin(lift * Math.PI),
-        1,
-        tick,
-        0,
-        1,
-        1 - lift * 0.4,
-      );
-    }
-    sprite(0, "fetch", x, y, turn ? -1 : 1, age > 5.65 ? 0 : tick);
-    if (age >= 3.3 && age < 6.15) {
-      const arc = clamp((age - 5.65) * 2, 0, 1);
-      sprite(
-        0,
-        "crystal",
-        x - 12 - 4 * arc,
-        y - 6 - 15 * Math.sin(Math.PI * arc),
-        1,
-        tick,
-        0,
-        1,
-        0.6,
-      );
-    } else if (age >= 6.15) {
-      sprite(0, "spark", x - 16, y - 6, 1, Math.floor((age - 6.15) * 21));
-    }
-  }
-
-  const nurse = { x: 83, y: 209, dir: 1, patient: null, elapsed: 0 };
-  function rounds(dt) {
-    let next;
-    for (const a of live.values()) {
-      if (a.bed == null || a.path.length || a.served) continue;
-      if (!next || a.resting > next.resting) next = a;
-      if (a === nurse.patient) {
-        next = a;
-        break;
-      }
-    }
-    if (nurse.patient !== next) {
-      nurse.patient = next;
-      nurse.elapsed = 0;
-    }
-    const a = nurse.patient;
-    const side = a && a.x < 110 ? 1 : -1;
-    const dx = (a ? a.x + side * 20 : 83) - nurse.x;
-    const dy = (a ? a.y : 209) - nurse.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance > 0) {
-      const step = Math.min(1, (dt * 95) / distance);
-      nurse.x += dx * step;
-      nurse.y += dy * step;
-      if (dx) nurse.dir = Math.sign(dx);
-    } else if (a) {
-      nurse.dir = -side;
-      nurse.elapsed += dt;
-      if (nurse.elapsed >= 2.2) a.served = true;
-    }
-  }
-  function drawNurse() {
-    const { x, y, dir, elapsed, patient } = nurse;
-    if (!patient && x === 83 && y === 209) return;
-    const tick = Math.floor(time * 10);
-    view.draw("shadow", () => still(shade), round(x) - 11, round(y) - 4);
-    sprite(17, elapsed ? "serve" : "deliver", x, y, dir, tick);
-    if (!elapsed) return;
-    const p = clamp((elapsed - 0.32) * 1.8, 0, 1);
-    if (p < 1)
-      sprite(
-        0,
-        "soup",
-        x + dir * (8 + p * 10),
-        y - 7 - 4 * Math.sin(p * Math.PI),
-        1,
-        tick,
-      );
-    else sprite(0, "thanks", x + dir * 6, y - 16 - elapsed * 10, 1, tick);
-  }
-
   // A performance starts at the pavilion. Applause travels from the closest
   // practice stations outwards, then each trainee goes back to their target.
   let concert = 0,
     song = 0;
   const songLength = () => 19 + ((song * 7) % 11);
-  function musician(dt) {
+  function musicBeat(dt) {
     concert += dt;
     if (concert >= songLength()) {
       concert = 0;
@@ -10012,24 +10402,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     if (concert >= 10) return null;
     const p = clamp(Math.min(concert, 10 - concert) / 1.6, 0, 1);
-    const dir = song % 2 ? -1 : 1;
-    return {
-      x: round(394 + dir * 21 * p),
-      y: round(199 + 35 * p),
-      dir: concert >= 8.4 ? -dir : concert < 1.6 ? dir : concert < 5 ? -1 : 1,
-      playing: p === 1,
-    };
+    return { x: 394, y: 200, playing: p === 1 };
   }
-  function drawMusician({ x, y, dir, playing, beat }) {
-    view.draw("shadow", () => still(shade), x - 11, y - 4);
-    sprite(
-      18,
-      playing ? "strum" : "bard",
-      x,
-      y,
-      dir,
-      Math.floor(playing ? beat * 8 : concert * 10),
-    );
+  function drawNotes({ x, y, playing }) {
     if (!playing) return;
     for (let i = 0; i < 4; i++) {
       const age = (concert - 1.6 - i * 0.42) % 1.68;
@@ -10045,7 +10420,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       );
     }
   }
-  function reactions(bodies, bard) {
+  function reactions(bodies, music) {
     const winner = bodies.find((a) => {
       const left = a.until - time;
       return (
@@ -10073,9 +10448,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           facing: winner.px < a.px ? -1 : 1,
           beat: time * 1.8,
         };
-      } else if (bard?.playing) {
-        const distance = Math.abs(bard.x - a.px);
-        const facing = bard.x < a.px ? -1 : 1;
+      } else if (music?.playing) {
+        const distance = Math.abs(music.x - a.px);
+        const facing = music.x < a.px ? -1 : 1;
         // Two partners step downstage. Their station stays reserved so a
         // snapshot reorder cannot move them to a different target mid-dance.
         const pair = dancers();
@@ -10088,13 +10463,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           if (!step) continue;
           const turning = concert > 7.1;
           const pace = step * step * (3 - 2 * step);
-          const shift = (bard.x - facing * 57 - a.px) * pace;
-          a.px += round(shift + 4 * pace * Math.sin(bard.beat * Math.PI));
+          const shift = clamp(music.x - facing * 57 - a.px, -18, 18) * pace;
+          a.px += round(shift + 4 * pace * Math.sin(music.beat * Math.PI));
           a.py += round(28 * Math.min(1, step * 2));
           a.response = {
             gesture: step < 1 ? "walk" : "clap",
             facing: turning ? -facing : facing,
-            beat: bard.beat,
+            beat: music.beat,
           };
         } else {
           const start = 1.8 + distance / 145 + (facing < 0 ? 2.4 : 0);
@@ -10104,7 +10479,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             concert > start &&
             concert < start + 2.3
           )
-            a.response = { gesture: "clap", facing, beat: bard.beat };
+            a.response = { gesture: "clap", facing, beat: music.beat };
         }
       }
     }
@@ -10193,22 +10568,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     view.draw(map.background, () => still(map.background), 0, 0);
     layer(map.details);
     const crowd = [];
-    const bard = scene === "castle" ? musician(dt) : null;
-    const beat = window.sceneSound?.minstrel?.(!!bard?.playing && !paused);
-    if (bard) bard.beat = Math.max(0, beat ?? concert * 1.5);
+    const music = scene === "castle" ? musicBeat(dt) : null;
+    const beat = window.sceneSound?.minstrel?.(!!music?.playing && !paused);
+    if (music) music.beat = Math.max(0, beat ?? concert * 1.5);
     for (const a of agents.values()) {
       if (a.paper === (scene === "castle")) crowd.push(a);
-      if (bard && a.paper && a.home === "camp" && !a.roaming)
+      if (music && a.paper && a.home === "camp" && !a.roaming)
         a.wait = Math.max(a.wait, time + 1 + (a.seed % 13));
-      if (
-        dt &&
-        (a.bed != null || !a.messages[0]?.effect || (a.battle && a.path.length))
-      )
+      advanceEvent(a, a.paper === (scene === "castle"));
+      const current = a.messages[0];
+      if (dt && (!current || (current.effect === "hurt" && a.bed != null)))
         move(a, dt);
-      if (a.messages.length && a.until <= time) {
-        a.messages.shift();
-        a.until = a.messages.length ? time + 3.6 : 0;
-      }
       a.focus = a.key === (selected ?? hover);
       a.priority = a.focus
         ? 3
@@ -10219,8 +10589,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             : 0;
       a.rank = ((a.seed % 997) + Math.floor(time / 4) * 283) % 997;
     }
-    invasion(live.values());
-    rounds(dt);
+    if (scene === "front") {
+      invasion(live.values());
+      const age = time - general.start;
+      window.drawTownGeneral(view.draw, time, age < 2.2 ? general.pose : "idle", age);
+    }
     // Station users and recovering fighters reserve their spot before queues.
     const flexible = (a) =>
       !a.path.length &&
@@ -10232,7 +10605,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     crowd.sort(
       (a, b) =>
         Number(flexible(a)) - Number(flexible(b)) ||
-        b.priority - a.priority ||
         Number(!!a.path.length) - Number(!!b.path.length) ||
         a.seed - b.seed,
     );
@@ -10270,23 +10642,27 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       bodies.push(a);
     }
     const taken = [];
-    reactions(bodies, bard);
+    reactions(bodies, music);
     crossing();
     if (scene === "front") {
       startledFlock();
       drawInvasion(taken);
     } else {
-      spar(bodies, bard, taken);
+      spar(bodies, music);
       targets(bodies);
       for (const x of stations) taken.push([x + 14, 177, 21, 34]);
     }
-    for (const a of [...bodies].sort((a, b) => Number(a.focus) - Number(b.focus) || a.py - b.py))
-      drawHero(a);
-    if (scene === "front") {
-      drawNurse();
-      courier();
+    targetsOnScreen = [...bodies].sort((a, b) =>
+      Number(a.focus) - Number(b.focus) || a.py - b.py || a.seed - b.seed);
+    for (const a of targetsOnScreen)
+      drawHero(a, dt);
+    if (music) drawNotes(music);
+    for (const a of bodies) {
+      const cast = a.messages[0];
+      if (!cast?.target || paused) continue;
+      window.drawTownSkill(view.draw, cast.job, a.px, a.py,
+        cast.tx ?? cast.target.x, cast.ty ?? cast.target.y, time - cast.start);
     }
-    if (bard) drawMusician(bard);
     layer(map.foreground ?? []);
     for (const a of bodies) {
       if (a.bed != null || a.battle) health(a.px, a.py - 35, a.hp, 5, false);
@@ -10306,6 +10682,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         label(focused.name, "#ffe28a", focused.px, focused.py, taken, true);
       taken.push([focused.px - 7, focused.py - 50, 14, 12]);
     }
+    if (scene === "front" && general.showName)
+      label(tr("呆呆熊将军"), "#ffe28a", 195, 181, taken, true);
+    for (const a of bodies) {
+      const cast = a.messages[0];
+      if (!cast?.target || paused || time - cast.start > 1.85) continue;
+      if (a !== focused) drawSelection(a);
+      label(tr(skillNames[cast.job]), skillColors[cast.job], a.px, a.py, taken);
+    }
     for (const a of bodies.sort(
       (a, b) =>
         Number(!!b.status) - Number(!!a.status) || b.priority - a.priority,
@@ -10318,7 +10702,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if (budget <= 0) break;
       const msg = a.messages[0];
       if (
-        msg &&
+        msg?.text &&
         label(
           (a.paper ? tr("训练") + " " : "") + msg.text,
           msg.positive ? "#7dffd2" : "#ffa68c",
@@ -10331,6 +10715,52 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     view.finish();
   }
+  let targetsOnScreen = [];
+  function hitTest(event) {
+    const rect = world.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const scale = camera.width / rect.width;
+    const x = (event.clientX - rect.left) * scale;
+    const y = camera.top + (event.clientY - rect.top) * camera.height / rect.height;
+    const pad = event.pointerType === "touch" ? Math.min(12, 7 * scale) : 0;
+    let best = 1, picked = null;
+    for (const a of targetsOnScreen) {
+      if (agents.get(a.key) !== a) continue;
+      const score = ((x - a.px) / (13 + pad)) ** 2 + ((y - a.py + 14) / (18 + pad)) ** 2;
+      if (score <= best) {
+        best = score;
+        picked = a;
+      }
+    }
+    if (!picked && scene === "front" && x >= 167 && x <= 221 && y >= 116 && y <= 180)
+      return general;
+    return picked;
+  }
+  function bindSelection() {
+    let press = null;
+    world.addEventListener("pointermove", event => {
+      world.style.cursor = hitTest(event) ? "pointer" : "";
+    });
+    world.addEventListener("pointerdown", event => {
+      press = { x: event.clientX, y: event.clientY, actor: hitTest(event) };
+    });
+    world.addEventListener("pointercancel", () => { press = null; });
+    world.addEventListener("click", event => {
+      // Keep the identity under the finger even if the hero walks during a tap.
+      const down = press;
+      press = null;
+      if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 10) return;
+      const actor = down ? down.actor : hitTest(event);
+      if (actor === general && scene === "front") {
+        general.showName = !general.showName;
+        request();
+        return;
+      }
+      if (!actor || !targetsOnScreen.includes(actor) || agents.get(actor.key) !== actor) return;
+      const index = stats.findIndex((_, i) => actorAt(i) === actor);
+      if (index >= 0) document.dispatchEvent(new CustomEvent("townpick", { detail: index }));
+    });
+  }
   function request() {
     if (!frameId && visible && !document.hidden && view)
       frameId = requestAnimationFrame(frame);
@@ -10338,8 +10768,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   function frame(now) {
     frameId = 0;
     if (!visible || document.hidden) return;
-    if (paused || !last || now - last >= 32) {
-      const dt = paused || !last ? 0 : Math.min(0.12, (now - last) / 1000);
+    // Keep the 8–12 fps sprite animation smooth at about 20 scene paints/s.
+    if (paused || !last || now - last >= 48) {
+      const dt = paused || !last ? 0 : clamp((now - last) / 1000, 0, 0.05);
       time += dt;
       last = now;
       paint(dt);
@@ -10407,6 +10838,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         wake();
       }).observe(world);
     view = renderer(app);
+    bindSelection();
     request();
   }
   start().catch((error) => console.warn("Town unavailable", error));
@@ -10679,14 +11111,17 @@ function pixelMenu(select) {
 const syncLanguage = pixelMenu($("#language")),
   syncStrategy = pixelMenu($("#strategy"));
 
-function selectStrategy(index) {
+document.addEventListener("townpick", ({ detail: index }) => {
+  if (window.strategyPets?.hasActor?.(index)) selectStrategy(id === index ? -1 : index, false);
+});
+function selectStrategy(index, scrollToMap = true) {
   selectedTime = null;
   id = index;
   $("#strategy").value = id;
   page = 0;
   render();
   revealStrategy(index);
-  if (index >= 0 && window.strategyPets?.hasActor?.(index)) {
+  if (scrollToMap && index >= 0 && window.strategyPets?.hasActor?.(index)) {
     const map = $("#world");
     const rect = map.getBoundingClientRect();
     if (rect.bottom < 0.9 * rect.height || rect.top > innerHeight - 0.9 * rect.height)
@@ -10877,7 +11312,7 @@ function appendResident(row, label, actor, progress) {
   label.querySelector(".bot-title").after(meta);
 
   if (actor && profile) {
-    const action = profile.battle ? "出战" : destinations[actor.activity];
+    const action = profile.battle ? (profile.ordered === false ? "防守" : "出战") : destinations[actor.activity];
     const detail = [action && tr(action), ...(profile.equipment ?? [])]
       .filter(Boolean)
       .join("  ·  ");
@@ -10903,14 +11338,42 @@ function compareLifetime(a, b) {
   return Number(Number.isFinite(b)) - Number(Number.isFinite(a)) ||
     (descending ? b - a : a - b) || 0;
 }
+let rosterKey;
+const rosterRows = new Map();
+function updateStatuses(stats) {
+  for (const { i, runtime } of stats) {
+    const { button, title } = rosterRows.get(i);
+    if (!runtime) delete button.dataset.strategyState;
+    else if (button.dataset.strategyState !== runtime.state)
+      button.dataset.strategyState = runtime.state;
+    const next = [title, statusTitle(runtime)].filter(Boolean).join(" · ");
+    if (button.title !== next) button.title = next;
+  }
+}
 function renderRoster(all) {
+  const stats = standings(data, days, all.windows);
+  // Heartbeats change status titles independently of the ranking and menu.
+  const key = JSON.stringify([
+    document.documentElement.lang, paperView, days, descending, id, data.keys,
+    data.rates?.[days], data.sizing,
+    stats.map(({ resident, total, settled, lifetime, name }) => {
+      const profile = profiles.get(resident?.key);
+      return [name, lifetime, total, settled, resident, profile?.color, profile?.battle,
+        profile?.ordered, profile?.equipment];
+    }),
+  ]);
+  if (key === rosterKey) {
+    updateStatuses(stats);
+    return;
+  }
+  rosterKey = undefined;
+  rosterRows.clear();
   $("#rank").textContent = tr("总收益 U") + (descending ? " ↓" : " ↑");
   const list = $("#list");
   const offset = list.scrollTop;
   const focus = list.contains(document.activeElement)
     ? document.activeElement.dataset.key
     : null;
-  const stats = standings(data, days, all.windows);
   const ranked = stats
     .slice()
     .sort(
@@ -10968,8 +11431,6 @@ function renderRoster(all) {
       b.onpointerleave = () => pets.highlight?.(-1);
     }
     label.append(element("span", name, "bot-title"));
-    const rt = stat.runtime;
-    if (rt) b.dataset.strategyState = rt.state;
     const sz = sizing[i];
     if (Number.isFinite(sz?.factor)) {
       // Applied live multiplier; disabled bots are zero and excluded from normalization.
@@ -11043,7 +11504,6 @@ function renderRoster(all) {
       xpText,
       tr("活跃度") + " ×" + stat.activity.toFixed(2),
       stat.liveEnabled ? "" : "💀 " + tr("实盘已关闭"),
-      statusTitle(rt),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -11054,6 +11514,7 @@ function renderRoster(all) {
       metric("profit", lifetime, leaders),
     );
     appendResident(b, label, stat.resident, progress);
+    rosterRows.set(i, { button: b, title: b.title });
     if (profiles.get(stat.resident?.key)) b.setAttribute("aria-expanded", String(id === i));
     b.onclick = () => selectStrategy(id === i ? -1 : i);
     rows.append(b);
@@ -11064,6 +11525,7 @@ function renderRoster(all) {
       ),
     );
   }
+  updateStatuses(stats);
   list.textContent = "";
   list.append(rows);
   list.closest(".ranking").classList.add("unified");
@@ -11080,7 +11542,9 @@ function renderRoster(all) {
   menu.append(...options);
   menu.value = id;
   syncStrategy(stats);
+  rosterKey = key;
 }
+let chartRows = [], chartKey, chartStamp;
 function render() {
   if (!data) return;
   const all = {};
@@ -11119,14 +11583,25 @@ function render() {
       return item;
     }),
   );
-  series = buildSeries(all.windows);
-  let total = 0;
-  points = view.windows
-    .slice()
-    .reverse()
-    .map((r) => [r[0], (total += r[6])]);
-  setTotal(total, points.length > 0, true);
-  draw();
+  const key = JSON.stringify([paperView, days, id, data.keys, document.documentElement.lang,
+    data.names.map((_, i) => strategyInk(i, null))]);
+  const changed = key !== chartKey || chartRows.length !== all.windows.length ||
+    all.windows.some((row, i) => row[0] !== chartRows[i][0] ||
+      row[1] !== chartRows[i][1] || row[6] !== chartRows[i][6]);
+  if (changed) {
+    series = buildSeries(all.windows);
+    let total = 0;
+    points = view.windows
+      .slice()
+      .reverse()
+      .map((r) => [r[0], (total += r[6])]);
+    setTotal(total, points.length > 0, true);
+  }
+  // A newer clock moves the x-axis even when no settlements have arrived.
+  if (changed || chartStamp !== data.ts || drawnTime !== selectedTime) draw();
+  chartKey = key;
+  chartStamp = data.ts;
+  chartRows = all.windows;
   table();
 }
 function table() {
@@ -11213,32 +11688,37 @@ const canvas = $("#plot canvas");
 const chartLeft = 49, chartRight = 15;
 const totalInk = "#f4c67d";
 const slider = $("#scrub");
-let selectedTime = null;
+let selectedTime = null, drawnTime;
 document.fonts?.ready.then(() => draw());
 let chartFrame = 0,
   chartTimer = 0;
 const chartFrameDelay = 1000 / 12;
 const boardPaused = () => document.documentElement.classList.contains("paused");
+const chartBase = document.createElement("canvas");
+let chartVisible = !window.IntersectionObserver, paintPulse;
+if (window.IntersectionObserver) {
+  new IntersectionObserver(([entry]) => {
+    chartVisible = entry.isIntersecting;
+    if (chartVisible) scheduleChartPulse();
+    else cancelChartPulse();
+  }).observe(canvas);
+}
+function canPulse() {
+  return chartVisible && !reduceMotion?.matches && !document.hidden && !boardPaused();
+}
 function cancelChartPulse() {
   if (chartFrame) cancelAnimationFrame(chartFrame);
   if (chartTimer) clearTimeout(chartTimer);
   chartFrame = chartTimer = 0;
 }
 function scheduleChartPulse() {
-  if (
-    chartFrame ||
-    chartTimer ||
-    reduceMotion?.matches ||
-    document.hidden ||
-    boardPaused()
-  )
-    return;
+  if (chartFrame || chartTimer || !paintPulse || !canPulse()) return;
   chartTimer = setTimeout(() => {
     chartTimer = 0;
-    if (document.hidden || boardPaused()) return;
+    if (!canPulse()) return;
     chartFrame = requestAnimationFrame((ts) => {
       chartFrame = 0;
-      draw(ts);
+      if (canPulse()) paintPulse?.(ts);
     });
   }, chartFrameDelay);
 }
@@ -11278,20 +11758,23 @@ function valueAt(pts, t) {
   return settlementAt(pts, t)?.[1] ?? 0;
 }
 function curvePointAt(pts, cum, dist) {
-  for (let i = 1; i < cum.length; i++) {
-    if (dist <= cum[i]) {
-      const span = cum[i] - cum[i - 1];
-      const ratio = span > 0 ? (dist - cum[i - 1]) / span : 0;
-      return [
-        pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * ratio,
-        pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * ratio,
-      ];
-    }
+  let lo = 1, hi = cum.length - 1;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (cum[mid] < dist) lo = mid + 1;
+    else hi = mid;
   }
-  return pts[pts.length - 1];
+  const span = cum[lo] - cum[lo - 1];
+  const ratio = span > 0 ? (dist - cum[lo - 1]) / span : 0;
+  return [
+    pts[lo - 1][0] + (pts[lo][0] - pts[lo - 1][0]) * ratio,
+    pts[lo - 1][1] + (pts[lo][1] - pts[lo - 1][1]) * ratio,
+  ];
 }
-function draw(ts) {
+function draw() {
   if (!data) return;
+  cancelChartPulse();
+  paintPulse = null;
   const last = data.ts;
   const first = series.length
     ? Math.max(
@@ -11300,6 +11783,7 @@ function draw(ts) {
       )
     : last - 1;
   if (!points.length || selectedTime < first) selectedTime = null;
+  drawnTime = selectedTime;
   const t = selectedTime === null ? last : Math.min(selectedTime, last);
   slider.min = first;
   slider.max = last;
@@ -11317,7 +11801,7 @@ function draw(ts) {
   else if (!totalFrame) paintTotal(v, points.length > 0);
   slider.setAttribute(
     "aria-valuetext",
-    date(t) + " " + $("#total").textContent + " U",
+    date(t) + " " + (points.length ? signed(v) : "—") + " U",
   );
   const w = canvas.clientWidth,
     h = canvas.clientHeight,
@@ -11338,7 +11822,6 @@ function draw(ts) {
   ctx.fillStyle = "#d5c5ae";
 
   if (!points.length) {
-    cancelChartPulse();
     ctx.textAlign = "center";
     ctx.fillText(tr("暂无已结算收益"), w / 2, h / 2);
     return;
@@ -11425,8 +11908,29 @@ function draw(ts) {
       neonNode(ctx, pts[i][0], pts[i][1], ink, 2.6);
   }
   if (!layered && selectedTime === null && !reduceMotion?.matches && !boardPaused()) {
-    drawChartPulse(ctx, curve, pts, ink, ts, top, bottom);
-  } else cancelChartPulse();
+    // Freeze the grid and traces to avoid layout reads and path rebuilds during pulses.
+    if (chartBase.width !== pixelWidth || chartBase.height !== pixelHeight) {
+      chartBase.width = pixelWidth;
+      chartBase.height = pixelHeight;
+    }
+    const base = chartBase.getContext("2d");
+    base.clearRect(0, 0, pixelWidth, pixelHeight);
+    base.drawImage(canvas, 0, 0);
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++)
+      cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const end = pts[pts.length - 1];
+    paintPulse = (ts) => {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, pixelWidth, pixelHeight);
+      ctx.drawImage(chartBase, 0, 0);
+      ctx.restore();
+      drawChartPulse(ctx, curve, pts, cum, ink, ts, top, bottom);
+      neonNode(ctx, end[0], end[1], ink, 5, true);
+    };
+    scheduleChartPulse();
+  }
   const cursor = x(t);
   if (selectedTime !== null) {
     ctx.fillStyle = "#071421cc";
@@ -11526,10 +12030,7 @@ function neonNode(ctx, x, y, ink, radius, halo = false) {
   ctx.stroke();
   ctx.restore();
 }
-function drawChartPulse(ctx, curve, pts, ink, ts, top, bottom) {
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++)
-    cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+function drawChartPulse(ctx, curve, pts, cum, ink, ts, top, bottom) {
   const totalLen = cum[cum.length - 1];
   const cycle = 3400;
   const head = (((ts || performance.now()) % cycle) / cycle) * (totalLen + 120) - 60;
@@ -11565,7 +12066,9 @@ function drawChartPulse(ctx, curve, pts, ink, ts, top, bottom) {
   scheduleChartPulse();
 }
 function seek(ts) {
-  selectedTime = ts >= data.ts ? null : ts;
+  const next = ts >= data.ts ? null : ts;
+  if (next === selectedTime) return;
+  selectedTime = next;
   draw();
 }
 slider.oninput = () => seek(+slider.value);
@@ -11585,6 +12088,7 @@ canvas.onpointerleave = (e) => {
 };
 if (window.ResizeObserver) new ResizeObserver(() => draw()).observe(canvas);
 else window.addEventListener("resize", () => draw());
+reduceMotion?.addEventListener?.("change", () => draw());
 $("#strategy").onchange = (e) => selectStrategy(+e.target.value);
 for (const b of document.querySelectorAll("nav button"))
   b.onclick = () => {
@@ -11603,11 +12107,8 @@ $("#next").onclick = () => {
   page++;
   table();
 };
-// Compare the full snapshot, not the filtered list. A ranking change or a period
-// switch must never generate a new settlement.
-let outcomeTimer,
-  knownResults = null,
-  lastReplay = null;
+// Live results are driven by scene receipts. This path only handles manual replays.
+let outcomeTimer, lastReplay = null;
 function resultKey(row) {
   return JSON.stringify([
     data.keys?.[row[1]] ?? data.names[row[1]],
@@ -11616,7 +12117,8 @@ function resultKey(row) {
     row[3],
   ]);
 }
-function playResult(row, mode = "回放") {
+function playResult(row) {
+  const mode = "回放";
   const [ts, i, , , , , profit] = row;
   const name = data.names[i];
   const play = () => {
@@ -11625,7 +12127,6 @@ function playResult(row, mode = "回放") {
     const effect = profit<0?"hurt":stake>0 && profit>=stake*.3?"chest":"loot";
     window.strategyPets?.result(name,profit,date(ts),mode,effect,i);
   };
-  if (mode !== "回放") return play();
   selectScene($("#front-tab"));
   lastReplay = resultKey(row);
   const map = $("#world");
@@ -11651,23 +12152,6 @@ $("#replay").onclick = () => {
   );
   playResult(view.windows[(previous + 1) % view.windows.length]);
 };
-function announceResults() {
-  if (paperView) return;
-  const current = new Set(data.windows.map(resultKey));
-  if (knownResults === null) {
-    if (
-      view.windows.length &&
-      !document.documentElement.classList.contains("paused")
-    )
-      playResult(view.windows[0], "首屏");
-  } else {
-    const fresh = data.windows.filter(
-      (row) => !knownResults.has(resultKey(row)) && row[0] >= data.ts - 120,
-    );
-    for (const row of fresh.reverse()) playResult(row, "新结算");
-  }
-  knownResults = current;
-}
 const DONATIONS = {
   predict: {
     label: "BSC USDT",
@@ -11777,7 +12261,7 @@ function selectScene(tab) {
     paperView = castle;
     id = -1;
     page = 0;
-    selectedTime = lastReplay = knownResults = null;
+    selectedTime = lastReplay = null;
     $("#list").scrollTop = 0;
     if (snapshotData) {
       data = sceneData(snapshotData, castle);
@@ -11811,8 +12295,10 @@ function sceneCounts(town) {
   const paper = visible.filter(a => a.paper).length;
   $("#town-live-count").textContent = town ? visible.length - paper : "—";
   $("#town-paper-count").textContent = town ? paper : "—";
-  const fighters = visible.filter(a => !a.paper && profiles.get(a.key).battle).length;
-  $("#raid-count").textContent = fighters ? fighters + " " + tr("出战") : tr("待命");
+  const fighters = visible.filter(a => !a.paper && profiles.get(a.key).battle);
+  $("#raid-count").textContent = !fighters.length ? tr("待命")
+    : fighters.every(a => profiles.get(a.key).ordered === false) ? tr("全员防守")
+    : fighters.length + " " + tr("出战");
 }
 
 document.addEventListener("raidexpired", () => {
@@ -11836,7 +12322,6 @@ function display(snapshot) {
   window.ElysionTown?.sync(snapshot);
   sceneCounts(snapshot.town);
   render();
-  announceResults();
   const ver = $("#version");
   if (ver) {
     const v = typeof snapshot.version === "string" ? snapshot.version : "";
@@ -11898,7 +12383,7 @@ try {
 }
 setInterval(() => {
   if (!document.hidden) refresh();
-}, 15000);
+}, 25000);
 document.addEventListener("boardmotion", () => {
   if (boardPaused()) cancelChartPulse();
   else draw();
@@ -11907,7 +12392,7 @@ document.onvisibilitychange = () => {
   if (document.hidden) cancelChartPulse();
   else {
     refresh();
-    draw();
+    scheduleChartPulse();
   }
 };
 })();
