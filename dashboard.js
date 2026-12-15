@@ -4871,6 +4871,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     未成交: ["Unfilled", "未約定"],
     部分成交: ["Partial", "一部約定"],
     "已成交·停单": ["Filled · stopped", "約定・発注停止"],
+    挂卖中: ["Sell order open", "売り注文中"],
+    持仓待卖: ["Awaiting sale", "売却待ち"],
     被拒绝: ["Rejected", "拒否"],
     已过期: ["Expired", "期限切れ"],
     所选时段暂无记录: [
@@ -11822,6 +11824,8 @@ const STATUS_LABELS = {
   insufficient_daily_budget: "今日预算不足一笔",
   working_orders: "挂单",
   lp_working: "挂单",
+  lp_exit: "挂卖中",
+  lp_inventory: "持仓待卖",
   holding: "持仓",
   lp_filled: "已成交·停单",
   running: "运行中",
@@ -12069,7 +12073,7 @@ function renderRoster(all) {
       b.onpointerleave = () => pets.highlight?.(-1);
     }
     label.append(element("span", name, "bot-title"));
-    if (stat.runtime && (["lp_working", "lp_filled"].includes(stat.runtime.reason) ||
+    if (stat.runtime && (["lp_working", "lp_filled", "lp_exit", "lp_inventory"].includes(stat.runtime.reason) ||
         !["online", "active", "guard"].includes(stat.runtime.state))) {
       const chip = element(
         "span",
