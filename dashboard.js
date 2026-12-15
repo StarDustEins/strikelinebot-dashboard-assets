@@ -4873,6 +4873,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     暂无结算: ["Unsettled", "未決済"],
     回放: ["Replay", "再生"],
     当前连胜: ["Win streak", "連勝中"],
+    当前连败: ["Loss streak", "連敗中"],
+    连续胜负达到三场时显示: ["Shown after 3 consecutive wins or losses", "3連勝・3連敗以上で表示"],
     新结算: ["New result", "新規決済"],
   };
   const selector = document.getElementById("language");
@@ -7390,7 +7392,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         box(u, v, 1, 2, ink);
       }
     }
-    // Blocky charcoal nose, two tawny muzzle pads and a white canine on each side.
+    // A dark, downturned mouth opens into a roar under the tawny muzzle.
     oval(face, y + 5 + jaw, 6, 4, ink);
     oval(face, y + 6 + jaw, 5, 3, honey);
     oval(face, y + 5, 7, 4, honey);
@@ -7398,12 +7400,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     stamp(box, face - 4, y + 1, [
       ".kkkkkkk.", "kmmnnnnnk", ".kkkkkkk.", "..kkkkk..", ".ooohhoo.",
     ]);
-    box(face - 5, y + 6, 11, 2 + jaw, ink);
-    box(face - 3, y + 6, 7, 1, ink);
-    for (const s of [-1, 1]) {
-      box(face + s * 4 - 1, y + 6, 2, 2, "#fff3cc");
-      box(face + s * 4, y + 8, 1, 1, light);
-    }
+    box(face - 4, y + 6, 9, 1 + jaw, ink);
+    for (const s of [-1, 1]) box(face + s * 4 - 1, y + 7, 2, 1, ink);
     if (jaw) box(face - 2, y + 6 + jaw, 5, Math.min(2, jaw), "#ec5650");
   }
 
@@ -11000,7 +10998,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (focused) {
       drawSelection(focused);
       if (focused.key === selected)
-        label(focused.name, "#ffe28a", focused.px, focused.py, taken, true);
+        label(focused.name, focused.color, focused.px, focused.py, taken, true);
       taken.push([focused.px - 7, focused.py - 50, 14, 12]);
     }
     if (scene === "front" && general.showName)
@@ -11013,7 +11011,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     for (const a of casters) {
       if (a !== focused) drawSelection(a);
       if (a.key !== selected)
-        label(a.name, "#ffe28a", a.px, a.py, taken, true);
+        label(a.name, a.color, a.px, a.py, taken, true);
       taken.push([a.px - 7, a.py - 50, 14, 12]);
     }
     for (const a of casters) {
@@ -11451,16 +11449,17 @@ const syncLanguage = pixelMenu($("#language")),
   syncStrategy = pixelMenu($("#strategy"));
 
 document.addEventListener("townpick", ({ detail: index }) => {
-  if (window.strategyPets?.hasActor?.(index)) selectStrategy(id === index ? -1 : index, false);
+  if (window.strategyPets?.hasActor?.(index)) selectStrategy(id === index ? -1 : index, "scene");
 });
-function selectStrategy(index, scrollToMap = true) {
+function selectStrategy(index, source = "picker") {
   selectedTime = null;
   id = index;
   $("#strategy").value = id;
   page = 0;
   render();
+  if (source === "ranking") return;
   revealStrategy(index);
-  if (scrollToMap && index >= 0 && window.strategyPets?.hasActor?.(index)) {
+  if (source === "picker" && index >= 0 && window.strategyPets?.hasActor?.(index)) {
     const map = $("#world");
     const rect = map.getBoundingClientRect();
     if (rect.bottom < 0.9 * rect.height || rect.top > innerHeight - 0.9 * rect.height)
@@ -11555,6 +11554,7 @@ function standings(snapshot, period, windows) {
     const resident = snapshot.trainees?.[i] ?? residents.get(i);
     const sz = snapshot.sizing?.[i];
     const runtime = snapshot.runtime?.[i];
+    const combo = snapshot.combos?.[i] ?? snapshot.win_streaks?.[i] ?? 0;
     // A temporary guard can keep a hero off the field without retiring it.
     const running = !runtime?.state || ["online", "active", "guard"].includes(runtime.state);
     return {
@@ -11564,6 +11564,7 @@ function standings(snapshot, period, windows) {
       resident,
       boost: sz?.factor,
       roi: snapshot.roi?.[i],
+      combo: Math.abs(combo) >= 3 ? combo : null,
       runtime: snapshot.runtime?.[i] || null,
       entry,
       win,
@@ -11579,12 +11580,13 @@ function standings(snapshot, period, windows) {
   }
   // Compare ratios before display rounding. Remove floating point noise from P&L.
   const active = stats.filter(stat => stat.liveEnabled);
-  const columns = ["boost", "roi", "entry", "win", "lifetime"];
+  const columns = ["boost", "roi", "entry", "win", "combo", "lifetime"];
   for (const stat of stats) stat.leaders = [];
   for (const key of columns) {
     let best = -Infinity;
     for (const stat of active)
       if (Number.isFinite(stat[key])) best = Math.max(best, stat[key]);
+    if (key === "combo" && best < 0) continue;
     for (const stat of active)
       if (stat[key] === best && Number.isFinite(best)) stat.leaders.push(key);
   }
@@ -11662,7 +11664,7 @@ function renderRoster(all) {
   // Heartbeats change status titles independently of the ranking and menu.
   const key = JSON.stringify([
     document.documentElement.lang, paperView, days, descending, id, data.keys,
-    data.rates?.[days], data.sizing, data.roi, stats.map(s => s.liveEnabled),
+    data.rates?.[days], data.sizing, data.roi, stats.map(s => [s.liveEnabled, s.combo]),
     stats.map(({ resident, total, settled, lifetime, name }) => {
       const profile = profiles.get(resident?.key);
       return [name, lifetime, total, settled, resident, profile?.color, profile?.battle,
@@ -11709,6 +11711,13 @@ function renderRoster(all) {
     if (key === "roi") {
       item.title = tr("累计投资收益率");
       item.append(element("b", Number.isFinite(value) ? value.toFixed(2) + "%" : "—"));
+    } else if (key === "combo") {
+      if (value != null) {
+        const wins = value > 0;
+        item.classList.add(wins ? "combo-win" : "combo-loss", "glow-" + streakTier(Math.abs(value)));
+        item.title = (wins ? tr("当前连胜") : tr("当前连败")) + " × " + Math.abs(value);
+      }
+      item.append(element("b", value == null ? "—" : (value > 0 ? "+" : "") + value));
     } else if (key === "profit") {
       item.append(element("b", Number.isFinite(value) ? totalFormat.format(value) : "—", color(value)));
     } else {
@@ -11803,12 +11812,13 @@ function renderRoster(all) {
       metric("roi", stat.roi, leaders),
       metric("entry", [entered, opportunities], leaders),
       metric("win", [wins, closed], leaders),
+      metric("combo", stat.combo, leaders),
       metric("profit", lifetime, leaders),
     );
     appendResident(b, stat.resident);
     rosterRows.set(i, { button: b, title: b.title });
     if (profiles.get(stat.resident?.key)) b.setAttribute("aria-expanded", String(id === i));
-    b.onclick = () => selectStrategy(id === i ? -1 : i);
+    b.onclick = () => selectStrategy(id === i ? -1 : i, "ranking");
     rows.append(b);
   }
   updateStatuses(stats);
@@ -11856,9 +11866,11 @@ function render() {
     ["胜率", percent(fraction(wins, closed))],
   ];
   if (id !== -1) {
-    const streak = (data.win_streaks || [])[id] || 0;
+    const run = data.combos?.[id] ?? data.win_streaks?.[id] ?? 0;
+    const streak = Math.abs(run);
     const tier = streakTier(streak);
-    stats.push([tr("当前连胜"), tier ? "🔥x " + streak : String(streak), tier]);
+    stats.push([run < 0 ? tr("当前连败") : tr("当前连胜"),
+      tier && run > 0 ? "🔥x " + streak : String(streak), run > 0 ? tier : 0]);
   }
   $("#metrics").textContent = "";
   $("#metrics").append(
@@ -12520,6 +12532,7 @@ function sceneData(snapshot, paper) {
     lifetime: stats.map(s => s.lifetime),
     roi: stats.map(s => s.roi),
     win_streaks: stats.map(s => s.streak),
+    combos: stats.map(s => s.combo ?? s.streak ?? 0),
     runtime: stats.map(s => s.runtime),
     sizing: stats.map(s => ({ factor: s.factor })),
     rates: Object.fromEntries([1, 7, 30].map(d => [d, stats.map(s => s.rates?.[d])])),
