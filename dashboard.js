@@ -4753,9 +4753,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     已下单: ["Order placed", "発注済み"],
     英雄Bot排行: ["Hero Bot Rankings", "英雄Botランキング"],
     英雄Bot: ["Hero Bot", "英雄Bot"],
-    下注额: ["Stake", "賭け額"],
-    "累计已结算下注额 (U)": ["Total settled stake (U)", "累計確定賭け額 (U)"],
-    累计已结算下注额: ["Total settled stake", "累計確定賭け額"],
+    下注额: ["Bet Size", "賭け額"],
+    "当前单笔/单窗下注额度": ["Current bet size per order/window", "現在の1回あたりの賭け額"],
     累计投资收益率: ["Lifetime return on investment", "累積投資収益率"],
     暂无在岗英雄: ["No active heroes", "活動中の英雄はいません"],
     策略: ["Strategy", "戦略"],
@@ -11736,7 +11735,8 @@ function standings(snapshot, period, windows) {
       liveEnabled: running && sz?.live_enabled !== false && !sz?.entries_paused,
       resident,
       boost: sz?.factor,
-      stake: snapshot.stake?.[i],
+      bet: snapshot.bet?.[i],
+      betAmount: snapshot.bet?.[i]?.amount,
       roi: snapshot.roi?.[i],
       combo: Math.abs(combo) >= 3 ? combo : null,
       runtime: snapshot.runtime?.[i] || null,
@@ -11754,7 +11754,7 @@ function standings(snapshot, period, windows) {
   }
   // Compare ratios before display rounding. Remove floating point noise from P&L.
   const active = stats.filter(stat => stat.liveEnabled);
-  const columns = ["boost", "roi", "stake", "entry", "win", "combo", "lifetime"];
+  const columns = ["boost", "roi", "betAmount", "entry", "win", "combo", "lifetime"];
   for (const stat of stats) stat.leaders = [];
   for (const key of columns) {
     let best = -Infinity;
@@ -11838,7 +11838,7 @@ function renderRoster(all) {
   // Heartbeats change status titles independently of the ranking and menu.
   const key = JSON.stringify([
     document.documentElement.lang, paperView, days, descending, id, data.keys,
-    data.rates?.[days], data.sizing, data.roi, data.stake, stats.map(s => [s.liveEnabled, s.combo]),
+    data.rates?.[days], data.sizing, data.roi, data.bet, stats.map(s => [s.liveEnabled, s.combo]),
     stats.map(({ resident, total, settled, lifetime, name }) => {
       const profile = profiles.get(resident?.key);
       return [name, lifetime, total, settled, resident, profile?.color, profile?.battle,
@@ -11878,14 +11878,20 @@ function renderRoster(all) {
   const options = [new Option(tr("全部策略"), -1)];
   function metric(key, value, leaders = []) {
     const item = element("span", "", "metric metric-" + key);
-    if (leaders.includes(key === "profit" ? "lifetime" : key)) {
+    const leaderKey = key === "profit" ? "lifetime" : key === "bet" ? "betAmount" : key;
+    if (leaders.includes(leaderKey)) {
       item.classList.add("leader");
       item.append(element("span", "NO.1", "badge"));
     }
-    if (key === "stake") {
-      item.title = tr("累计已结算下注额");
+    if (key === "bet") {
+      item.title = tr("当前单笔/单窗下注额度");
       item.append(
-        element("b", Number.isFinite(value) ? value.toFixed(2) : "—"),
+        element(
+          "b",
+          value && Number.isFinite(value.amount)
+            ? +value.amount.toFixed(2) + (value.shares ? " " + tr("份") : "")
+            : "—",
+        ),
       );
     } else if (key === "roi") {
       item.title = tr("累计投资收益率");
@@ -11988,7 +11994,7 @@ function renderRoster(all) {
     }
     b.append(
       label,
-      metric("stake", stat.stake, leaders),
+      metric("bet", stat.bet, leaders),
       metric("roi", stat.roi, leaders),
       metric("entry", [entered, opportunities], leaders),
       metric("win", [wins, closed], leaders),
