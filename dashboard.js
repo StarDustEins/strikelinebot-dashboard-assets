@@ -6026,6 +6026,133 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       draw("horizon/dust", dustSheet, target - 28, endY - 26, Math.floor((elapsed - 3) * 20 / 1.8));
     }
   };
+  // Small shared strips, drawn behind the actors. No full-screen texture uploads.
+  const weatherSheets = {
+    geese: () => build("geese", 16, 10, 8, ({ dot, line }, i) => {
+      const wing = round(3 * sin(i * PI / 4));
+      line(-5, -wing, 0, 0, "#24233d");
+      line(0, 0, 4, -wing, "#40344a");
+      dot(-2, 0, ink, 6);
+      dot(3, -1, ink, 2);
+      dot(5, -1, gold);
+    }),
+    meteor: () => build("meteor", 56, 24, 12, ({ dot, ball }, i) => {
+      const power = sin(PI * i / 11);
+      for (let j = 0; j < 48 * power; j++) {
+        const x = 21 - j, y = 7 - j * 0.33;
+        dot(x, y, j < 8 ? light : j < 24 ? "#97eeffcc" : "#7ba8ffa0");
+        if ((i + j) % 7 === 0) dot(x, y + 2, "#ffdaa48a");
+      }
+      ball(21, 7, round(4 * power), "#8ceaff55");
+      ball(21, 7, round(power), light);
+    }),
+    petals: () => build("petals", 10, 8, 10, ({ dot, line }, i) => {
+      const dx = round(2.5 * cos(i * PI / 5)), dy = round(2 * sin(i * PI / 5));
+      line(-dx, -dy, dx, dy, "#e87989", 2);
+      line(-dx, -dy, 0, 0, "#ffe7c4");
+      dot(dx, dy, "#ffabb4");
+    }),
+    sparks: () => build("sparks", 12, 14, 8, ({ dot, ball }, i) => {
+      const n = 1 + round(1.5 + 1.5 * cos(i * PI / 4));
+      ball(0, 0, n, "#ff562338");
+      dot(0, 0, "#ff7026", 1, n);
+      dot(0, 0, n > 2 ? light : gold);
+    }),
+    fireflies: () => build("fireflies", 14, 14, 16, ({ dot, ball }, i) => {
+      const n = round(5 * sin(PI * i / 16));
+      if (!n) return;
+      ball(0, 0, n, "#6bff9c33");
+      ball(0, 0, round(n / 2), "#b2ff8e60");
+      dot(0, 0, n >= 3 ? "#ffffb2" : "#beff9777", n > 4 ? 2 : 1);
+    }),
+    rain: () => build("rain", 20, 16, 12, ({ line, dot }, i) => {
+      if (i < 2) {
+        line(-2, 4, 1, -5, i ? "#a9defa66" : "#c9eaff91");
+        dot(-2, 5, "#e9ffffaa");
+        return;
+      }
+      const r = i - 2, c = i < 7 ? "#bff2ffc0" : "#9adcf868";
+      for (const side of [-1, 1]) {
+        if (r < 4) dot(side * (r + 1), -3 + abs(r - 2), c);
+        dot(side * r, 0, c);
+        dot(side * round(r * 0.6) - 1, 1, c, 3);
+      }
+    }),
+  };
+  const duration = { geese: 16, meteor: 4, petals: 12, sparks: 10, fireflies: 16, rain: 14 };
+  window.createTownWeather = (random = Math.random) => {
+    let start = 3 + random() * 6, last, event;
+    function choose(scene, air) {
+      const choices = [
+        air.sun ? "geese" : "meteor",
+        scene === "front" ? "sparks" : air.sun ? "petals" : "fireflies",
+        "rain",
+      ].filter(k => k !== last);
+      const kind = choices[Math.floor(random() * choices.length)];
+      const seeds = Array.from({ length: 26 }, () => [random(), random(), random()]);
+      last = kind;
+      return { scene, kind, seeds, dir: random() < 0.5 ? 1 : -1 };
+    }
+    return (draw, time, scene, air, skyPass) => {
+      if (time < start) return;
+      if (!event) {
+        event = choose(scene, air);
+        start = time;
+      }
+      const { kind, seeds, dir } = event;
+      const age = time - start, span = duration[kind];
+      if (scene !== event.scene || age >= span) {
+        start = time + (scene !== event.scene ? 3 : 24) + random() * 25;
+        event = null;
+        return;
+      }
+      if (skyPass !== (kind === "geese" || kind === "meteor")) return;
+      const put = (x, y, frame) => draw("weather/" + kind, weatherSheets[kind],
+        round(dir === 1 ? x : 640 - x), round(y), Math.floor(frame), dir);
+      if (kind === "geese") {
+        const lead = -18 + age * 49;
+        for (let i = 0; i < 7; i++) {
+          const rank = Math.ceil(i / 2);
+          put(lead - rank * 15 - seeds[i][0] * 4, 72 + seeds[0][1] * 14 +
+            (i % 2 ? 1 : -1) * rank * 4 + 3 * sin(age + i * 0.24),
+            age * 6 + seeds[i][2] * 8);
+        }
+      } else if (kind === "meteor") {
+        for (let i = 0; i < 3; i++) {
+          const [u, v, delay] = seeds[i], p = (age - i * 1.2 - delay * 0.45) / 0.95;
+          if (p >= 0 && p < 1) put(50 + u * 330 + 132 * p, 42 + v * 16 + 44 * p, p * 12);
+        }
+      } else if (kind === "rain") {
+        // Stagger each shower and align the ripple with the tip of its drop.
+        for (const [u, v, delay] of seeds) {
+          const t = age - delay * 1.8, cycle = 1.25 + v * 0.5;
+          if (t < 0 || Math.floor(t / cycle) * cycle + delay * 1.8 + cycle > span) continue;
+          const p = (t % cycle) / cycle;
+          const x = (u * 640 + Math.floor(t / cycle) * 137) % 640;
+          const y = 252 + v * 51;
+          if (p < 0.73) {
+            const fall = (y - 48) * (1 - p / 0.73);
+            put(x - 8 + fall / 3, y - 13 - fall, u * 2);
+          } else put(x - 10, y - 8, 2 + 10 * (p - 0.73) / 0.27);
+        }
+      } else {
+        for (const [u, v, delay] of seeds) {
+          const p = (age / span - delay * 0.45) / 0.55;
+          if (p < 0 || p >= 1) continue;
+          const wave = age * 1.8 + u * 32;
+          if (kind === "petals") {
+            put(u * 610 - 80 + p * 230 + sin(wave) * 11, 57 + v * 40 + p * 132 +
+              6 * cos(wave), age * 8 + v * 10);
+          } else if (kind === "sparks") {
+            put(5 + u * 480 + p * 128 + 6 * sin(wave), 179 - 40 * v - p * 98, age * 8 + v * 8);
+          } else {
+            put(40 + u * 548 + 17 * sin(wave / 2), 151 + v * 75 + 9 * cos(wave), p * 48);
+          }
+        }
+      }
+    };
+  };
+
   // Use the render clock so hiding the tab or reducing motion also stops the flight.
   window.createSkyFlight = (random = Math.random) => {
     const species = ["dragon", "demon", "angel"];
@@ -6081,6 +6208,65 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // All static scenery and small looping texture strips share one logical pixel grid.
 (() => {
   "use strict";
+  const mix = (a, b, t) =>
+    "#" +
+    [1, 3, 5]
+      .map((i) =>
+        Math.round(
+          parseInt(a.slice(i, i + 2), 16) * (1 - t) +
+            parseInt(b.slice(i, i + 2), 16) * t,
+        )
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("");
+  // Beijing civil time, independent of the viewer's timezone. Each stop carries
+  // the daylight and warm rim strengths plus zenith, cloud, horizon and fog colors.
+  const midnight = [0, 0, "#080e30", "#233666", "#60829c", "#89aaba"];
+  const hours = [
+    [0, ...midnight],
+    [240, 0.03, 0.08, "#16183f", "#41477c", "#897494", "#b298ac"],
+    [315, 0.17, 0.52, "#423d79", "#9974a4", "#ec9693", "#ffccb1"],
+    [360, 0.38, 0.92, "#756491", "#ec9096", "#ffbc72", "#ffe6b1"],
+    [435, 0.77, 0.50, "#549acc", "#a4d2e5", "#ffda9a", "#fff2c8"],
+    [555, 0.95, 0.12, "#358ac9", "#89cfe6", "#c6e9eb", "#ffefc8"],
+    [720, 1, 0, "#267cbe", "#89d7f1", "#d1f3f3", "#fff8d9"],
+    [900, 0.94, 0.18, "#497fb7", "#94c6df", "#ffdea7", "#ffedc3"],
+    [1005, 0.74, 0.65, "#746494", "#e9967b", "#ffb957", "#ffdf92"],
+    [1080, 0.40, 1, "#48366c", "#ce5c77", "#ff874c", "#ffc67b"],
+    [1125, 0.16, 0.65, "#292158", "#74487e", "#df6675", "#f39b7b"],
+    [1200, 0.04, 0.17, "#131644", "#3d427e", "#796698", "#b68b9c"],
+    [1320, 0, 0, "#10143a", "#2d4276", "#5887a7", "#93b8c1"],
+    [1440, ...midnight],
+  ];
+  function atmosphere(minute, castle) {
+    const end = hours.findIndex(([at]) => at > minute);
+    const a = hours[end - 1], b = hours[end];
+    const t = (minute - a[0]) / (b[0] - a[0]);
+    const daylight = a[1] + (b[1] - a[1]) * t;
+    const twilight = a[2] + (b[2] - a[2]) * t;
+    const sky = (night, day, dusk) => mix(mix(night, day, daylight), dusk, twilight);
+    // The rift scatters warm light through smoke even after sunset.
+    function band(i, night, day, dusk, smoke) {
+      const clear = mix(a[i], b[i], t);
+      return castle ? clear : mix(clear, sky(night, day, dusk), smoke);
+    }
+    const sun = minute >= 360 && minute < 1080;
+    const arc = ((minute + 360) % 720) / 720;
+    const height = Math.sin(Math.PI * arc);
+    return {
+      daylight, twilight, sky, sun,
+      x: Math.round(96 + arc * 448),
+      y: Math.round(124 - 45 * height ** 0.75),
+      // Fade under the mountains before the opposite body rises in the east.
+      visibility: Math.min(1, height * (sun ? 15 : 5)),
+      zenith: band(3, "#0d0c20", "#4a3d51", "#321739", 0.83),
+      cloud: band(4, "#472035", "#bd6e58", "#9a2841", 0.74),
+      haze: band(5, "#a02f37", "#f98240", "#ff4825", 0.86),
+      mist: band(6, "#e55946", "#ffcc78", "#ff983c", 0.85),
+      light: sky("#c7f4ef", "#fffcd7", "#ffdb8d"),
+    };
+  }
   window.createTownMap = (
     minute = (Date.now() / 60000 + 480) % 1440,
     scene = "front",
@@ -6155,63 +6341,41 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       details.push({ x, y, frames, fps });
       c = saved;
     }
-    const mix = (a, b, t) =>
-      "#" +
-      [1, 3, 5]
-        .map((i) =>
-          round(
-            parseInt(a.slice(i, i + 2), 16) * (1 - t) +
-              parseInt(b.slice(i, i + 2), 16) * t,
-          )
-            .toString(16)
-            .padStart(2, "0"),
-        )
-        .join("");
-    const phase = (minute * PI) / 720,
-      altitude = -cos(phase);
-    const daylight = Math.min(1, Math.max(0, 0.5 + altitude * 2)),
-      twilight = Math.max(0, 1 - 3 * Math.abs(altitude));
-    const sky = (night, day, dusk) =>
-      mix(mix(night, day, daylight), dusk, twilight);
-    // Backlight the valley. Keep the same silhouette through every hour.
-    const haze = castle
-        ? sky("#748fa4", "#ffe7ac", "#ffa45e")
-        : sky("#a0494b", "#f99558", "#ff5333"),
-      zenith = castle
-        ? sky("#090f33", "#398ece", "#5e437f")
-        : sky("#100e24", "#504255", "#311b3d"),
-      mist = castle
-        ? sky("#87acbc", "#fff2ce", "#ffd3a0")
-        : sky("#dc6551", "#ffdd88", "#ffa84c"),
-      light = sky("#c7f4ef", "#fff8c9", "#ffdf92");
+    const air = atmosphere(((minute % 1440) + 1440) % 1440, castle);
+    const { sky, daylight, twilight, haze, zenith, cloud, mist, light } = air;
     box(0, 0, 640, 56, zenith);
-    gradient(
-      56,
-      104,
-      zenith,
-      castle
-        ? sky("#233566", "#92d8ed", "#e07b89")
-        : sky("#402137", "#c67b65", "#ad3646"),
-      haze,
-      mist,
-    );
-    c.globalAlpha = 1 - daylight;
+    gradient(56, 104, zenith, cloud, haze, mist);
+    c.globalAlpha = Math.max(0, 1 - 2.4 * daylight);
     for (let j = 0; j < 214; j++)
       star(r(640), 56 + r(75), j % 27 ? 0 : 1, "#defff5");
     c.globalAlpha = 1;
-    const solarX = round((castle ? 286 : 369) - 28 * sin(phase)),
-      solarY = round(121 - Math.abs(altitude) * 35);
-    for (let j = 1; j <= 24; j++)
-      circle(solarX, solarY, 16 + 4 * j, 16 + 3 * j, light + "09");
-    circle(solarX, solarY, 19, 19, light + "33");
-    circle(solarX, solarY, 16, 16, light);
-    if (altitude < -0.05)
-      for (const [x, y, w] of [
-        [-6, 5, 4],
-        [5, -7, 3],
-        [8, 2, 2],
-      ])
-        circle(solarX + x, solarY + y, w, w, "#78a9be44");
+    const { x, y, sun, visibility } = air;
+    const disc = sun ? mix("#fffde4", "#ffba58", twilight) : "#d6f5ff";
+    c.globalAlpha = visibility;
+    for (let j = 1; j <= 20; j++)
+      circle(x, y, 16 + 4 * j, 16 + 2 * j, disc + (sun ? "0c" : "07"));
+    if (sun) {
+      // Shafts broaden away from the sun, behind the ridges and treetops.
+      for (const slope of [-2.5, -1.7, -1.46, 0.9, 1.4, 2.7]) {
+        for (let d = 9; d < 78; d++) {
+          c.globalAlpha = visibility * (1 - d / 78) * (0.065 + twilight * 0.11);
+          box(x + d * slope, y + d, 2 + d * 0.19, 1, disc);
+        }
+      }
+      c.globalAlpha = visibility;
+      circle(x, y, 19, 19, disc + "44");
+      circle(x, y, 16, 16, disc);
+      circle(x, y - 2, 13, 13, "#fffadacf");
+      for (let d = 4; d <= 14; d += 4)
+        box(x - 18, y + d, 36, 1, haze + "90");
+    } else {
+      circle(x, y, 16, 16, disc + "35");
+      circle(x, y, 13, 13, "#9cc5df");
+      circle(x - 2, y - 1, 11, 11, disc);
+      for (const [dx, dy, w] of [[-6, 4, 3], [3, -6, 2], [6, 3, 2], [-2, 8, 1]])
+        circle(x + dx, y + dy, w, w, "#78a9be60");
+    }
+    c.globalAlpha = 1;
     // Long ragged clouds are lit from the valley side.
     for (let j = 0; j < 22; j++) {
       const x = r(660) - 27,
@@ -6432,7 +6596,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (castle) {
       oak(-12, 202, 129, 13, 1);
       oak(630, 204, 121, 12, -1);
-      oak(210, 201, 56, 6, -1);
+      // Leave a gap above the inn for the morning sun.
+      oak(210, 214, 56, 6, -1);
       trainingGround();
     } else {
       ruins();
@@ -7107,7 +7272,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     box(0, 244, 640, 2, ink);
     const tint = sky("#100e46", "#123853", "#66184b");
-    const shade = tint + ["55", "42", "26", "10"][round(daylight * 3)];
+    const shade = tint + round(85 - daylight * 69).toString(16);
     gradient(122, 124, tint + "00", shade, shade);
     const lights = castle
       ? [21, 62, 117, 171, 201, 270, 298, 358, 426, 486, 514, 592, 620]
@@ -7165,10 +7330,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           );
         }
         // The column of reflected sky widens and breaks up near the viewer.
+        c.globalAlpha = visibility;
         for (let y = 3; y < 74; y++) {
           const w = round(3 + y * 0.36 + 3 * sin(t + y * 3.1));
-          const x = solarX + sin(t + y * 1.27) * 5;
-          box(x - w, y, w * 2, 1, light + "19");
+          const x = air.x + sin(t + y * 1.27) * 5;
+          box(x - w, y, w * 2, 1, disc + "19");
           for (let j = 0; j < 3; j++) {
             const glint = sin(t + j * 8 + y * 47);
             if (glint < 0.32) continue;
@@ -7177,10 +7343,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
               y,
               glint * 12,
               1,
-              light + (j === 1 ? "ac" : "57"),
+              disc + (j === 1 ? "ac" : "57"),
             );
           }
         }
+        c.globalAlpha = 1;
         for (const x of castle ? lights : [...lights, 599]) {
           for (let j = 0; j < 22; j++) {
             const y = j * 3 + sin(j * x + t);
@@ -7215,7 +7382,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       1,
     );
     foreground.push(details.pop());
-    return { skyLayer, background, details, foreground, peaks, trail };
+    return { skyLayer, background, details, foreground, peaks, trail, air };
   };
 })();
 
@@ -9228,6 +9395,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     ];
   }
   const flight = window.createSkyFlight?.();
+  const weather = window.createTownWeather?.();
   // Keep scenery on a shared, wall-clock-seeded timeline across both tabs.
   // Combat caps its frame step, but a slow GPU must not extend a three-minute visit.
   const epoch = Date.now() / 1000;
@@ -10863,10 +11031,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   function paint(dt) {
     refreshMap();
     view.draw(map.skyLayer, () => still(map.skyLayer), 0, 0);
+    if (!paused) weather?.(view.draw, landscape, scene, map.air, true);
     flight?.(view.draw, landscape);
     window.drawTownGiant?.(view.draw, epoch + landscape, map);
     view.draw(map.background, () => still(map.background), 0, 0);
     layer(map.details);
+    if (!paused) weather?.(view.draw, landscape, scene, map.air, false);
     const crowd = [];
     const music = scene === "castle" ? musicBeat(dt) : null;
     for (const a of agents.values()) {
