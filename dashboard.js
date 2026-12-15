@@ -4587,8 +4587,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     "总收益 U": ["Lifetime U", "通算損益 U"],
     "按累计已实现收益排序": ["Sort by lifetime realized P&L", "通算実現損益順"],
     结算: ["Settlements", "決済"],
-    小镇: ["Town", "町"],
-    动态: ["Activity", "近況"],
     切换场景: ["Switch scene", "シーン切替"],
     前线: ["Frontline", "前線"],
     王国训练场: ["Training", "王国訓練場"],
@@ -4602,10 +4600,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       "模擬取引戦略を表す動物の勇者たちが王国の訓練場で二人一組で手合わせをし、休息します。"
     ],
     人: ["", "人"],
-    活动信息:["Activity","活動"],结算明细:["Settlements","決済履歴"],
-    村庄防守:["Defending","防衛中"],
     巡逻:["Patrol","巡回"],出战:["Fighting","出撃"], 待命:["Standby","待機"], 村庄防线:["Village guard","村の守り"],
-    拾取金币:["Coins","コイン"], 拾取宝箱:["Chest","宝箱"], 受伤:["Hurt","負傷"],
     赤狐:["Fox","キツネ"],雪兔:["Bunny","ウサギ"],橘猫:["Tabby","トラ猫"],熊猫:["Panda","パンダ"],
     柴犬:["Shiba","柴犬"],黑猫:["Cat","黒猫"],白熊:["Bear","白熊"],蓝狼:["Wolf","狼"],
     星骑士:["Knight","騎士"],咒术师:["Mage","魔術師"],游侠:["Ranger","遊撃士"],守卫:["Warden","衛士"],
@@ -4627,11 +4622,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     训练营: ["Camp", "訓練場"],
     野外探险: ["Expedition", "野外探検"],
     集市广场: ["Market", "市場広場"],
-    收益结算: ["Settled", "決済"],
-    入住小镇: ["Moved in", "転入"],
-    等待小镇快照: ["Waiting for town data", "町のデータを待っています"],
     暂无居民: ["No residents yet", "住民はまだいません"],
-    暂无动态: ["No events yet", "まだ記録がありません"],
     "Elysion's Predict · 策略看板": [
       "Elysion's Predict · Dashboard",
       "Elysion's Predict · 戦略ボード",
@@ -4739,6 +4730,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     "24 小时": ["24 h", "24時間"],
     "7 天": ["7 d", "7日"],
     "30 天": ["30 d", "30日"],
+    已停止: ["Stopped", "停止中"],
+    模拟已实现收益: ["Paper P&L", "模擬実現損益"],
+    模拟已实现收益曲线: ["Paper realized P&L chart", "模擬実現損益チャート"],
+    模拟结算: ["Paper settlements", "模擬決済"],
     实盘已实现收益: ["Live realized P&L", "実取引の実現損益"],
     筛选策略: ["Filter strategy", "戦略を絞り込む"],
     全部策略: ["All strategies", "全戦略"],
@@ -8450,8 +8445,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     time = 0;
   let scene = "front",
     generation = 0,
-    selected = -1,
-    hover = -1,
+    selected = null,
+    hover = null,
     view,
     map;
   let agents = new Map(),
@@ -8511,8 +8506,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     freshnessTimer;
   const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
   const round = Math.round;
+  function actorAt(i) {
+    const row = stats[i];
+    return row ? agents.get(row.resident?.key ?? row.key) : live.get(i);
+  }
   function look(i) {
-    return live.get(i)?.look ?? art.hash(stats[i] ?? i) % 360;
+    return actorAt(i)?.look ?? art.hash(stats[i]?.name ?? i) % 360;
   }
   function canvas(w, h) {
     const el = document.createElement("canvas");
@@ -8536,7 +8535,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     el.setAttribute("aria-hidden", "true");
     return el;
   }
-  const icon = (i) => portrait(live.get(i), look(i));
+  function icon(i) {
+    const a = actorAt(i);
+    return a ? portrait(a, a.look) : null;
+  }
   function bubble(a, amount, prefix = "", effect = null) {
     if (!Number.isFinite(amount) || !amount) return;
     const value = Math.abs(amount);
@@ -8551,21 +8553,23 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   }
   window.strategyPets = {
     icon,
-    accent: (i) => live.get(i)?.color ?? art.accent(look(i)),
+    hasActor: (i) => !!actorAt(i),
+    accent: (i) => actorAt(i)?.color ?? art.accent(look(i)),
     species: (i) => art.role(look(i)),
     update(rows, id) {
-      stats = rows.map((s) => s.name);
-      selected = id;
+      stats = rows;
+      selected = actorAt(id)?.key ?? null;
+      hover = null;
       request();
     },
     highlight(i) {
-      hover = i;
+      hover = actorAt(i)?.key ?? null;
       request();
     },
     result(name, profit, date, mode, effect, index) {
-      const a =
-        live.get(index) ??
-        Array.from(live.values()).find((a) => a.name === name);
+      const a = index == null
+        ? Array.from(live.values()).find((actor) => actor.name === name)
+        : live.get(index);
       if (!a || paused || !visible || document.hidden) return;
       if (mode === "回放")
         bubble(
@@ -8691,6 +8695,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const hour = (Math.floor(Date.now() / 3600000) + 8) % 24;
     window.sceneSound?.select?.(hour < 6 || hour >= 20 ? 2 : hour < 16 ? 0 : 1);
   }
+  function onDuty(snapshot, row) {
+    const sizing = row.paper ? snapshot.training?.[row.key] : snapshot.sizing?.[row.index];
+    const runtime = row.paper ? sizing?.runtime : snapshot.runtime?.[row.index];
+    if (sizing?.live_enabled === false || sizing?.entries_paused) return false;
+    // A loss warning is informational. A guard that suspends orders is a pause.
+    if (runtime?.state === "guard") return runtime.reason === "loss_streak_warning";
+    return !runtime?.state || runtime.state === "online" || runtime.state === "active";
+  }
   function sync(snapshot) {
     selectMusic();
     const town = snapshot?.town;
@@ -8708,7 +8720,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     latest = snapshot.ts ?? 0;
     generation++;
     const next = new Map();
+    // Assign appearances before filtering so pauses never reshuffle other heroes.
     const identities = art.identities(town.agents);
+    const roster = town.agents.filter(row => onDuty(snapshot, row));
     live = new Map();
     const now = Date.now() / 1000;
     const freshOrders = Math.abs(now - snapshot.ts) <= 60;
@@ -8719,7 +8733,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       !!snapshot.keys?.[row.index] &&
       !!snapshot.order_signals?.[snapshot.keys[row.index]];
     const slots = new Set(
-      town.agents.filter(deploying).map((row) => agents.get(row.key)?.slot),
+      roster.filter(deploying).map((row) => agents.get(row.key)?.slot),
     );
     // Keep a station through reordering, patrols and deployment.
     const reserved = new Set();
@@ -8730,13 +8744,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           ? row.activity
           : "plaza";
     const seatKey = (row, seat) => [row.paper, homeOf(row), seat].join("/");
-    for (const row of town.agents) {
+    for (const row of roster) {
       const old = agents.get(row.key);
       if (old?.home === homeOf(row)) reserved.add(seatKey(row, old.seat));
     }
     let nextSlot = 0;
     let orderCue = false;
-    for (const row of town.agents) {
+    for (const row of roster) {
       const home = homeOf(row);
       const battle = deploying(row);
       let a = agents.get(row.key);
@@ -8795,24 +8809,20 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       const sizing = row.paper
         ? snapshot.training?.[row.key]
         : snapshot.sizing?.[row.index];
-      const state = row.paper ? null : snapshot.runtime?.[row.index]?.state;
-      const disabled = sizing?.live_enabled === false || state === "disabled";
+      const state = row.paper ? sizing?.runtime?.state : snapshot.runtime?.[row.index]?.state;
       const streak = row.paper
         ? sizing?.streak
         : snapshot.win_streaks?.[row.index];
       const factor = sizing?.factor;
-      const status = Object.hasOwn(badges, state)
-        ? state
-        : disabled
-          ? "disabled"
-          : null;
+      const status = state === "guard" ? state : null;
       Object.assign(a, identities.get(row.key), {
+        key: row.key,
         home,
         battle,
         status,
         streak: Number.isInteger(streak) && streak > 0 ? streak : 0,
         aura:
-          !disabled && !status && Number.isFinite(factor) && factor > 1.000001
+          !status && Number.isFinite(factor) && factor > 1.000001
             ? Math.min(4, Math.ceil((factor - 1) * 4))
             : 0,
         level: row.level,
@@ -8884,6 +8894,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     setScene(next) {
       if ((next !== "front" && next !== "castle") || next === scene) return;
       scene = next;
+      selected = hover = null;
       bout = null;
       nextBout = time + 0.3;
       refreshMap(true);
@@ -9711,54 +9722,93 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         );
   }
 
-  // Only ledger receipts use text labels.
+  // The selected hero keeps its marker while walking, recovering or sparring.
+  function drawSelection(a) {
+    const lift = paused ? 0 : round(1.5 * Math.sin(time * 5));
+    view.draw("selection-ring", () => {
+      const ring = canvas(38, 12);
+      const c = ring.getContext("2d");
+      for (const [x, y, w] of [[0, 4, 3], [3, 2, 5], [8, 1, 6], [14, 0, 5]]) {
+        for (const left of [x, 38 - x - w]) {
+          c.fillStyle = "#402401";
+          c.fillRect(left, y, w, 3);
+          c.fillRect(left, 9 - y, w, 3);
+          c.fillStyle = "#ffd25c";
+          c.fillRect(left, y + 1, w, 1);
+          c.fillRect(left, 10 - y, w, 1);
+        }
+      }
+      return still(ring);
+    }, a.px - 19, a.py - 6);
+    view.draw("selection-arrow", () => {
+      const arrow = canvas(13, 8);
+      const c = arrow.getContext("2d");
+      for (let j = 0; j < 7; j++) {
+        c.fillStyle = "#452706";
+        c.fillRect(j, j, 13 - j * 2, 2);
+        c.fillStyle = j < 2 ? "#fff7bd" : "#ffbf38";
+        if (j < 6) c.fillRect(j + 1, j, 11 - j * 2, 1);
+      }
+      return still(arrow);
+    }, a.px - 6, a.py - 48 + lift);
+  }
   const measure = canvas(1, 1).getContext("2d");
   const font = "bold 19px Fusion, sans-serif";
   const widths = new Map();
   let fontVersion = 0;
-  function label(text, color, x, y, taken) {
-    if (!widths.has(text)) {
+  function label(text, color, x, y, taken, pinned = false) {
+    const key = (pinned ? "name:" : "amount:") + text;
+    if (!widths.has(key)) {
       if (widths.size >= 512) widths.clear();
       measure.font = font;
-      const chars = Array.from(text).slice(0, 40);
+      const chars = Array.from(text);
       let short = chars.join("");
-      while (chars.length > 1 && measure.measureText(short).width > 256) {
+      while (chars.length > 1 && measure.measureText(short).width > (pinned ? 520 : 256)) {
         chars.pop();
         short = chars.join("") + "…";
       }
-      widths.set(text, [
+      widths.set(key, [
         short,
         Math.ceil(measure.measureText(short).width / 2) + 10,
       ]);
     }
-    const [short, w] = widths.get(text);
-    const left = clamp(x - Math.floor(w / 2), 1, 639 - w);
-    const options = [y - 53, y - 69, y - 85, y + 5];
+    const [short, w] = widths.get(key);
+    // Keep a selected name legible when the panorama shrinks to phone width.
+    const zoom = pinned ? clamp(780 / (world.clientWidth || 1280), 1, 2.25) : 1;
+    const width = Math.ceil(w * zoom);
+    const height = Math.ceil(15 * zoom);
+    const left = clamp(x - Math.floor(width / 2), 1, 639 - width);
+    const base = y - 51 - height;
+    const options = pinned ? [base, base - 16, base - 32] : [y - 53, y - 69, y - 85, y + 5];
     const top = options.find(
       (v) =>
         v >= camera.top &&
-        v + 15 <= camera.top + camera.height &&
+        v + height <= camera.top + camera.height &&
         !taken.some(
-          ([u, b, width, height]) =>
-            u < left + w + 1 &&
-            u + width > left - 1 &&
-            v < b + height &&
-            v + 15 > b,
+          ([u, b, tw, th]) =>
+            u < left + width + 1 &&
+            u + tw > left - 1 &&
+            v < b + th &&
+            v + height > b,
         ),
     );
-    if (top === undefined) return false;
-    const yy = top;
-    taken.push([left, yy, w, 15]);
+    if (!pinned && top === undefined) return false;
+    const yy = top ?? Math.max(camera.top, base);
+    taken.push([left, yy, width, height]);
     view.draw(
-      JSON.stringify([short, color, fontVersion]),
+      JSON.stringify([short, color, fontVersion, pinned]),
       () => {
         const tag = canvas(w * 2, 28),
           c = tag.getContext("2d");
-        c.fillStyle = "#111725c9";
+        c.fillStyle = pinned ? "#101826" : "#111725c9";
         c.fillRect(0, 3, w * 2, 22);
         c.fillRect(3, 1, w * 2 - 6, 2);
         c.fillRect(3, 25, w * 2 - 6, 2);
         c.fillStyle = color;
+        if (pinned) {
+          c.fillRect(3, 0, w * 2 - 6, 2);
+          c.fillRect(3, 26, w * 2 - 6, 2);
+        }
         c.fillRect(3, 5, 4, 18);
         c.font = font;
         c.textBaseline = "middle";
@@ -9769,19 +9819,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       yy,
       0,
       1,
-      0.5,
+      0.5 * zoom,
     );
     return true;
   }
   const badges = {
-    disabled: ["#dfaaa4", ["01110", "11111", "10101", "11111", "01010"]],
-    paused: ["#ffcf74", ["11011", "11011", "11011", "11011", "11011"]],
     guard: ["#87dced", ["11111", "11011", "11011", "01110", "00100"]],
-    halted: ["#ff8574", ["10001", "01010", "00100", "01010", "10001"]],
-    cooldown: ["#a8caff", ["11111", "01010", "00100", "01010", "11111"]],
-    offline: ["#efb584", ["00100", "00100", "00100", "00000", "00100"]],
-    unknown: ["#d8bccf", ["01110", "10001", "00110", "00000", "00100"]],
-    done: ["#c0c99e", ["11111", "11110", "11111", "10000", "10000"]],
     flame: ["#ff9955", ["00100", "00110", "10111", "11111", "01110"]],
   };
   function badge(a, taken) {
@@ -10166,8 +10209,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         a.messages.shift();
         a.until = a.messages.length ? time + 3.6 : 0;
       }
-      a.focus =
-        !a.paper && a.index >= 0 && a.index === (hover >= 0 ? hover : selected);
+      a.focus = a.key === (selected ?? hover);
       a.priority = a.focus
         ? 3
         : a.messages.length
@@ -10238,7 +10280,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       targets(bodies);
       for (const x of stations) taken.push([x + 14, 177, 21, 34]);
     }
-    for (const a of [...bodies].sort((a, b) => a.py - b.py)) drawHero(a);
+    for (const a of [...bodies].sort((a, b) => Number(a.focus) - Number(b.focus) || a.py - b.py))
+      drawHero(a);
     if (scene === "front") {
       drawNurse();
       courier();
@@ -10256,6 +10299,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
     }
     for (const a of bodies) taken.push([a.px - 10, a.py - 35, 20, 36]);
+    const focused = bodies.find(a => a.focus);
+    if (focused) {
+      drawSelection(focused);
+      if (focused.key === selected)
+        label(focused.name, "#ffe28a", focused.px, focused.py, taken, true);
+      taken.push([focused.px - 7, focused.py - 50, 14, 12]);
+    }
     for (const a of bodies.sort(
       (a, b) =>
         Number(!!b.status) - Number(!!a.status) || b.priority - a.priority,
@@ -10426,6 +10476,8 @@ function setTotal(target, hasData, animate = true) {
   totalFrame = requestAnimationFrame(step);
 }
 let data,
+  snapshotData,
+  paperView = false,
   days = 30,
   id = -1,
   page = 0,
@@ -10516,8 +10568,10 @@ function pixelMenu(select) {
   }
   function icon(option) {
     const i = Number(option.value);
-    if (!language && i >= 0 && window.strategyPets)
-      return window.strategyPets.icon(i);
+    if (!language && i >= 0 && window.strategyPets) {
+      const icon = window.strategyPets.icon(i);
+      if (icon) return icon;
+    }
     const glyph = element(
       "span",
       language ? option.value.slice(0, 2).toUpperCase() : "",
@@ -10632,6 +10686,12 @@ function selectStrategy(index) {
   page = 0;
   render();
   revealStrategy(index);
+  if (index >= 0 && window.strategyPets?.hasActor?.(index)) {
+    const map = $("#world");
+    const rect = map.getBoundingClientRect();
+    if (rect.bottom < 0.9 * rect.height || rect.top > innerHeight - 0.9 * rect.height)
+      map.scrollIntoView({ block: "center", behavior: reduceMotion?.matches ? "instant" : "smooth" });
+  }
 }
 function revealStrategy(index) {
   const list = $("#list");
@@ -10684,6 +10744,8 @@ function streakTier(streak) {
 }
 const STATUS_LABELS = {
   entries_paused: "暂停",
+  stopped: "已停止",
+  unknown: "未知",
   draining: "排空",
   drawdown_paused: "回撤暂停",
   valuation_paused: "估值暂停",
@@ -10723,17 +10785,20 @@ function statusTitle(rt) {
   return parts.join(" · ");
 }
 function standings(snapshot, period, windows) {
-  const residents = new Map((snapshot.town?.agents??[]).filter(a=>!a.paper).map(a=>[a.index,a]));
+  const residents = new Map(
+    (snapshot.town?.agents ?? []).filter(a => !a.paper).map(a => [a.index, a]),
+  );
   const stats = snapshot.names.map((name, i) => {
     const [entered, opportunities, wins, closed] = snapshot.rates?.[period]?.[i] ?? [];
     const entry = fraction(entered, opportunities),
       win = fraction(wins, closed);
-    const g = growth(snapshot.lifetime?.[i],residents.get(i));
+    const resident = snapshot.trainees?.[i] ?? residents.get(i);
+    const g = growth(snapshot.lifetime?.[i], resident);
     return {
       name,
       i,
       liveEnabled: snapshot.sizing?.[i]?.live_enabled !== false,
-      resident: residents.get(i),
+      resident,
       boost: snapshot.sizing?.[i]?.factor ?? 1,
       boostReason: snapshot.sizing?.[i]?.reason || "",
       runtime: snapshot.runtime?.[i] || null,
@@ -10799,7 +10864,7 @@ function renderMaturity(sizing) {
   panel.append(track, element("small", tr(basis) + " " + tr("每小时复核，额度受资金池与风控限制。")));
 }
 const boostPaint = new Map();
-// Join live statistics by snapshot index. Paper residents never enter the live series.
+// Scene profiles use stable resident keys, independent of rankings and snapshot order.
 function appendResident(row, label, actor, progress) {
   const profile = profiles.get(actor?.key);
   const meta = element("span", "", "resident-meta");
@@ -10811,15 +10876,14 @@ function appendResident(row, label, actor, progress) {
   if (boost) meta.append(boost);
   label.querySelector(".bot-title").after(meta);
 
-  if (actor) {
-    const action = profile?.battle ? "出战" : destinations[actor.activity];
-    const detail = [action && tr(action), ...(profile?.equipment ?? [])]
+  if (actor && profile) {
+    const action = profile.battle ? "出战" : destinations[actor.activity];
+    const detail = [action && tr(action), ...(profile.equipment ?? [])]
       .filter(Boolean)
       .join("  ·  ");
     row.title = [row.title, detail].filter(Boolean).join("  ·  ");
     row.append(element("span", detail, "resident-detail"));
   }
-
 }
 function levelBar(g) {
   const progress = element("span", "", "xp-line");
@@ -10839,7 +10903,6 @@ function compareLifetime(a, b) {
   return Number(Number.isFinite(b)) - Number(Number.isFinite(a)) ||
     (descending ? b - a : a - b) || 0;
 }
-let openPaper = null;
 function renderRoster(all) {
   $("#rank").textContent = tr("总收益 U") + (descending ? " ↓" : " ↑");
   const list = $("#list");
@@ -10866,11 +10929,7 @@ function renderRoster(all) {
       .map((z) => Number.isFinite(z.factor) ? z.factor : 0),
   );
   if (pets) pets.update(stats, id);
-  const paper = (data.town?.agents ?? []).filter((a) => a.paper);
-  paper.sort((a, b) =>
-    compareLifetime(data.training?.[a.key]?.lifetime, data.training?.[b.key]?.lifetime),
-  );
-  $("#roster-info").textContent = stats.length + paper.length;
+  $("#roster-info").textContent = stats.length;
   const rows = document.createDocumentFragment();
   const options = [new Option(tr("全部策略"), -1)];
   function metric(key, value, leaders = []) {
@@ -10890,7 +10949,7 @@ function renderRoster(all) {
   }
   for (const stat of ranked) {
     const { i, name, lifetime, growth: g, leaders } = stat;
-    const b = element("button", "", "line" + (id === i ? " active" : ""));
+    const b = element("button", "", "line" + (paperView ? " training" : "") + (id === i ? " active" : ""));
     b.dataset.strategy = i;
     b.dataset.live = stat.liveEnabled ? "on" : "disabled";
     b.dataset.key = data.keys?.[i] ?? String(i);
@@ -10898,10 +10957,11 @@ function renderRoster(all) {
     const [entered, opportunities, wins, closed] = data.rates?.[days]?.[i] ?? [];
     const label = element("span", "", "name s" + i);
     if (pets) {
-      label.append(profiles.get(stat.resident?.key)?.icon ?? pets.icon(i));
+      const icon = profiles.get(stat.resident?.key)?.icon ?? pets.icon(i);
+      if (icon) label.append(icon);
       b.style.setProperty("--pet", pets.accent(i));
       b.style.setProperty("--hop", 1.6 / stat.activity + "s");
-      b.title = pets.species ? name + " · " + pets.species(i) : name;
+      b.title = icon && pets.species ? name + " · " + pets.species(i) : name;
       b.onpointerenter = (e) => {
         if (e.pointerType === "mouse") pets.highlight?.(i);
       };
@@ -10994,7 +11054,7 @@ function renderRoster(all) {
       metric("profit", lifetime, leaders),
     );
     appendResident(b, label, stat.resident, progress);
-    if (stat.resident) b.setAttribute("aria-expanded", String(id === i));
+    if (profiles.get(stat.resident?.key)) b.setAttribute("aria-expanded", String(id === i));
     b.onclick = () => selectStrategy(id === i ? -1 : i);
     rows.append(b);
     options.push(
@@ -11004,44 +11064,10 @@ function renderRoster(all) {
       ),
     );
   }
-  for (const a of paper) {
-    const profile = profiles.get(a.key);
-    const b = element("button", "", "line training");
-    b.dataset.key = a.key;
-    b.setAttribute("aria-expanded", String(openPaper === a.key));
-    b.onclick = () => {
-      openPaper = openPaper === a.key ? null : a.key;
-      for (const other of list.querySelectorAll(".training"))
-        other.setAttribute(
-          "aria-expanded",
-          String(other.dataset.key === openPaper),
-        );
-      syncRankScroll();
-    };
-    const label = element("span", "", "name");
-    if (profile) {
-      b.style.setProperty("--pet", profile.color);
-      label.append(profile.icon);
-    }
-    label.append(element("span", a.name, "bot-title"));
-    b.title = a.name;
-    const training = data.training?.[a.key];
-    const [entered, opportunities, wins, closed] = training?.rates?.[days] ?? [];
-    if (Number.isFinite(training?.factor))
-      label.append(element("span", "×" + training.factor.toFixed(2), "boost-line"));
-    b.append(
-      label,
-      metric("entry", [entered, opportunities]),
-      metric("win", [wins, closed]),
-      metric("profit", training?.lifetime),
-    );
-    appendResident(b, label, a, levelBar(growth(null, a)));
-    rows.append(b);
-  }
   list.textContent = "";
   list.append(rows);
   list.closest(".ranking").classList.add("unified");
-  if (!ranked.length && !paper.length)
+  if (!ranked.length)
     list.append(element("p", tr("暂无已成交策略"), "empty"));
   if (focus != null)
     list
@@ -11064,7 +11090,10 @@ function render() {
     view[key] = all[key].filter((row) => id === -1 || row[1] === id);
   }
   renderRoster(all);
-  $("#replay").disabled = !view.windows.length;
+  $("#replay").hidden = paperView;
+  $("#replay").disabled = paperView || !view.windows.length;
+  $("#profit-title").textContent = tr(paperView ? "模拟已实现收益" : "实盘已实现收益");
+  $("#plot canvas").setAttribute("aria-label", tr(paperView ? "模拟已实现收益曲线" : "实盘已实现收益曲线"));
   const rates = data.rates?.[days] ?? [];
   const counts = id === -1 ? rates : [rates[id]];
   const [entered, opportunities, wins, closed] = [0, 1, 2, 3].map((i) =>
@@ -11110,8 +11139,11 @@ function table() {
   $("#next").disabled = page >= pages - 1;
   $("#page").textContent = page + 1 + " / " + pages;
   $("#count").textContent = rows.length + " " + tr("条");
+  $("#settlements").classList.toggle("paper", paperView);
+  $("#journal-title").textContent = tr(paperView ? "模拟结算" : "结算收益");
+  const columns = paperView ? ["结算时间", "策略", "已实现收益 U"] : headings.windows;
   const header = element("tr", "");
-  header.append(...headings.windows.map((h) => element("th", tr(h))));
+  header.append(...columns.map((h) => element("th", tr(h))));
   $("thead").textContent = "";
   $("thead").append(header);
   const body = $("tbody");
@@ -11121,6 +11153,15 @@ function table() {
     page * perPage + perPage,
   )) {
     const row = element("tr", "");
+    const strategy = element("td", data.names[i], "name");
+    if (window.strategyPets)
+      strategy.style.setProperty("--dot", window.strategyPets.accent(i));
+    if (paperView) {
+      row.className = "entry paper";
+      row.append(element("td", date(ts)), strategy, element("td", signed(b), color(b)));
+      body.append(row);
+      continue;
+    }
     const market = element("td", "", "market");
     const ticker =
       data.markets?.[i + "/" + start + "/" + sec] ||
@@ -11134,9 +11175,6 @@ function table() {
     );
     market.dataset.open = tr("开盘");
     market.append(document.createTextNode(date(start).slice(0, 11)));
-    const strategy = element("td", data.names[i], "name");
-    if (window.strategyPets)
-      strategy.style.setProperty("--dot", window.strategyPets.accent(i));
     row.append(
       element("td", date(ts)),
       strategy,
@@ -11163,7 +11201,7 @@ function table() {
   }
   if (!rows.length) {
     const cell = body.insertRow().insertCell();
-    cell.colSpan = headings.windows.length;
+    cell.colSpan = columns.length;
     cell.textContent = tr("所选时段暂无记录");
   }
 }
@@ -11607,13 +11645,14 @@ function playResult(row, mode = "回放") {
   observer.observe(map);
 }
 $("#replay").onclick = () => {
-  if (!view?.windows.length) return;
+  if (paperView || !view?.windows.length) return;
   const previous = view.windows.findIndex(
     (row) => resultKey(row) === lastReplay,
   );
   playResult(view.windows[(previous + 1) % view.windows.length]);
 };
 function announceResults() {
+  if (paperView) return;
   const current = new Set(data.windows.map(resultKey));
   if (knownResults === null) {
     if (
@@ -11690,30 +11729,33 @@ const destinations = {
   camp: "训练营",
   field: "巡逻",
   plaza: "集市广场",
-  settle: "收益结算",
-  join: "入住小镇",
 };
-const townAmount = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 6,
-});
-const coins = (n) => (Number.isFinite(n) ? townAmount.format(n) : "—");
 
-function bindViews(group) {
-  const buttons = Array.from($(group).querySelectorAll("button"));
-  function show(selected) {
-    for (const button of buttons) {
-      const current = button === selected;
-      button.setAttribute("aria-pressed", String(current));
-      document.getElementById(button.getAttribute("aria-controls")).hidden =
-        !current;
-    }
-  }
-  for (const button of buttons) button.onclick = () => show(button);
-  show(buttons[0]);
+// Project the selected mode into the chart and ranking. Keep the original
+// live indices for orders, scene synchronization and the donation roster.
+function sceneData(snapshot, paper) {
+  if (!paper) return snapshot;
+  const trainees = (snapshot.town?.agents ?? []).filter(a => a.paper);
+  const stats = trainees.map(a => snapshot.training?.[a.key] ?? {});
+  const windows = [];
+  for (const [i, item] of stats.entries())
+    for (const [ts, pnl] of item.settlements ?? [])
+      if (Number.isFinite(ts) && Number.isFinite(pnl))
+        windows.push([ts, i, null, null, null, null, pnl]);
+  return {
+    ts: snapshot.ts,
+    venue: snapshot.venue,
+    trainees,
+    names: trainees.map(a => a.name),
+    keys: trainees.map(a => a.key),
+    lifetime: stats.map(s => s.lifetime),
+    win_streaks: stats.map(s => s.streak),
+    runtime: stats.map(s => s.runtime),
+    sizing: stats.map(s => ({ factor: s.factor })),
+    rates: Object.fromEntries([1, 7, 30].map(d => [d, stats.map(s => s.rates?.[d])])),
+    windows: windows.sort((a, b) => b[0] - a[0]),
+  };
 }
-bindViews("#activity-switch");
-$(".activity-log").hidden = false;
 
 const sceneTabs = Array.from(document.querySelectorAll("#scene-switch [data-scene]"));
 function selectScene(tab) {
@@ -11731,6 +11773,17 @@ function selectScene(tab) {
   $(".raid-counter").hidden = castle;
   if (castle) $("#outcome").hidden = true;
   window.ElysionTown?.setScene(scene);
+  if (castle !== paperView) {
+    paperView = castle;
+    id = -1;
+    page = 0;
+    selectedTime = lastReplay = knownResults = null;
+    $("#list").scrollTop = 0;
+    if (snapshotData) {
+      data = sceneData(snapshotData, castle);
+      render();
+    }
+  }
 }
 sceneTabs.forEach((tab, index) => {
   tab.onclick = () => selectScene(tab);
@@ -11751,101 +11804,42 @@ sceneTabs.forEach((tab, index) => {
 selectScene(sceneTabs[0]);
 
 let profiles = new Map();
-function townLedger(town) {
+function sceneCounts(town) {
   const agents = town?.agents ?? [];
-  profiles = new Map(
-    agents.map((a) => [a.key, window.ElysionTown?.profile?.(a.key)]),
-  );
-  const paper = agents.filter((a) => a.paper).length;
-  const count = (n) => (town ? n : "—");
-  $("#town-live-count").textContent = count(agents.length - paper);
-  $("#town-paper-count").textContent = count(paper);
-
-  function resident(a) {
-    const label = element("span", "", "resident");
-    const name = element("span", a.name);
-    name.title = a.name;
-    name.style.color = profiles.get(a.key)?.color ?? "";
-    label.append(element("em", tr(a.paper ? "训练" : "实盘")), name);
-    return label;
-  }
-  function fill(selector, items, empty) {
-    const target = $(selector);
-    const offset = target.scrollTop;
-    target.replaceChildren(
-      ...(items.length
-        ? items
-        : [element("p", tr(town ? empty : "等待小镇快照"))]),
-    );
-    target.scrollTop = offset;
-  }
-  const fighters = agents.filter((a) => !a.paper && profiles.get(a.key)?.battle).length;
-  $("#raid-count").textContent = fighters
-    ? fighters + " " + tr("出战")
-    : tr("待命");
-  const events = [...(town?.events ?? [])].sort((a, b) => b.ts - a.ts);
-  fill(
-    "#town-events",
-    events.map((event) => {
-      const row = element(
-        "div",
-        "",
-        "town-event" + (event.paper ? " training" : ""),
-      );
-      const stamp = date(event.ts);
-      const today = stamp.slice(0, 5) === date(data.ts).slice(0, 5);
-      const time = element(
-        "time",
-        today ? stamp.slice(6, 11) : stamp.slice(0, 5),
-      );
-      time.title = stamp + " UTC+8";
-      const value = event.activity === "settle" && Number.isFinite(event.amount)
-        ? (event.amount > 0 ? "+" : "") + coins(event.amount) + " U"
-        : "";
-      const reward = { chest: "拾取宝箱", loot: "拾取金币", hurt: "受伤" }[
-        event.reward
-      ];
-      row.append(
-        time,
-        resident(event),
-        element(
-          "span",
-          tr(reward ?? destinations[event.activity] ?? "—"),
-          event.reward,
-        ),
-        element("b", value, color(event.amount)),
-      );
-      return row;
-    }),
-    "暂无动态",
-  );
+  profiles = new Map(agents.map(a => [a.key, window.ElysionTown?.profile?.(a.key)]));
+  const visible = agents.filter(a => profiles.get(a.key));
+  const paper = visible.filter(a => a.paper).length;
+  $("#town-live-count").textContent = town ? visible.length - paper : "—";
+  $("#town-paper-count").textContent = town ? paper : "—";
+  const fighters = visible.filter(a => !a.paper && profiles.get(a.key).battle).length;
+  $("#raid-count").textContent = fighters ? fighters + " " + tr("出战") : tr("待命");
 }
 
 document.addEventListener("raidexpired", () => {
-  townLedger(data?.town);
+  sceneCounts(snapshotData?.town);
   render();
 });
 function display(snapshot) {
   const previous = data?.keys?.[id];
   if (data && snapshot.ts < data.ts) return;
-  data = snapshot;
+  snapshot.windows.sort((a, b) => b[0] - a[0]);
+  snapshotData = snapshot;
+  data = sceneData(snapshot, paperView);
   syncVenueReferral(data.venue);
   if (previous !== undefined) id = data.keys.indexOf(previous);
   document.dispatchEvent(
     new CustomEvent("boardroster", {
-      detail: (data.keys ?? []).map((key, i) => ({ key, name: data.names[i] })),
+      detail: (snapshot.keys ?? []).map((key, i) => ({ key, name: snapshot.names[i] })),
     }),
   );
-  for (const key of Object.keys(headings))
-    data[key].sort((a, b) => b[0] - a[0]);
 
   window.ElysionTown?.sync(snapshot);
-  townLedger(snapshot.town);
+  sceneCounts(snapshot.town);
   render();
   announceResults();
   const ver = $("#version");
   if (ver) {
-    const v = typeof data.version === "string" ? data.version : "";
+    const v = typeof snapshot.version === "string" ? snapshot.version : "";
     ver.textContent = v;
     ver.hidden = !v;
   }
@@ -11892,7 +11886,7 @@ document.addEventListener("boardlanguage", () => {
   syncVenueReferral(data?.venue);
   syncLanguage();
   selectScene($('#scene-switch [aria-selected="true"]'));
-  townLedger(data?.town);
+  sceneCounts(snapshotData?.town);
   render();
   showSync();
 });
