@@ -11854,8 +11854,8 @@ function standings(snapshot, period, windows) {
     const sz = snapshot.sizing?.[i];
     const runtime = snapshot.runtime?.[i];
     const combo = snapshot.combos?.[i] ?? snapshot.win_streaks?.[i] ?? 0;
-    // A temporary guard can keep a hero off the field without retiring it.
-    const running = !runtime?.state || ["online", "active", "guard"].includes(runtime.state);
+    // A temporary halt or guard can keep a hero off the field without retiring it.
+    const running = !runtime?.state || !["disabled", "stopped", "done"].includes(runtime.state);
     return {
       name,
       i,
@@ -12063,6 +12063,16 @@ function renderRoster(all) {
       b.onpointerleave = () => pets.highlight?.(-1);
     }
     label.append(element("span", name, "bot-title"));
+    if (stat.runtime && !["online", "active", "guard"].includes(stat.runtime.state)) {
+      const chip = element(
+        "span",
+        tr(STATUS_LABELS[stat.runtime.reason] || stat.runtime.state),
+        "state-chip",
+      );
+      chip.dataset.state = stat.runtime.state;
+      chip.title = statusTitle(stat.runtime);
+      label.append(chip);
+    }
     const sz = sizing[i];
     if (Number.isFinite(sz?.factor)) {
       const line = element("span", "", "boost-line");
