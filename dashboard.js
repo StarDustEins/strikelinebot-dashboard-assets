@@ -11238,8 +11238,8 @@ function standings(snapshot, period, windows) {
     const resident = snapshot.trainees?.[i] ?? residents.get(i);
     const sz = snapshot.sizing?.[i];
     const runtime = snapshot.runtime?.[i];
-    const running = !runtime?.state || ["online", "active"].includes(runtime.state) ||
-      (runtime.state === "guard" && runtime.reason === "loss_streak_warning");
+    // A temporary guard can keep a hero off the field without retiring it.
+    const running = !runtime?.state || ["online", "active", "guard"].includes(runtime.state);
     return {
       name,
       i,
@@ -11478,6 +11478,8 @@ function renderRoster(all) {
         line.title + (sz.reason ? " · " + sz.reason : ""),
       );
       label.append(line);
+    } else {
+      label.append(element("span", "Boost —", "boost-line unavailable"));
     }
     b.append(
       label,
