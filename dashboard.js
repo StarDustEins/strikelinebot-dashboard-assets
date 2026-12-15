@@ -4810,17 +4810,17 @@ const STATUS_ICONS = {
   paused: "💫",
   halted: "💫",
   cooldown: "💫",
-  guard: "🛡️",
+  guard: "💫",
   offline: "⚠️",
-  unknown: "❔",
+  unknown: "⚠️",
   done: "🏁",
-  active: "⚡",
-  online: "●",
 };
 function statusTitle(rt) {
   if (!rt) return "";
   const label = tr(STATUS_LABELS[rt.reason] || rt.reason || "未知");
   const parts = [tr("策略状态") + ": " + label + " (" + rt.reason + ")"];
+  if (rt.pending > 0) parts.push(tr("挂单") + " " + rt.pending);
+  if (rt.open > 0) parts.push(tr("持仓") + " " + rt.open);
   if (rt.daily_wl) parts.push(tr("今日") + " " + rt.daily_wl);
   if (Number.isFinite(rt.daily_pnl))
     parts.push(
@@ -4957,24 +4957,24 @@ function renderRoster(all) {
       statusCell.append(badge);
     }
     const rt = stat.runtime;
-    const stateLabel =
-      rt && (STATUS_LABELS[rt.reason] ? tr(STATUS_LABELS[rt.reason]) : rt.reason);
-    const stateIcon = (rt && STATUS_ICONS[rt.state]) || "❔";
-    const stateText = rt ? stateIcon + " " + stateLabel : "";
+    if (rt) b.dataset.strategyState = rt.state;
     if (!stat.liveEnabled && (!rt || rt.state === "disabled")) {
       const disabled = element("span", "💀", "live-disabled-badge");
       disabled.title = tr("实盘已关闭");
       disabled.setAttribute("aria-label", tr("实盘已关闭"));
       statusCell.append(disabled);
       b.setAttribute("aria-label", name + " · 💀 " + tr("实盘已关闭"));
-    } else if (rt) {
-      const badge = element("span", stateText, "strategy-status-badge");
+    } else if (rt && rt.state !== "online" && rt.state !== "active") {
+      const badge = element(
+        "span",
+        STATUS_ICONS[rt.state] || "⚠️",
+        "strategy-status-badge",
+      );
       badge.dataset.state = rt.state;
       badge.dataset.reason = rt.reason || "";
       badge.title = statusTitle(rt);
       badge.setAttribute("aria-label", badge.title);
       statusCell.append(badge);
-      b.dataset.strategyState = rt.state;
     }
     if (!statusCell.childNodes.length)
       statusCell.append(element("span", "—", "status-empty"));
