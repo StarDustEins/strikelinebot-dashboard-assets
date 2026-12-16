@@ -4601,6 +4601,22 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     风矢连射: ["Gale Volley", "疾風連射"],
     霜震: ["Frost Quake", "氷震"],
     王国训练场: ["Training", "王国訓練場"],
+    炼狱: ["Inferno", "煉獄"],
+    "实盘累计已实现净收益 ≥ 500 U": [
+      "Live lifetime realized P&L ≥ 500 U", "実取引の通算実現損益 ≥ 500 U"
+    ],
+    "累计实盘净收益达到 500 U 的在岗英雄在炼狱挑战守卫和魔王，夺取宝藏": [
+      "On-duty live heroes with at least 500 U in lifetime realized profit battle the guards and demon lord for treasure.",
+      "通算実現損益が500 U以上の稼働中の実取引の勇者が、煉獄の番人と魔王に挑み、財宝を奪います。"
+    ],
+    等待勇者: ["Awaiting heroes", "勇者を待機中"],
+    双印封门: ["Two seals intact", "二重の封印"],
+    最后的封印: ["One seal left", "最後の封印"],
+    狱王苏醒: ["The lord awakens", "魔王覚醒"],
+    狱王狂怒: ["Infernal rage", "魔王激怒"],
+    宝库开启: ["Vault unlocked", "宝物庫開放"],
+    炼狱远征: ["Inferno raid", "煉獄遠征"],
+    未入炼狱: ["Outside Inferno", "煉獄未入場"],
     模拟盘: ["PAPER", "模擬取引"],
     "实盘策略化身动物英雄，在战火中的前线村庄迎击怪物，撤回后方补给": [
       "Animal heroes representing live strategies fight monsters in a war-torn village and fall back for supplies.",
@@ -5154,6 +5170,26 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         [69, 0, 0, 0, 0, 0, 0, 0],
       ],
     },
+    {
+      title: "炼狱 · 蚀日之门",
+      bpm: 106,
+      harmony: [
+        [28, 40, 47, 55],
+        [29, 41, 48, 57],
+        [28, 40, 47, 55],
+        [27, 39, 45, 54],
+      ],
+      lead: [
+        [52, 0, 0, 59, 0, 60, 59, 0],
+        [53, 0, 0, 60, 0, 0, 57, 0],
+        [52, 0, 55, 0, 59, 0, 64, 0],
+        [63, 0, 0, 57, 0, 0, 0, 0],
+        [64, 0, 0, 67, 0, 65, 64, 0],
+        [60, 0, 0, 57, 0, 0, 53, 0],
+        [52, 0, 59, 0, 55, 0, 52, 0],
+        [51, 0, 0, 54, 0, 57, 59, 0],
+      ],
+    },
   ];
   const hz = (note) => 440 * 2 ** ((note - 69) / 12);
   let performing = false;
@@ -5255,6 +5291,21 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       if (lead)
         tone(at, hz(lead), 1.45, 0.14, "triangle", hz(lead) * 1.003, 0.09);
+    } else if (scene === 3) {
+      // A short double drum stroke under the low brass, answered by a high bell.
+      if (n === 0 || n === 1 || n === 4 || (n === 7 && bar % 2)) {
+        tone(at, 124, 0.38, n % 2 ? 0.11 : 0.22, "sine", 39, 0.006);
+        wind(at, 0.22, 0.07, 290, 0.008);
+      }
+      if (!n) {
+        tone(at, hz(root), 2.4, 0.16, "triangle", hz(root), 0.18);
+        for (const note of chord)
+          tone(at, hz(note), 2.2, 0.045, "sine", hz(note), 0.38);
+      }
+      if (lead) {
+        tone(at, hz(lead), 0.85, 0.12, "triangle", hz(lead), 0.07);
+        if (n === 3) tone(at, hz(lead + 24), 1.6, 0.034);
+      }
     } else {
       // Soft temple bells, widely spaced echoes, and a low drone.
       if (n === 0) {
@@ -6385,6 +6436,250 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       details.push({ x, y, frames, fps });
       c = saved;
+    }
+    if (scene === "inferno") {
+      infernoVault();
+      return { skyLayer, background, details, foreground };
+    }
+    // The bridge is at the same depth as the front. Leave its centre clear
+    // for silhouettes, with the brighter metal and lava below the footline.
+    function infernoVault() {
+      const basalt = "#171126", plum = "#35203c", copper = "#b24a3a";
+      const flame = "#ff7332", coal = "#661c35", gilt = "#ffc342";
+      gradient(56, 104, "#1a1137", "#651935", "#ee3930", "#ff9a49");
+      for (let j = 0; j < 170; j++) {
+        const y = 57 + r(91);
+        box(r(640), y, 6 + r(94), 1 + r(4), j % 3 ? "#250f352b" : "#fe55332e");
+      }
+      const sun = 283;
+      glow(sun, 104, 79, 65, "#ff4216");
+      for (let j = 0; j < 260; j++) {
+        const a = r(628) / 100, d = 35 + r(10);
+        line(sun + 30 * cos(a), 104 + 30 * sin(a), sun + d * cos(a),
+          104 + d * sin(a), j % 4 ? "#ff803d88" : "#ffdd7880");
+      }
+      circle(sun, 104, 34, 34, "#ff9c3b");
+      circle(sun, 104, 32, 32, "#fff5a7");
+      circle(sun - 1, 102, 31, 31, "#3e132b");
+      circle(sun - 1, 101, 30, 30, "#1d0d24");
+      for (let j = 0; j < 37; j++) {
+        box(sun - 90 + r(145), 110 + r(35), r(40) + 4, r(3) + 1, "#ee493b57");
+      }
+      c = background.getContext("2d");
+      gradient(149, 171, "#ff9448", "#a82a38", "#34132d", "#f32c1a", "#ffac39");
+      // Receding spires and the colonnade on the far side of the chasm.
+      for (let layer = 0; layer < 3; layer++) {
+        const stone = ["#9e283a", "#641c37", "#381532"][layer];
+        for (let x = -5; x < 655; x += 6 + r(10)) {
+          const y = 141 + 20 * layer - r(19) + 9 * sin(x / 17);
+          const h = r(25) + 3;
+          box(x, y, 17, 58, stone);
+          if (layer === 2 || r(4) === 0) continue;
+          box(x, y - h, 7, h, stone);
+          for (let j = 0; j < 5; j++) box(x + j, y - h - j * 3, 9 - j * 2, 4, stone);
+          for (let j = 0; j < 4; j++) box(x + 1 + j % 2 * 3, y - h + 3 + 6 * (j >> 1), 1, 3, flame);
+        }
+      }
+      for (let x = 4; x < 660; x += 41) {
+        box(x, 157, 41, 6, plum);
+        box(x, 157, 41, 1, copper);
+        box(x, 150, 6, 55, plum);
+        for (let i = 0; i < 9; i++) {
+          box(x + 5, 162 + i, 10 - i, 1, plum);
+          box(x + 31 + i, 162 + i, 10 - i, 1, plum);
+        }
+        for (let j = 0; j < 4; j++) {
+          const u = x + 7 + r(30);
+          box(u, 181 - r(9), 1, 28, "#ff643259");
+        }
+      }
+      function chain(x, y, end, depth) {
+        for (let u = x; u < end; u += 6) {
+          const t = (u - x) / (end - x);
+          const v = y + 4 * depth * t * (1 - t);
+          box(u, v, 9, 5, basalt);
+          box(u + 2, v + 1, 5, 2, "#7f3844");
+          box(u + 4, v + 1, 7, 2, basalt);
+          box(u, v + 4, 4, 1, "#ff8247");
+        }
+      }
+      chain(-15, 50, 187, 44);
+      chain(82, 46, 271, 35);
+      chain(349, 39, 577, 48);
+      chain(520, 68, 685, 36);
+      function brazier(x, y) {
+        box(x - 4, y, 9, 24, basalt);
+        box(x - 2, y, 2, 21, copper);
+        for (let i = 0; i < 7; i++) box(x - 12 + i, y + i, 25 - 2 * i, 1, i % 4 ? plum : gilt);
+        glow(x, y - 7, 29, 32, "#ff4014");
+        animate(x - 11, y - 26, 23, 26, 9, (i, t) => {
+          for (let j = 0; j < 5; j++) {
+            const h = 11 + 5 * sin(j * 4 + t) + (j === 2 ? 7 : 0);
+            for (let k = 0; k < h; k++) {
+              const u = 2 + j * 4 + sin(k * 0.4 + t) * k / 6;
+              box(u, 25 - k, k < h / 2 ? 5 : 2, 1, k > h / 2 ? "#ff4d21" : "#ffba2e");
+            }
+          }
+          circle(11, 23, 6, 2, ice);
+        });
+      }
+      // Twin basalt pylons with a suspended ruby and rivers of molten ore.
+      for (const x of [99, 572]) {
+        for (const side of [-1, 1]) {
+          const u = x + side * 34;
+          for (let j = 0; j < 27; j++) {
+            box(u - j / 2, 61 + j * 2, j + 1, 3, basalt);
+            box(u - side * j / 2, 61 + j * 2, 1, 3, copper);
+          }
+          box(u - 14, 114, 29, 93, basalt);
+          for (let j = 0; j < 3; j++) {
+            box(u - 11 + j * 8, 116, 5, 72, plum);
+            box(u - 11 + j * 8, 116, 1, 72, "#62344d");
+          }
+          for (const y of [109, 119, 156, 162]) {
+            box(u - 17, y, 35, 5, basalt);
+            box(u - 16, y + 1, 33, 1, copper);
+          }
+          const lip = u + side * 17;
+          box(lip - 2, 166, 6, 35, "#ff561f");
+          animate(lip - 1, 166, 4, 34, 9, i => {
+            for (let j = 0; j < 4; j++) box(j, (i * 4 + j * 13) % 32, 1, 11, "#ffe15a");
+          });
+          brazier(x + side * 63, 175);
+        }
+        for (let j = 0; j < 24; j++)
+          box(x - j, 83 + j, j * 2 + 1, 104 - j, basalt);
+        for (const s of [-1, 1]) {
+          line(x, 86, x + s * 25, 111, copper, 2);
+          line(x, 97, x + s * 17, 120, plum, 3);
+          line(x, 143, x + s * 17, 120, copper, 2);
+          line(x, 141, x + s * 17, 120, flame);
+        }
+        glow(x, 121, 19, 24, "#ff1628");
+        for (let j = -12; j <= 12; j++) {
+          const w = 8 - Math.floor(Math.abs(j) * 0.64);
+          box(x - w, 121 + j, 2 * w + 1, 1, "#ff3933");
+          box(x - w + 1, 121 + j, w, 1, "#ffbc52");
+        }
+        box(x - 1, 114, 3, 15, ice);
+      }
+      // Slabs on the bridge and a deep, broken edge over a flowing lava lake.
+      gradient(190, 62, "#2d1731", "#533047", "#392039", "#702a36");
+      for (let y = 191; y < 251; y += 12) {
+        for (let x = -r(31); x < 640; ) {
+          const w = 25 + r(28);
+          box(x, y, w, 1, "#1e1029");
+          box(x, y, 1, 12, "#28152c");
+          box(x + 1, y + 1, w - 3, 1, "#d37e6344");
+          for (let j = 0; j < 5; j++) box(x + r(w), y + 2 + r(9), 1 + r(6), 1, "#1a0e242e");
+          x += w;
+        }
+      }
+      for (let i = 0; i < 410; i++) {
+        const y = 268 + r(45);
+        box(r(640), y, 2 + r(39), 1 + r(2), i % 3 ? "#ffcf4c88" : "#bf1928a0");
+      }
+      for (let x = 0; x < 640; x += 80) {
+        animate(x, 267, 80, 45, 6, (i, t) => {
+          for (let j = 0; j < 24; j++) {
+            const u = j * 31 % 69, y = (j * 13 + x) % 45;
+            box(u + sin(t + j) * 5, y + cos(t + j), 5 + sin(t + j) * 4, 1, "#ffed74bb");
+          }
+        });
+        animate(x, 75, 80, 99, 5, (i, t) => {
+          for (let j = 0; j < 14; j++) {
+            const y = (j * 39 + x + (15 - i) * 6) % 96;
+            box(j * 37 % 74 + sin(t + j) * 3, y, 1, 2, j % 3 ? "#ffb634" : "#ff5626");
+          }
+        }, 16);
+      }
+      for (let x = -1; x < 640; ) {
+        const w = 8 + r(18), h = 14 + r(24);
+        box(x, 250, w, h, basalt);
+        box(x + 1, 252, w - 2, h - 4, plum);
+        box(x, 250, w, 2, copper);
+        box(x + 1, 250, w - 2, 1, "#f09359");
+        box(x, 249 + h, w, 1, flame);
+        box(x + 1, 251 + h / 2, 2, h / 2, "#83243a");
+        if (r(4) === 0) box(x + 2, 255, 2, h - 6, flame);
+        x += w;
+      }
+      function hoard(x, y, w, h) {
+        circle(x, y, w + 4, 6, basalt);
+        for (let j = h; j >= 0; j--) {
+          const d = round(w * (1 - j / h)) + 4;
+          box(x - d, y - j, 2 * d, 2, "#ad4d19");
+          for (let k = -d; k < d; k += 3) {
+            box(x + k, y - j, 3, 1, [gilt, "#df7919", "#ffe264", "#873725"][r(4)]);
+            if (r(12) === 0) box(x + k, y - j, 2, 1, ice);
+          }
+        }
+        for (let j = 0; j < 5; j++) {
+          const u = x + r(w) - w / 2, v = y - r(h / 2);
+          const gem = ["#00ebdf", "#ff335d", "#aa67ff"][r(3)];
+          circle(u, v, 4, 4, coal);
+          circle(u, v - 1, 3, 3, gem);
+          box(u - 2, v - 3, 2, 2, "#fffce0");
+        }
+        const span = Math.min(w, x, 640 - x);
+        animate(x - span, y - h - 4, 2 * span, h + 8, 6, (i, t) => {
+          for (let j = 0; j < 4; j++)
+            star(span / 2 + (j * 37 + x) % span, 6 + j * 17 % h,
+              Math.max(0, round(3 * sin(t + j * 1.7))), ice);
+        });
+      }
+      function chest(x, y) {
+        box(x - 17, y - 21, 35, 22, basalt);
+        box(x - 15, y - 23, 31, 23, basalt);
+        box(x - 15, y - 20, 31, 19, "#872836");
+        box(x - 14, y - 19, 29, 3, "#e65832");
+        for (const u of [-15, -9, 7, 13]) {
+          box(x + u, y - 21, 3, 20, gilt);
+          box(x + u, y - 20, 1, 16, ice);
+        }
+        for (const v of [-21, -13, -9, -2]) box(x - 15, y + v, 31, 2, gilt);
+        box(x - 16, y - 11, 33, 2, basalt);
+        box(x - 4, y - 14, 9, 10, coal);
+        box(x - 3, y - 13, 7, 8, ice);
+        box(x - 1, y - 11, 3, 4, basalt);
+      }
+      function jewel(x, y, light, dark) {
+        glow(x, y, 22, 24, light);
+        for (let i = -12; i <= 13; i++) {
+          const w = round((13 - Math.abs(i)) * 0.68);
+          box(x - w - 1, y + i, 2 * w + 3, 1, basalt);
+          box(x - w, y + i, 2 * w + 1, 1, dark);
+          box(x - w, y + i, w + 1, 1, light);
+          if (i <= 0) box(x - w, y + i, 2 * w + 1, 1, "#ffffff4a");
+        }
+        star(x - 3, y - 5, 3, ice);
+      }
+      for (const side of [-1, 1]) {
+        const end = side < 0 ? 640 : 0;
+        hoard(end + 68 * side, 195, 83, 39);
+        chest(end + 89 * side, 181);
+        chest(end + 44 * side, 193);
+        hoard(end + 10 * side, 233, 41, 25);
+        hoard(end + 20 * side, 311, 106, 53);
+        chest(end + 51 * side, 293);
+        hoard(end + 131 * side, 315, 72, 24);
+        hoard(end + 4 * side, 312, 52, 34);
+      }
+      jewel(121, 185, "#6afff0", "#008397");
+      jewel(607, 278, "#c787ff", "#7411ac");
+      jewel(570, 299, "#34ffdf", "#0768b6");
+      // A lost crown lies in the foreground, ruby still lit.
+      for (let i = -15; i <= 15; i++) {
+        const h = 7 + Math.abs(8 - Math.abs(i)) * 1.5;
+        box(98 + i, 304 - h, 1, h, "#83301d");
+        box(98 + i, 304 - h, 1, h - 3, i % 4 ? gilt : ice);
+      }
+      box(82, 301, 33, 4, gilt);
+      box(83, 301, 31, 1, ice);
+      for (const x of [83, 98, 113]) circle(x, 285, 2, 2, ice);
+      circle(98, 299, 4, 5, coal);
+      circle(98, 298, 3, 4, "#ff2251");
+      star(97, 297, 1, ice);
     }
     const air = atmosphere(((minute % 1440) + 1440) % 1440, castle);
     const { sky, daylight, twilight, haze, zenith, cloud, mist, light } = air;
@@ -7976,6 +8271,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     return result;
   }
   function size(action) {
+    if (action.startsWith("archfiend")) return [110, 82];
+    if (action.startsWith("harpy") || action.startsWith("cerberus")) return [58, 44];
+    if (action === "seal") return [20, 20];
     if (action === "ferry") return [96, 48];
     if (action === "wake") return [96, 24];
     if (action === "lantern") return [28, 32];
@@ -8476,6 +8774,125 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       else if (action === "pickup") star(hand, y - 1);
     }
 
+    // The vault guardians share a molten core. The lord's wings unfold
+    // from the shoulders, with independent ridges, membranes and claws.
+    function demon(i, stride) {
+      const { sin } = Math;
+      const hit = action.endsWith("Hit");
+      const hot = hit ? white : n ? "#fff566" : "#ff7633";
+      const armor = hit ? "#b33845" : "#36132b";
+      const hide = hit ? "#fe9371" : n ? "#ef3d22" : "#971e39";
+      const bone = hit ? white : "#ffd4a0";
+      const y = stride - 36;
+      function wing(s, length, base) {
+        const high = base - length * 0.68 + stride * 2;
+        for (let j = 1; j <= length; j++) {
+          const t = j / length;
+          const top = high + length * (t < 0.65 ? 0.65 - t : 1.7 * (t - 0.65));
+          const end = base + length * (0.38 - 0.2 * Math.abs(sin(t * 10))) + stride;
+          box(s * j, top, 1, end - top, ink);
+          box(s * j, top + 3, 1, end - top - 5, j % 7 ? armor : hide);
+          box(s * j, top + 1, 1, 1, hot);
+          box(s * j, end - 2, 1, 2, hide);
+        }
+        for (let j = 1; j <= 3; j++) {
+          stroke(s * length * 0.65, high, s * length * j / 3, base + length * 0.35, ink, 2);
+        }
+        stroke(s * length * 0.65, high + 2, s * length * 0.82, high - 4, bone, 2);
+      }
+      if (action.startsWith("harpy")) {
+        for (const s of [-1, 1]) {
+          wing(s, 26, -18);
+          stroke(0, -9, 6 * s + stride, -3, "#9d66eb", 2);
+        }
+        blob(0, -16, 7, 11, ink);
+        stamp(-7, -29 + stride, [
+          "b            b",
+          "bb          bb",
+          "nbb  vkkv  bbn",
+          " vbbvvvvvvbbv ",
+          "  vvnvvvvnvv  ",
+          "  kkkkkkkkkk  ",
+          "  kwggkkggwk  ",
+          "  vkwgkkgwkv  ",
+          "   vkkkkkkv   ",
+          "    vnwwnv    ",
+          "     nwwn     ",
+        ]);
+        blob(0, -11, 3, 4, "#8d4df9");
+        box(-1, -13, 2, 4, white);
+        return;
+      }
+      if (action.startsWith("cerberus")) {
+        for (let j = 0; j < 19; j++)
+          box(j + 8, -17 - j * 0.65 + stride * sin(j / 4), 3, 4, j % 3 ? hide : hot);
+        blob(0, -15, 18, 10, ink);
+        for (const s of [-1, 1]) {
+          const u = s * (13 + stride);
+          box(u - 4, -12, 8, 11, ink);
+          box(u - 4, -11, 7, 3, hide);
+          for (let j = 0; j < 3; j++) box(u - 5 + j * 3, -3, 2, 2, bone);
+        }
+        for (const dx of [8, -16, -5]) {
+          const v = (dx === -5 ? -28 : -19) + stride;
+          blob(dx, v, 9, 8, ink);
+          for (const s of [-1, 1]) {
+            stroke(dx + s * 5, v - 4, dx + s * 8, v - 10, hide, 3);
+            stroke(dx + s * 2, v, dx + s * 6, v - 2, hot, 2);
+          }
+          box(dx - 7, v + 3, 10, 3, hide);
+          for (const k of [-6, -1]) box(dx + k, v + 3, 2, 3, bone);
+        }
+        return;
+      }
+      for (const s of [-1, 1]) wing(s, 49, -35);
+      for (const s of [-1, 1]) {
+        const x = s * 14;
+        stroke(s * 6, y + 16, x, -9, ink, 8);
+        box(x - 5, -9, 15, 8, ink);
+        box(x - 5, -9, 15, 2, hide);
+        for (let j = 0; j < 3; j++) box(x - 6 + j * 4, -4, 3, 3, bone);
+        const fist = s * (30 - stride);
+        stroke(s * 17, y, fist - 4, y + 13, ink, 11);
+        stroke(s * 17, y, fist - 4, y + 10, hide, 6);
+        blob(fist, y + 16, 9, 8, ink);
+        blob(fist, y + 14, 8, 5, armor);
+        box(fist - 7, y + 13, 14, 2, hot);
+        for (let j = 0; j < 3; j++)
+          stroke(fist - 6 + j * 5, y + 20, fist - 7 + j * 4, y + 25 - j, bone, 2);
+        for (let j = 0; j < 3; j++)
+          stroke(s * (15 + 5 * j), y, s * (16 + 8 * j), y - 15 + 3 * j, bone, 3);
+        blob(s * 18, y, 12, 9, ink);
+        blob(s * 18, y - 2, 11, 6, hide);
+        box(s * 18 - 7, y - 6, 14, 2, hot);
+      }
+      blob(0, y + 7, 17, 16, ink);
+      for (const s of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          stroke(s * (15 - j * 2), y + 4 * j, s * 3, y + 5 + j * 5, hide, 3);
+          stroke(s * (14 - j * 2), y + 4 * j, s * 3, y + 5 + j * 5, hot);
+        }
+        // Sweep the ivory horns out and up, tapering to a single pixel.
+        for (let j = 0; j < 22; j++) {
+          const u = s * (9 + sin(j / 11) * 12);
+          const radius = 5 - Math.floor(j / 5);
+          blob(u, y - 17 - j, radius, radius, ink);
+          box(u - radius + 1, y - 18 - j, 2 * radius - 1, 2, j % 5 ? bone : "#bf6c47");
+        }
+      }
+      blob(-2, y - 12, 14, 14, ink);
+      blob(-2, y - 15, 13, 10, hide);
+      for (const s of [-1, 1]) {
+        stroke(-2 + s * 2, y - 11, -2 + s * 11, y - 16, ink, 4);
+        stroke(-2 + s * 3, y - 11, -2 + s * 9, y - 14, hot, 2);
+        box(-2 + s * 6, y - 13, 2, 3, white);
+      }
+      for (let j = 0; j < 6; j++) box(-11 + j * 3, y - 6, 2, j % 5 ? 2 : 5, bone);
+      blob(-2, y - 20, 2, 4, gold);
+      blob(0, y + 10, 5, 7, hot);
+      blob(0, y + 10, 2, 5, white);
+      if (n) for (let j = 0; j < 6; j++) star((j * 17 + i * 7) % 56 - 28, -50 - (j * 7 + i * 3) % 28);
+    }
     // The forest court faces west. Bone masks catch the light, bodies
     // dissolve into the same blue-green shadows as the trees behind them.
     function forest(i, stride) {
@@ -8670,6 +9087,21 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       c.setTransform(1, 0, 0, 1, w * i + w / 2, h);
       const stride = [0, 1, 2, 1, 0, -1, -2, -1][i],
         up = i >= 2 && i <= 5;
+      if (action === "seal") {
+        blob(0, -10, 8, 8, ink);
+        for (const s of [-1, 1]) {
+          stroke(0, -18, s * 7, -10, gold, 2);
+          stroke(0, -3, s * 7, -10, gold, 2);
+        }
+        blob(0, -10, 3, 5, "#f04442");
+        box(-1, -13 + stride, 2, 5, white);
+        continue;
+      }
+      if (action.startsWith("archfiend") || action.startsWith("cerberus") ||
+          action.startsWith("harpy")) {
+        demon(i, stride);
+        continue;
+      }
       if (action === "ferry") {
         ferry(i);
         continue;
@@ -9439,7 +9871,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   // the visible bounds in world coordinates for signs, rewards and selection.
   const viewport = world?.parentElement;
   const frameBounds = { left: 0, right: camera.width, labelScale: 1 };
-  const panPosition = { front: 0.45, castle: 0.4 };
+  const panPosition = { front: 0.45, castle: 0.4, inferno: 0.64 };
   let locate = null;
   function bindViewport() {
     if (!viewport) return;
@@ -9535,8 +9967,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const current = (Math.floor(now / 60000) + 480) % 1440;
     if (force || current !== minute) {
       minute = current;
-      map = window.createTownMap(minute, scene);
-      generation += 2;
+      // The eclipse in the vault has no daylight cycle.
+      if (force || scene !== "inferno") {
+        map = window.createTownMap(minute, scene);
+        generation += 2;
+      }
       selectMusic();
     }
     if (paused && !minuteTimer) {
@@ -9558,6 +9993,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   function actorAt(i) {
     const row = stats[i];
     return row ? agents.get(row.resident?.key ?? row.key) : live.get(i);
+  }
+  function inTownScene(a) {
+    return scene === (a.paper ? "castle" : "front");
   }
   function look(i) {
     return actorAt(i)?.look ?? art.hash(stats[i]?.name ?? i) % 360;
@@ -9609,13 +10047,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       (value < 0.0001 ? "<0.0001" : +value.toFixed(4)) +
       " U";
     const msg = { text, amount, effect, silent, replay: !!prefix, positive: amount > 0 };
-    if (effect === "chest" && visible && a.paper === (scene === "castle"))
+    if (effect === "chest" && visible && inTownScene(a))
       chests.push({ a, msg, earliest: time + 2.05 });
     queue(a, msg);
   }
   window.strategyPets = {
     icon,
-    hasActor: (i) => !!actorAt(i),
+    hasActor: (i) => scene === "inferno" ? !!actorAt(i)?.inferno : !!actorAt(i),
     accent: (i) => actorAt(i)?.color ?? art.accent(look(i)),
     species: (i) => art.role(look(i)),
     update(rows, id) {
@@ -9746,7 +10184,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   }
   function selectMusic() {
     const hour = (Math.floor(Date.now() / 3600000) + 8) % 24;
-    window.sceneSound?.select?.(hour < 6 || hour >= 20 ? 2 : hour < 16 ? 0 : 1);
+    const daylightTrack = hour < 6 || hour >= 20 ? 2 : hour < 16 ? 0 : 1;
+    window.sceneSound?.select?.(scene === "inferno" ? 3 : daylightTrack);
   }
   function onDuty(snapshot, row) {
     const sizing = row.paper ? snapshot.training?.[row.key] : snapshot.sizing?.[row.index];
@@ -9765,6 +10204,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       chests.length = 0;
       agents.clear();
       live.clear();
+      encounter = null;
       seen.clear();
       request();
       return;
@@ -9903,10 +10343,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       a.name = row.name;
       a.index = row.index;
       a.paper = row.paper;
+      // Admission uses the same unrounded, lifetime net as the live leaderboard.
+      const net = snapshot.lifetime?.[row.index];
+      a.inferno = freshOrders && row.paper === false && Number.isInteger(row.index) &&
+        row.index >= 0 && Number.isFinite(net) && net >= 500;
+      if (!a.inferno) a.raider = null;
       next.set(row.key, a);
       if (!row.paper && row.index >= 0) live.set(row.index, a);
     }
     agents = next;
+    if (![...live.values()].some(a => a.inferno)) encounter = null;
     const records = new Set();
     for (const e of [...(town.events ?? [])].sort(
       (a, b) => a.ts - b.ts || (a.id ?? 0) - (b.id ?? 0),
@@ -9931,22 +10377,26 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         e.ts <= snapshot.ts
       ) {
         const effect = e.amount < 0 ? "hurt" : e.reward === "chest" ? "chest" : "loot";
-        bubble(a, e.amount, "", effect, first || !visible || a.paper !== (scene === "castle"));
+        bubble(a, e.amount, "", effect, first || !visible || !inTownScene(a));
       }
       records.add(key);
     }
     seen = records;
     clearTimeout(freshnessTimer);
-    if (Array.from(agents.values()).some((a) => a.battle)) {
+    if (Array.from(agents.values()).some((a) => a.battle || a.inferno)) {
       freshnessTimer = setTimeout(
         () => {
-          for (const a of agents.values())
+          encounter = null;
+          for (const a of agents.values()) {
+            a.inferno = false;
+            a.raider = null;
             if (a.battle) {
               a.battle = a.ordered = false;
               a.slot = undefined;
               a.strike = null;
               if (a.bed == null) route(a, townStop(a, a.home), paused);
             }
+          }
           document.dispatchEvent(new Event("raidexpired"));
           request();
         },
@@ -9959,13 +10409,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   window.ElysionTown = {
     sync,
     setScene(next) {
-      if ((next !== "front" && next !== "castle") || next === scene) return;
+      if (!Object.hasOwn(panPosition, next) || next === scene) return;
       chests.length = 0;
       scene = next;
       locate = null;
       restoreViewport?.();
       targetsOnScreen = [];
-      for (const a of agents.values()) a.screenX = a.screenY = null;
+      encounter = null;
+      for (const a of agents.values()) {
+        a.screenX = a.screenY = null;
+        a.raider = null;
+      }
       selected = hover = null;
       general.showName = false;
       aide.showName = false;
@@ -9982,6 +10436,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         color: a.color,
         battle: a.battle,
         ordered: a.ordered,
+        inferno: a.inferno,
         equipment: art.profile(a.look, a.gear).map(tr),
       };
     },
@@ -10113,7 +10568,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     let strip;
     const source = () => (strip ??= art.sheet(n, action, gear, stage).canvas);
     // Bake broken, fading scanlines into a second strip once per pose.
-    if (scale === 1 && reflected.has(action))
+    if (scene !== "inferno" && scale === 1 && reflected.has(action))
       view.draw(
         "water/" + key,
         () => {
@@ -10372,7 +10827,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const end = target.screenX ?? target.x,
       floor = target.screenY ?? target.y;
     const tick = Math.floor(t * 8);
-    if (e.kind === "elite") {
+    if (e.kind === "elite" || e.kind === "archfiend") {
       // A contracting ring marks the living target before the leap lands.
       sprite(+storm, "omen", end, floor + 8, 1, tick);
       if (t < 0.58) {
@@ -10386,7 +10841,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             sprite(0, "rift", x + (end - x) * p, y + (floor - y) * p, 1, k + 2);
         }
       }
-    } else if (e.kind === "hound") {
+    } else if (e.kind === "hound" || e.kind === "cerberus") {
       if (t > 0.35) {
         const p = (t - 0.35) / 0.65;
         sprite(
@@ -10399,7 +10854,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         );
       }
     } else {
-      const aerial = e.kind === "imp";
+      const aerial = e.kind === "imp" || e.kind === "harpy";
       for (let j = 0; j < 3; j++) {
         const p = Math.max(0, t - j * 0.06);
         const bend = Math.sin(p * Math.PI);
@@ -10477,6 +10932,116 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         if (death > 0.93)
           sprite(0, "spark", x - 19, 238, 1, Math.floor((death - 0.93) * 30));
       }
+    }
+  }
+  // A raid has its own bodies, health and loot. No attack consumes an order
+  // signal, takes a bed on the front or generates a settlement notification.
+  let encounter = null;
+  const phaseText = document.getElementById("inferno-phase");
+  function expedition(a) {
+    const body = a.raider ??= { owner: a, hp: 5, battle: true, messages: [], path: [] };
+    const { key, name, seed, look, gear, stage, color, streak, aura, status, focus, priority, rank } = a;
+    return Object.assign(body, {
+      key, name, seed, look, gear, stage, color, streak, aura, status, focus, priority, rank,
+    });
+  }
+  function startRaid(party) {
+    const strength = Math.max(1, party.length);
+    function guard(kind, x, y, hp) {
+      return { kind, x, y, homeX: x, homeY: y, hp, max: hp, born: time, counter: time + 0.8, turn: 0 };
+    }
+    for (const a of party) {
+      a.strike = null;
+      a.hp = 5;
+    }
+    return {
+      waiting: !party.length,
+      guards: [guard("cerberus", 394, 235, 2 + strength), guard("harpy", 375, 164, 2 + strength)],
+      lord: guard("archfiend", 477, 211, 6 + 3 * strength),
+    };
+  }
+  function bounty(e, boss) {
+    const age = time - e.died;
+    if (age < 0.55) sprite(0, "vanish", e.x, e.y, 1, Math.floor(age * 14));
+    // A shower of coins follows the fall of each seal. The vault also
+    // spills gems and a large chest, with no currency amount attached.
+    const count = boss ? 19 : 5;
+    for (let i = 0; i < count; i++) {
+      const t = (age - (i % 5) * 0.07) / (boss ? 1.15 : 0.75);
+      if (t < 0 || t > (boss ? 2.4 : 1.35)) continue;
+      const p = Math.min(1, t);
+      const x = e.x + ((i * 7 % count) - count / 2) * (boss ? 10 : 13) * p;
+      const y = e.y + (227 + (i * 13 % 18) - e.y) * p -
+        (boss ? 300 : 110) * p * (1 - p) - 8 * Math.abs(Math.sin(t * 10)) * Math.max(0, 2 - t) * p;
+      sprite(0, i % 4 ? "loot" : "crystal", x, y, 1, Math.floor(12 * t) + i);
+    }
+    if (boss && age > 0.25) {
+      const t = Math.min(1, (age - 0.25) / 0.9);
+      if (t < 1) {
+        sprite(0, "chest", e.x - 48 * t, e.y + 24 * t - 192 * t * (1 - t),
+          1, Math.floor(age * 8), 0, 1, 1.6);
+      } else {
+        e.prize ??= art.rollPrize();
+        window.drawTownChest(view.draw, e.x - 48, e.y - 18, (age - 1.15) / 2.15, e.prize, 1.5);
+      }
+    }
+  }
+  function inferno(party, taken, dt) {
+    if (!encounter || (encounter.waiting && party.length) || time - encounter.lord.died > 3.3)
+      encounter = startRaid(party);
+    const { guards, lord } = encounter;
+    const seals = guards.filter(e => e.hp);
+    const rage = lord.hp <= lord.max / 2;
+    const phase = !party.length ? "等待勇者" : seals.length === 2 ? "双印封门"
+      : seals.length ? "最后的封印" : !lord.hp ? "宝库开启" : rage ? "狱王狂怒" : "狱王苏醒";
+    const caption = tr(phase);
+    if (phaseText && phaseText.textContent !== caption) phaseText.textContent = caption;
+    const foes = seals.length ? seals : [lord];
+    for (const [i, a] of party.entries()) {
+      const e = foes[i % foes.length];
+      if (a.strike?.e !== e || !e.hp) a.strike = null;
+      if (!lord.hp) a.response = { gesture: "greet", facing: 1, beat: time - lord.died };
+      if (!dt || !e.hp) continue;
+      fight(a, e, i % 4);
+    }
+    for (const e of [lord, ...guards]) {
+      const boss = e === lord;
+      if (!e.hp) {
+        bounty(e, boss);
+        continue;
+      }
+      const wing = e.kind === "harpy";
+      const awake = party.length && foes.includes(e);
+      const fury = boss && rage;
+      if (e.shot && !party.includes(e.shot.target)) e.shot = null;
+      if (dt && awake && !e.shot && time >= e.counter) {
+        e.shot = {
+          target: party[e.turn++ % party.length], start: time,
+          duration: boss ? 1 : 0.62, storm: fury || e.turn % 2 === 0,
+        };
+        e.counter = time + (fury ? 1.28 : boss ? 2.05 : 2.6);
+      }
+      if (e.shot && time - e.shot.start >= e.shot.duration) {
+        const a = e.shot.target;
+        a.hit = time;
+        if (boss) a.special = time;
+        a.hp = Math.max(1, a.hp - 1);
+        e.shot = null;
+      }
+      const leap = e.shot ? Math.sin(Math.PI * (time - e.shot.start) / e.shot.duration) : 0;
+      const hit = time - e.hit < 0.18;
+      e.x = e.homeX - leap * (boss ? 35 : 41) + (hit ? 5 : 0);
+      e.y = e.homeY + (wing ? 10 * Math.sin(time * 4) : 0) - leap * (wing ? -17 : 9);
+      const y = e.y - (boss ? 85 : 43);
+      if (!wing) view.draw("shadow", () => still(shade), round(e.x) - 11, round(e.y) - 4);
+      sprite(+fury, e.kind + (hit ? "Hit" : ""), e.x, e.y, 1, Math.floor(time * (fury ? 11 : 7)));
+      if (hit) sprite(1, "impact", e.x - 12, e.y - 7, 1, Math.floor((time - e.hit) * 32));
+      if (e.shot) hostileAttack(e, e.x, e.y);
+      if (boss && seals.length) {
+        for (const [i, seal] of guards.entries())
+          if (seal.hp) sprite(0, "seal", e.x + (i ? 1 : -1) * 11, y + 11, 1, Math.floor(time * 6));
+      } else health(e.x, y, e.hp, e.max, true);
+      taken.push([e.x - 20, y, 40, e.y - y]);
     }
   }
   // Sparring changes display poses only. Participants retain their station,
@@ -11231,20 +11796,24 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   }
   function paint(dt) {
     refreshMap();
+    const vault = scene === "inferno";
     view.draw(map.skyLayer, () => still(map.skyLayer), 0, 0);
-    if (!paused) weather?.(view.draw, landscape, scene, map.air, true);
-    flight?.(view.draw, landscape);
-    window.drawTownGiant?.(view.draw, epoch + landscape, map);
+    if (!vault) {
+      if (!paused) weather?.(view.draw, landscape, scene, map.air, true);
+      flight?.(view.draw, landscape);
+      window.drawTownGiant?.(view.draw, epoch + landscape, map);
+    }
     view.draw(map.background, () => still(map.background), 0, 0);
     layer(map.details);
-    if (!paused) weather?.(view.draw, landscape, scene, map.air, false);
+    if (!vault && !paused) weather?.(view.draw, landscape, scene, map.air, false);
     const crowd = [];
     const music = scene === "castle" ? musicBeat(dt) : null;
     for (const a of agents.values()) {
-      if (a.paper === (scene === "castle")) crowd.push(a);
+      const active = inTownScene(a);
+      if (active) crowd.push(a);
       if (music && a.paper && a.home === "camp" && !a.roaming)
         a.wait = Math.max(a.wait, time + 1 + (a.seed % 13));
-      advanceEvent(a, a.paper === (scene === "castle"));
+      advanceEvent(a, active);
       const current = a.messages[0];
       if (dt && (!current || (current.effect === "hurt" && a.bed != null)))
         move(a, dt);
@@ -11257,6 +11826,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             ? 1
             : 0;
       a.rank = ((a.seed % 997) + Math.floor(time / 4) * 283) % 997;
+      if (vault && a.inferno) crowd.push(expedition(a));
     }
     if (scene === "front") {
       invasion(live.values());
@@ -11280,6 +11850,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const bodies = [];
     occupied.fill(0);
     for (const a of crowd) {
+      if (vault) {
+        const i = bodies.length;
+        const spacing = Math.min(32, 520 / crowd.length);
+        a.x = 309 - i * spacing / 2;
+        a.y = i % 2 ? 238 : 205;
+      }
       const x = round(a.x),
         y = round(a.y);
       // Keep activity poses anchored. Only idle residents queue on the road.
@@ -11321,7 +11897,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const beat = window.sceneSound?.minstrel?.(playing && !paused);
     if (music) music.beat = Math.max(0, beat ?? concert * 1.5);
     reactions(bodies, music);
-    crossing();
+    if (!vault) crossing();
     if (scene === "front") {
       const rhythm = Math.max(0, beat ?? time * 1.5);
       window.drawTownAide(view.draw, time, playing ? rhythm : time * 0.4, patient);
@@ -11333,6 +11909,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       taken.push([136, 124, 89, 61]);
       startledFlock();
       drawInvasion(taken);
+    } else if (vault) {
+      inferno(bodies, taken, dt);
     } else {
       spar(bodies, music);
       targets(bodies);
@@ -11425,7 +12003,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const pad = event.pointerType === "touch" ? Math.min(12, 7 * scale) : 0;
     let best = 1, picked = null;
     for (const a of targetsOnScreen) {
-      if (agents.get(a.key) !== a) continue;
+      if (!currentBody(a)) continue;
       const score = ((x - a.px) / (13 + pad)) ** 2 + ((y - a.py + 14) / (18 + pad)) ** 2;
       if (score <= best) {
         best = score;
@@ -11437,6 +12015,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if (x >= 137 && x < 174 && y >= 135) return aide;
     }
     return picked;
+  }
+  function currentBody(a) {
+    const owner = agents.get(a.key);
+    return scene === "inferno" ? owner?.raider === a : owner === a;
   }
   function bindSelection() {
     let press = null;
@@ -11460,8 +12042,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         request();
         return;
       }
-      if (!actor || !targetsOnScreen.includes(actor) || agents.get(actor.key) !== actor) return;
-      const index = stats.findIndex((_, i) => actorAt(i) === actor);
+      if (!actor || !targetsOnScreen.includes(actor) || !currentBody(actor)) return;
+      const index = stats.findIndex((_, i) => actorAt(i) === (actor.owner ?? actor));
       if (index >= 0) document.dispatchEvent(new CustomEvent("townpick", { detail: index }));
     });
   }
@@ -12026,7 +12608,8 @@ const boostPaint = new Map();
 function appendResident(row, actor) {
   const profile = profiles.get(actor?.key);
   if (actor && profile) {
-    const action = profile.battle ? (profile.ordered === false ? "防守" : "出战") : destinations[actor.activity];
+    const action = currentScene === "inferno" ? (profile.inferno ? "炼狱远征" : "未入炼狱")
+      : profile.battle ? (profile.ordered === false ? "防守" : "出战") : destinations[actor.activity];
     const detail = [action && tr(action), ...(profile.equipment ?? [])]
       .filter(Boolean)
       .join("  ·  ");
@@ -12055,13 +12638,13 @@ function renderRoster(all) {
   const stats = standings(data, days, all.windows);
   // Heartbeats change status titles independently of the ranking and menu.
   const key = JSON.stringify([
-    document.documentElement.lang, paperView, days, descending, id, data.keys,
+    document.documentElement.lang, currentScene, days, descending, id, data.keys,
     data.rates?.[days], data.sizing, data.roi, data.bet,
     stats.map(s => [s.liveEnabled, s.combo, s.runtime?.state, s.runtime?.reason]),
     stats.map(({ resident, total, settled, lifetime, name }) => {
       const profile = profiles.get(resident?.key);
       return [name, lifetime, total, settled, resident, profile?.color, profile?.battle,
-        profile?.ordered, profile?.equipment];
+        profile?.ordered, profile?.inferno, profile?.equipment];
     }),
   ]);
   if (key === rosterKey) {
@@ -12924,7 +13507,7 @@ function playResult(row) {
     const effect = profit<0?"hurt":stake>0 && profit>=stake*.3?"chest":"loot";
     window.strategyPets?.result(name,profit,date(ts),mode,effect,i);
   };
-  selectScene($("#front-tab"));
+  selectScene(sceneTabs[0]);
   const key = resultKey(row);
   lastReplay = key;
   const map = $("#scene-panel");
@@ -13044,22 +13627,28 @@ function sceneData(snapshot, paper) {
 }
 
 const sceneTabs = Array.from(document.querySelectorAll("#scene-switch [data-scene]"));
+let currentScene = "front";
 function selectScene(tab) {
   const scene = tab.dataset.scene;
   const castle = scene === "castle";
+  const inferno = scene === "inferno";
   for (const button of sceneTabs) {
     button.setAttribute("aria-selected", String(button === tab));
     button.tabIndex = button === tab ? 0 : -1;
   }
   $("#scene-panel").setAttribute("aria-labelledby", tab.id);
   $("#scene-title").textContent = tab.querySelector("strong").textContent;
-  $("#world").setAttribute("aria-label", tr(castle
+  $("#world").setAttribute("aria-label", tr(inferno
+    ? "累计实盘净收益达到 500 U 的在岗英雄在炼狱挑战守卫和魔王，夺取宝藏"
+    : castle
     ? "模拟盘策略化身动物英雄，在王国训练场两两对练、休整"
     : "实盘策略化身动物英雄，在战火中的前线村庄迎击怪物，撤回后方补给"));
   $(".raid-counter").hidden = castle;
-  if (castle) $("#outcome").hidden = true;
+  $("#inferno-guide").hidden = !inferno;
+  if (castle || inferno) $("#outcome").hidden = true;
   window.ElysionTown?.setScene(scene);
-  if (castle !== paperView) {
+  if (scene !== currentScene) {
+    currentScene = scene;
     paperView = castle;
     id = -1;
     page = 0;
@@ -13067,6 +13656,7 @@ function selectScene(tab) {
     $("#list").scrollTop = 0;
     if (snapshotData) {
       data = sceneData(snapshotData, castle);
+      sceneCounts(snapshotData.town);
       render();
     }
   }
@@ -13097,6 +13687,12 @@ function sceneCounts(town) {
   const paper = visible.filter(a => a.paper).length;
   $("#town-live-count").textContent = town ? visible.length - paper : "—";
   $("#town-paper-count").textContent = town ? paper : "—";
+  const admitted = visible.filter(a => profiles.get(a.key).inferno).length;
+  $("#town-inferno-count").textContent = town ? admitted : "—";
+  if (currentScene === "inferno") {
+    $("#raid-count").textContent = admitted ? admitted + " " + tr("出战") : tr("待命");
+    return;
+  }
   const fighters = visible.filter(a => !a.paper && profiles.get(a.key).battle);
   $("#raid-count").textContent = !fighters.length ? tr("待命")
     : fighters.every(a => profiles.get(a.key).ordered === false) ? tr("全员防守")
