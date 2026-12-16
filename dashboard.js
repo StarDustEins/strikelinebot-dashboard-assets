@@ -12265,6 +12265,12 @@ function render() {
     all[key] = (data[key] ?? []).filter((row) => row[0] >= data.ts - days * 86400);
     view[key] = all[key].filter((row) => id === -1 || row[1] === id);
   }
+  // Keep replay and the settlement journal on actual windows.
+  if (data.curve) {
+    all.windows = data.curve
+      .filter(([ts]) => ts >= data.ts - days * 86400)
+      .map(([ts, i, net]) => [ts, i, null, null, null, null, net]);
+  }
   renderRoster(all);
   $("#journal-tabs").hidden = paperView;
   $("#replay").hidden = paperView || journalTab === "actions";
@@ -12306,8 +12312,8 @@ function render() {
   if (changed) {
     series = buildSeries(all.windows);
     let total = 0;
-    points = view.windows
-      .slice()
+    points = all.windows
+      .filter((row) => id === -1 || row[1] === id)
       .reverse()
       .map((r) => [r[0], (total += r[6])]);
     // Only animate updates within one series. Never count from live into paper.
