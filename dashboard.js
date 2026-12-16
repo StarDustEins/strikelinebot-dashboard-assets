@@ -4769,7 +4769,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     炼狱已实现收益曲线: ["Inferno realized P&L chart", "煉獄の実現損益チャート"],
     暂无符合条件的炼狱英雄: ["No heroes qualify for Inferno yet", "煉獄の参加条件を満たす英雄はいません"],
     累计亏损: ["Lifetime loss", "累計損失"],
-    加护: ["Blessing", "加護"],
+    光环: ["Halo", "光輪"],
+    羽翼: ["Wings", "翼"],
     回到最新: ["Latest", "最新へ"],
     实盘已实现收益曲线: ["Live realized P&L chart", "実取引の実現損益チャート"],
     查看指定时间累计收益: [
@@ -9345,7 +9346,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         continue;
       }
       if (action === "aura") {
-        const flame = n >= 20 ? "#fff17e" : n >= 15 ? "#ff9556" : n >= 10 ? "#ff78ad"
+        const flame = n >= 11 ? "#fff17e" : n >= 9 ? "#ff9556" : n >= 8 ? "#ff78ad"
           : n >= 6 ? "#e28cff" : n >= 3 ? "#93afff" : "#68dace";
         blob(0, -4, 12 + Math.floor(n / 6), 3, flame + "4a");
         for (let j = 0; j < 6 + n; j++) {
@@ -9361,9 +9362,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         continue;
       }
       if (action === "blessing") {
-        // A double gold nimbus and paired pinions sit behind the silhouette.
+        // Both tiers share the halo. Only the second tier has golden wings.
         const lift = Math.round(stride / 2);
         const light = n ? "#fff8b5" : "#ffdf80";
+        for (let x = -10; x <= 10; x++) {
+          const dy = Math.round(2 * Math.sqrt(1 - x * x / 100));
+          for (const side of [-1, 1]) {
+            const y = -36 + lift + side * dy;
+            box(x - 1, y - 1, 3, 3, "#ffb1284d");
+            box(x, y, 1, 1, side > 0 ? white : gold);
+          }
+        }
+        star(stride * 3, -38 + lift, light);
+        if (!n) continue;
         for (const side of [-1, 1]) {
           for (let j = 0; j < 3; j++) {
             const tip = 22 - j * 3;
@@ -9376,17 +9387,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
               box(side * x, v + 2, 1, 1, "#c8752c");
             }
           }
-          if (n || up) star(side * 21, -12 - side * stride, white);
+          star(side * 21, -12 - side * stride, white);
         }
-        for (let x = -10; x <= 10; x++) {
-          const dy = Math.round(2 * Math.sqrt(1 - x * x / 100));
-          for (const side of [-1, 1]) {
-            const y = -36 + lift + side * dy;
-            box(x - 1, y - 1, 3, 3, "#ffb1284d");
-            box(x, y, 1, 1, side > 0 ? white : gold);
-          }
-        }
-        star(stride * 3, -38 + lift, light);
         continue;
       }
       if (action === "slash") {
@@ -9884,6 +9886,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   "use strict";
   let world = document.getElementById("world");
   const art = window.TownActors;
+  const HALO_STREAK = 8;
+  const WINGS_STREAK = 11;
 
   const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   let paused = !!motion?.matches,
@@ -10073,6 +10077,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   // Keep receipts in arrival order even when different heroes finish pickup
   // out of order or the six-message pose buffer evicts a pending pickup.
   const chests = [];
+  const CHEST_SECONDS = 5;
+  // Use visible elapsed time, independent of the capped combat simulation step.
+  const chestAge = start => Math.round((landscape - start) * 1000) / 1000;
+  function chestProgress(age) {
+    // Keep the latch in sync with the fanfare and reserve the final 300 ms for closing.
+    if (age < 1) return Math.max(0, (age - 0.2) * 0.75);
+    const close = CHEST_SECONDS - 0.3;
+    return age < close ? 0.6 + 0.1 * (age - 1) / (close - 1) : 0.7 + (age - close);
+  }
   function queue(a, message) {
     a.messages.push(message);
     if (a.messages.length > 6) a.messages.splice(1, 1);
@@ -10361,7 +10374,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         ? sizing?.combo ?? sizing?.streak
         : snapshot.combos?.[row.index] ?? snapshot.win_streaks?.[row.index];
       const streak = Number.isInteger(run) && run > 0 ? run : 0;
-      const growth = Math.min(streak, 20);
+      const growth = Math.min(streak, WINGS_STREAK);
       const factor = sizing?.factor;
       const boost = Number.isFinite(factor) && factor > 1.000001
         ? Math.min(4, Math.ceil((factor - 1) * 4)) : 0;
@@ -10481,7 +10494,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         battle: a.battle,
         ordered: a.ordered,
         inferno: a.inferno,
-        blessed: a.growth >= 10,
+        halo: a.growth >= HALO_STREAK,
+        wings: a.growth >= WINGS_STREAK,
         equipment: art.profile(a.look, a.gear).map(tr),
       };
     },
@@ -11029,12 +11043,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           1, Math.floor(age * 8), 0, 1, 1.6);
       } else {
         e.prize ??= art.rollPrize();
-        window.drawTownChest(view.draw, e.x - 48, e.y - 18, (age - 1.15) / 2.15, e.prize, 1.5);
+        e.openedAt ??= landscape;
+        window.drawTownChest(view.draw, e.x - 48, e.y - 18,
+          chestProgress(chestAge(e.openedAt)), e.prize, 1.5);
       }
     }
   }
   function inferno(party, taken, dt) {
-    if (!encounter || (encounter.waiting && party.length) || time - encounter.lord.died > 3.3)
+    if (!encounter || (encounter.waiting && party.length) ||
+        (encounter.lord.openedAt != null && chestAge(encounter.lord.openedAt) >= CHEST_SECONDS))
       encounter = startRaid(party);
     const { guards, lord } = encounter;
     const seals = guards.filter(e => e.hp);
@@ -11261,7 +11278,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   }
   function poseHero(a, dt) {
     const scale = a.scale;
-    const blessed = a.growth >= 10;
+    const halo = a.growth >= HALO_STREAK;
     const message = a.messages[0];
     const elapsed = message ? time - message.start : 0;
     const effect = elapsed >= 0 && !paused ? message?.effect : null;
@@ -11413,11 +11430,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     a.screenY = y;
     x = a.px = round(x);
     y = a.py = round(y);
-    a.headY = round(y - (blessed ? 43 : 35) * scale);
+    a.headY = round(y - (halo ? 43 : 35) * scale);
     view.draw("shadow", () => still(shade), round(x - 11 * scale), round(y - 4 * scale), 0, 1, scale);
     if (a.aura) sprite(a.aura, "aura", x, y, 1, Math.floor(time * 12), 0, 1, scale);
-    if (blessed)
-      sprite(a.growth === 20 ? 1 : 0, "blessing", x, y, 1, Math.floor(time * 6), 0, 1, scale);
+    if (halo)
+      sprite(a.growth >= WINGS_STREAK ? 1 : 0, "blessing", x, y, 1, Math.floor(time * 6), 0, 1, scale);
     a.pose = action;
     a.facing = dir;
     a.tick = tick;
@@ -11576,7 +11593,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (!a.status && !a.streak) return;
     const kind = a.status ?? "flame",
       [color, pattern] = badges[kind];
-    const count = a.status ? "" : a.streak > 20 ? "20+" : String(a.streak);
+    const count = a.status ? "" : a.streak > WINGS_STREAK ? WINGS_STREAK + "+" : String(a.streak);
     const w = 9 + count.length * 5,
       h = 10;
     for (const dx of [0, -9, 9]) {
@@ -11855,26 +11872,24 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (next.start == null) {
       if (time < next.earliest || (!msg.played && agents.get(a.key) === a &&
           a.messages.includes(msg))) return;
-      next.start = time;
+      next.start = landscape;
       next.prize = art.rollPrize();
       if (!msg.silent)
         window.sceneSound?.settlement?.(msg.amount, art.job(a.look), "chest", next.prize);
     }
-    const age = time - next.start;
-    if (age >= 2) {
+    const age = chestAge(next.start);
+    if (age >= CHEST_SECONDS) {
       chests.shift();
       return;
     }
     const enter = Math.min(1, age / 0.2);
-    const zoom = 1 - 0.24 * (1 - enter) ** 2 - 0.22 * Math.max(0, (age - 1.8) / 0.2) ** 2;
+    const exit = Math.max(0, 1 - (CHEST_SECONDS - age) / 0.2);
+    const zoom = 1 - 0.24 * (1 - enter) ** 2 - 0.22 * exit ** 2;
     const cx = (frameBounds.left + frameBounds.right) / 2, cy = camera.top + camera.height / 2;
     const amount = (a.paper ? tr("训练") + " " : "") + msg.text;
     view.draw(JSON.stringify(["chest-card", a.name, amount, fontVersion]),
       () => chestCard(a.name, amount), cx - 150 * zoom, cy - 117 * zoom, 0, 1, zoom);
-    // Hold the reward aloft before the last frames tuck it back into the chest.
-    const progress = age < 1 ? Math.max(0, (age - 0.2) * 0.75)
-      : age < 1.7 ? 0.6 + (age - 1) / 7 : 0.7 + (age - 1.7);
-    window.drawTownChest(view.draw, cx, cy, progress, next.prize, 2.25 * zoom);
+    window.drawTownChest(view.draw, cx, cy, chestProgress(age), next.prize, 2.25 * zoom);
   }
   function paint(dt) {
     refreshMap();
@@ -12712,7 +12727,8 @@ function appendResident(row, actor) {
   if (actor && profile) {
     const action = currentScene === "inferno" ? (profile.inferno ? "炼狱远征" : "未入炼狱")
       : profile.battle ? (profile.ordered === false ? "防守" : "出战") : destinations[actor.activity];
-    const detail = [action && tr(action), profile.blessed && tr("加护"), ...(profile.equipment ?? [])]
+    const detail = [action && tr(action), profile.halo && tr("光环"), profile.wings && tr("羽翼"),
+      ...(profile.equipment ?? [])]
       .filter(Boolean)
       .join("  ·  ");
     row.title = [row.title, detail].filter(Boolean).join("  ·  ");
@@ -12746,7 +12762,7 @@ function renderRoster(all) {
     stats.map(({ resident, total, settled, lifetime, name }) => {
       const profile = profiles.get(resident?.key);
       return [name, lifetime, total, settled, resident, profile?.color, profile?.battle,
-        profile?.ordered, profile?.inferno, profile?.equipment];
+        profile?.ordered, profile?.inferno, profile?.halo, profile?.wings, profile?.equipment];
     }),
   ]);
   if (key === rosterKey) {
