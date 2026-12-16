@@ -4764,6 +4764,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     实盘已实现收益: ["Live realized P&L", "実取引の実現損益"],
     筛选策略: ["Filter strategy", "戦略を絞り込む"],
     全部策略: ["All strategies", "全戦略"],
+    炼狱全队: ["Inferno party", "煉獄の全員"],
+    炼狱已实现收益: ["Inferno realized P&L", "煉獄の実現損益"],
+    炼狱已实现收益曲线: ["Inferno realized P&L chart", "煉獄の実現損益チャート"],
+    暂无符合条件的炼狱英雄: ["No heroes qualify for Inferno yet", "煉獄の参加条件を満たす英雄はいません"],
+    累计亏损: ["Lifetime loss", "累計損失"],
+    加护: ["Blessing", "加護"],
     回到最新: ["Latest", "最新へ"],
     实盘已实现收益曲线: ["Live realized P&L chart", "実取引の実現損益チャート"],
     查看指定时间累计收益: [
@@ -8283,6 +8289,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (action === "wisp") return [20, 20];
     if (action === "slash") return [46, 36];
     if (action === "aura") return [40, 36];
+    if (action === "blessing") return [52, 42];
     if (action === "elite" || action === "eliteHit" || action === "shock")
       return [56, 56];
     const small = [
@@ -9338,18 +9345,48 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         continue;
       }
       if (action === "aura") {
-        const flame = ["", "#68dace", "#93afff", "#ee82ff", "#ff9b35"][n];
-        blob(0, -4, 12, 3, flame + "3a");
-        for (let j = 0; j < 6 + n * 3; j++) {
+        const flame = n >= 20 ? "#fff17e" : n >= 15 ? "#ff9556" : n >= 10 ? "#ff78ad"
+          : n >= 6 ? "#e28cff" : n >= 3 ? "#93afff" : "#68dace";
+        blob(0, -4, 12 + Math.floor(n / 6), 3, flame + "4a");
+        for (let j = 0; j < 6 + n; j++) {
           const t = (i + j * 3) % 8;
           const x =
             (j % 2 ? 1 : -1) * (9 + ((j * 5) % 7)) +
             Math.round(Math.sin(t + j) * 2);
-          const y = -3 - Math.floor(t * (2 + n * 0.5));
+          const y = -3 - Math.floor(t * (2 + n * 0.09));
           blob(x, y, 2, 2, flame + "27");
-          box(x, y - 1, 1, 2, flame);
+          box(x, y - 1, 1, n >= 10 ? 3 : 2, flame);
           if (t < 3) box(x, y + 1, 1, 1, white);
         }
+        continue;
+      }
+      if (action === "blessing") {
+        // A double gold nimbus and paired pinions sit behind the silhouette.
+        const lift = Math.round(stride / 2);
+        const light = n ? "#fff8b5" : "#ffdf80";
+        for (const side of [-1, 1]) {
+          for (let j = 0; j < 3; j++) {
+            const tip = 22 - j * 3;
+            const y = -26 + j * 6 - stride;
+            for (let x = 7; x <= tip; x++) {
+              const d = tip - x;
+              const v = y + Math.round(d * (0.7 - j * 0.12));
+              box(side * x - 1, v - 1, 3, 5, "#ffae3048");
+              box(side * x, v, 1, 2, d < 3 ? white : light);
+              box(side * x, v + 2, 1, 1, "#c8752c");
+            }
+          }
+          if (n || up) star(side * 21, -12 - side * stride, white);
+        }
+        for (let x = -10; x <= 10; x++) {
+          const dy = Math.round(2 * Math.sqrt(1 - x * x / 100));
+          for (const side of [-1, 1]) {
+            const y = -36 + lift + side * dy;
+            box(x - 1, y - 1, 3, 3, "#ffb1284d");
+            box(x, y, 1, 1, side > 0 ? white : gold);
+          }
+        }
+        star(stride * 3, -38 + lift, light);
         continue;
       }
       if (action === "slash") {
@@ -9862,6 +9899,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     map;
   let agents = new Map(),
     live = new Map(),
+    identities = new Map(),
     seen = new Set(),
     stats = [];
   const icons = new Map();
@@ -9998,7 +10036,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     return scene === (a.paper ? "castle" : "front");
   }
   function look(i) {
-    return actorAt(i)?.look ?? art.hash(stats[i]?.name ?? i) % 360;
+    return actorAt(i)?.look ?? identities.get(stats[i]?.resident?.key)?.look ??
+      art.hash(stats[i]?.name ?? i) % 360;
   }
   function canvas(w, h) {
     const el = document.createElement("canvas");
@@ -10023,8 +10062,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     return el;
   }
   function icon(i) {
-    const a = actorAt(i);
-    return a ? portrait(a, a.look) : null;
+    // Retired residents keep their portrait without becoming selectable actors.
+    return portrait(actorAt(i) ?? stats[i]?.resident, look(i));
   }
   const skillNames = ["烈日斩", "星陨", "风矢连射", "霜震"];
   const skillColors = ["#ffe178", "#efa8ff", "#91ffd1", "#96e4ff"];
@@ -10054,7 +10093,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   window.strategyPets = {
     icon,
     hasActor: (i) => scene === "inferno" ? !!actorAt(i)?.inferno : !!actorAt(i),
-    accent: (i) => actorAt(i)?.color ?? art.accent(look(i)),
+    accent: (i) => actorAt(i)?.color ?? identities.get(stats[i]?.resident?.key)?.color ??
+      art.accent(look(i)),
     species: (i) => art.role(look(i)),
     update(rows, id) {
       stats = rows;
@@ -10204,6 +10244,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       chests.length = 0;
       agents.clear();
       live.clear();
+      identities.clear();
       encounter = null;
       seen.clear();
       request();
@@ -10215,7 +10256,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     generation++;
     const next = new Map();
     // Assign appearances before filtering so pauses never reshuffle other heroes.
-    const identities = art.identities(town.agents, agents);
+    identities = art.identities(town.agents, agents);
     const roster = town.agents.filter(row => onDuty(snapshot, row));
     live = new Map();
     const now = Date.now() / 1000;
@@ -10316,10 +10357,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         ? snapshot.training?.[row.key]
         : snapshot.sizing?.[row.index];
       const state = row.paper ? sizing?.runtime?.state : snapshot.runtime?.[row.index]?.state;
-      const streak = row.paper
-        ? sizing?.streak
-        : snapshot.win_streaks?.[row.index];
+      const run = row.paper
+        ? sizing?.combo ?? sizing?.streak
+        : snapshot.combos?.[row.index] ?? snapshot.win_streaks?.[row.index];
+      const streak = Number.isInteger(run) && run > 0 ? run : 0;
+      const growth = Math.min(streak, 20);
       const factor = sizing?.factor;
+      const boost = Number.isFinite(factor) && factor > 1.000001
+        ? Math.min(4, Math.ceil((factor - 1) * 4)) : 0;
       const status = state === "guard" ? state : null;
       Object.assign(a, identities.get(row.key), {
         key: row.key,
@@ -10327,11 +10372,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         battle,
         ordered: battle && ordered(row),
         status,
-        streak: Number.isInteger(streak) && streak > 0 ? streak : 0,
-        aura:
-          !status && Number.isFinite(factor) && factor > 1.000001
-            ? Math.min(4, Math.ceil((factor - 1) * 4))
-            : 0,
+        streak,
+        growth,
+        scale: 1 + growth / 10,
+        aura: status ? 0 : growth + boost,
         level: row.level,
         gear: row.gear ?? 0,
         stage: row.stage ?? 1,
@@ -10437,6 +10481,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         battle: a.battle,
         ordered: a.ordered,
         inferno: a.inferno,
+        blessed: a.growth >= 10,
         equipment: art.profile(a.look, a.gear).map(tr),
       };
     },
@@ -10943,6 +10988,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const { key, name, seed, look, gear, stage, color, streak, aura, status, focus, priority, rank } = a;
     return Object.assign(body, {
       key, name, seed, look, gear, stage, color, streak, aura, status, focus, priority, rank,
+      growth: a.growth,
+      scale: a.scale,
     });
   }
   function startRaid(party) {
@@ -11190,7 +11237,31 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       );
     }
   }
-  function drawHero(a, dt) {
+  // Give enlarged fighters room without changing their path, slot or target.
+  function spaceFighters(bodies, vault) {
+    if (!bodies.some(a => a.battle && a.growth)) return;
+    const line = bodies.filter(a => a.battle && a.bed == null && !a.path.length)
+      .sort((a, b) => b.px - a.px);
+    if (line.length < 2) return;
+    const right = vault ? 330 : 414;
+    // Start within the phone viewport. Extend along the bridge for large parties.
+    const left = vault ? clamp(right - 28 * (line.length - 1), 52, 194) : 232;
+    const gap = i => 13 * (line[i].scale + line[i - 1].scale);
+    let span = 0;
+    for (let i = 1; i < line.length; i++) span += gap(i);
+    const fit = Math.min(1, (right - left) / span);
+    let min = left + span * fit, max = right;
+    for (let i = 0; i < line.length; i++) {
+      if (i) {
+        min -= gap(i) * fit;
+        max = line[i - 1].px - gap(i) * fit;
+      }
+      line[i].px = round(clamp(line[i].px, min, max));
+    }
+  }
+  function poseHero(a, dt) {
+    const scale = a.scale;
+    const blessed = a.growth >= 10;
     const message = a.messages[0];
     const elapsed = message ? time - message.start : 0;
     const effect = elapsed >= 0 && !paused ? message?.effect : null;
@@ -11222,17 +11293,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if (time < a.hurtUntil) {
         action = "hurt";
         sprite(0, "blast", x, y - 9, 1, Math.floor((time + 0.42 - a.hurtUntil) * 16));
-        sprite(0, "heart", x, y - 31, 1, tick);
+        sprite(0, "heart", x, y - 31 * scale, 1, tick);
       } else if (!walking) {
         action = a.resting < 1.5 ? "rest" : "food";
-        sprite(0, "heal", x, y - 32, 1, Math.floor(time * 9));
+        sprite(0, "heal", x, y - 32 * scale, 1, Math.floor(time * 9));
       }
     } else if (effect === "hurt" && elapsed < 2.1) {
       action = "hurt";
       const recoil = Math.sin(Math.min(1, elapsed / 0.9) * Math.PI);
       x -= dir * 8 * recoil;
       y -= recoil * 6;
-      sprite(0, "heart", x, y - 28 - elapsed * 7, 1, tick);
+      sprite(0, "heart", x, y - 28 * scale - elapsed * 7, 1, tick);
       if (elapsed < 0.55)
         sprite(0, "blast", x, y - 9, 1, Math.floor(elapsed * 14));
     } else if ((effect === "loot" || effect === "chest") && elapsed < 3.3) {
@@ -11342,12 +11413,22 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     a.screenY = y;
     x = a.px = round(x);
     y = a.py = round(y);
-    view.draw("shadow", () => still(shade), a.px - 11, a.py - 4);
-    if (a.aura) sprite(a.aura, "aura", x, y, 1, Math.floor(time * 12));
-    sprite(a.look, action, x, y, dir, tick, a.gear, a.stage);
+    a.headY = round(y - (blessed ? 43 : 35) * scale);
+    view.draw("shadow", () => still(shade), round(x - 11 * scale), round(y - 4 * scale), 0, 1, scale);
+    if (a.aura) sprite(a.aura, "aura", x, y, 1, Math.floor(time * 12), 0, 1, scale);
+    if (blessed)
+      sprite(a.growth === 20 ? 1 : 0, "blessing", x, y, 1, Math.floor(time * 6), 0, 1, scale);
+    a.pose = action;
+    a.facing = dir;
+    a.tick = tick;
+    a.hasEffect = !!effect;
+  }
+  function drawHero(a) {
+    const { px: x, py: y, facing: dir, pose: action, tick, scale } = a;
+    sprite(a.look, action, x, y, dir, tick, a.gear, a.stage, scale);
     if (
-      !walking &&
-      !effect &&
+      !a.path?.length &&
+      !a.hasEffect &&
       (action === "plaza" || (a.home === "plaza" && a.response))
     ) {
       const p = (time + a.seed) % 6;
@@ -11355,7 +11436,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       sprite(
         a.look,
         "pet",
-        x + dir * (16 + 5 * jump),
+        x + dir * (16 * scale + 5 * jump),
         y - 2 - jump * 11,
         -dir,
         tick,
@@ -11390,7 +11471,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         }
       }
       return still(ring);
-    }, a.px - 19, a.py - 6);
+    }, round(a.px - 19 * a.scale), round(a.py - 6 * a.scale), 0, 1, a.scale);
     view.draw("selection-arrow", () => {
       const arrow = canvas(13, 8);
       const c = arrow.getContext("2d");
@@ -11401,7 +11482,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         if (j < 6) c.fillRect(j + 1, j, 11 - j * 2, 1);
       }
       return still(arrow);
-    }, a.px - 6, a.py - 48 + lift);
+    }, a.px - 6, a.headY - 13 + lift);
   }
   const measure = canvas(1, 1).getContext("2d");
   const font = "bold 19px Fusion, sans-serif";
@@ -11495,12 +11576,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (!a.status && !a.streak) return;
     const kind = a.status ?? "flame",
       [color, pattern] = badges[kind];
-    const count = a.status ? "" : a.streak > 99 ? "99+" : String(a.streak);
+    const count = a.status ? "" : a.streak > 20 ? "20+" : String(a.streak);
     const w = 9 + count.length * 5,
       h = 10;
     for (const dx of [0, -9, 9]) {
       const x = clamp(a.px + dx - Math.floor(w / 2), 1, 639 - w),
-        y = a.py - 46;
+        y = a.headY - 11;
+      if (y < camera.top) return;
       if (
         taken.some(
           ([u, v, b, d]) => u < x + w && u + b > x && v < y + h && v + d > y,
@@ -11886,6 +11968,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       bodies.push(a);
     }
+    spaceFighters(bodies, vault);
     revealActor(bodies);
     const taken = [];
     // Treat one of the occupied beds in turn. No extra combatant or order is created.
@@ -11918,8 +12001,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     targetsOnScreen = [...bodies].sort((a, b) =>
       Number(a.focus) - Number(b.focus) || a.py - b.py || a.seed - b.seed);
-    for (const a of targetsOnScreen)
-      drawHero(a, dt);
+    // Render all halos and wings behind the party, clear of adjacent faces.
+    for (const a of targetsOnScreen) poseHero(a, dt);
+    for (const a of targetsOnScreen) drawHero(a);
     if (music) drawNotes(music);
     for (const a of bodies) {
       const cast = a.messages[0];
@@ -11932,7 +12016,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     layer(map.foreground ?? []);
     for (const a of bodies) {
-      if (a.bed != null || a.battle) health(a.px, a.py - 35, a.hp, 5, false);
+      if (a.bed != null || a.battle) health(a.px, a.headY, a.hp, 5, false);
     }
     for (const a of bodies) {
       const effect = a.messages?.[0]?.effect;
@@ -11941,13 +12025,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         taken.push([a.px + side * 24 - 12, a.py - 25, 24, 28]);
       }
     }
-    for (const a of bodies) taken.push([a.px - 10, a.py - 35, 20, 36]);
+    for (const a of bodies)
+      taken.push([a.px - 10 * a.scale, a.headY, 20 * a.scale, a.py - a.headY + 1]);
     const focused = bodies.find(a => a.focus);
     if (focused) {
       drawSelection(focused);
       if (focused.key === selected)
-        label(focused.name, focused.color, focused.px, focused.py, taken, true);
-      taken.push([focused.px - 7, focused.py - 50, 14, 12]);
+        label(focused.name, focused.color, focused.px, focused.headY + 35, taken, true);
+      taken.push([focused.px - 7, focused.headY - 15, 14, 12]);
     }
     if (scene === "front" && general.showName)
       label(tr("呆呆熊将军"), "#ffe28a", 198, 132, taken, true);
@@ -11959,13 +12044,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     for (const a of casters) {
       if (a !== focused) drawSelection(a);
       if (a.key !== selected)
-        label(a.name, a.color, a.px, a.py, taken, true);
-      taken.push([a.px - 7, a.py - 50, 14, 12]);
+        label(a.name, a.color, a.px, a.headY + 35, taken, true);
+      taken.push([a.px - 7, a.headY - 15, 14, 12]);
     }
     for (const a of casters) {
       const cast = a.messages[0];
       if (time - cast.start < 1.85)
-        label(tr(skillNames[cast.job]), skillColors[cast.job], a.px, a.py, taken);
+        label(tr(skillNames[cast.job]), skillColors[cast.job], a.px, a.headY + 35, taken);
     }
     for (const a of bodies.sort(
       (a, b) =>
@@ -11984,7 +12069,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
           (a.paper ? tr("训练") + " " : "") + msg.text,
           msg.positive ? "#7dffd2" : "#ffa68c",
           a.px,
-          a.py,
+          a.headY + 35,
           taken,
         )
       )
@@ -12004,7 +12089,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     let best = 1, picked = null;
     for (const a of targetsOnScreen) {
       if (!currentBody(a)) continue;
-      const score = ((x - a.px) / (13 + pad)) ** 2 + ((y - a.py + 14) / (18 + pad)) ** 2;
+      const score = ((x - a.px) / (13 * a.scale + pad)) ** 2 +
+        ((y - a.py + 14 * a.scale) / (18 * a.scale + pad)) ** 2;
       if (score <= best) {
         best = score;
         picked = a;
@@ -12232,6 +12318,17 @@ const headings = {
     "状态",
   ],
 };
+function markedPortrait(icon, mark) {
+  if (!mark) return icon;
+  const wrap = element("span", "", "marked-portrait");
+  const badge = element("span", "💀", "skull");
+  badge.setAttribute("role", "img");
+  badge.setAttribute("aria-label", mark);
+  badge.title = mark;
+  if (icon) wrap.append(icon);
+  wrap.append(badge);
+  return wrap;
+}
 // Keep native selects for fallback and for the existing change handlers.
 function pixelMenu(select) {
   const language = select.id === "language";
@@ -12307,7 +12404,7 @@ function pixelMenu(select) {
     const i = Number(option.value);
     if (!language && i >= 0 && window.strategyPets) {
       const icon = window.strategyPets.icon(i);
-      if (icon) return icon;
+      if (icon) return markedPortrait(icon, option.dataset.mark);
     }
     const glyph = element(
       "span",
@@ -12315,7 +12412,7 @@ function pixelMenu(select) {
       "picker-icon",
     );
     glyph.setAttribute("aria-hidden", "true");
-    return glyph;
+    return markedPortrait(glyph, option.dataset.mark);
   }
   function sync(stats = []) {
     const label = select.getAttribute("aria-label");
@@ -12324,7 +12421,7 @@ function pixelMenu(select) {
     const oldKey = list.children[current]?.dataset.key;
     trigger.replaceChildren(
       icon(selected),
-      element("span", selected.text, "chosen"),
+      element("span", selected.text.replace(/^💀 /, ""), "chosen"),
     );
     trigger.setAttribute("aria-label", label + " · " + selected.text);
     list.setAttribute("aria-label", label);
@@ -12336,7 +12433,7 @@ function pixelMenu(select) {
         row.setAttribute("aria-selected", String(option.selected));
         row.id = list.id + "-" + index;
         row.dataset.key = stat ? data.keys[stat.i] : option.value;
-        row.append(icon(option), element("span", option.text, "option-title"));
+        row.append(icon(option), element("span", option.text.replace(/^💀 /, ""), "option-title"));
         if (stat) {
           const value = stat.settled ? totalFormat.format(stat.total) + " U" : "—";
           row.append(
@@ -12420,6 +12517,7 @@ document.addEventListener("townpick", ({ detail: index }) => {
   if (window.strategyPets?.hasActor?.(index)) selectStrategy(id === index ? -1 : index, "scene");
 });
 function selectStrategy(index, source = "picker") {
+  if (index !== -1 && !inScene(index)) return;
   selectedTime = null;
   id = index;
   $("#strategy").value = id;
@@ -12470,6 +12568,7 @@ function streakTier(streak) {
   return streak >= 12 ? 4 : streak >= 8 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
 }
 const STATUS_LABELS = {
+  live_disabled: "实盘已关闭",
   entries_paused: "暂停",
   stopped: "已停止",
   unknown: "未知",
@@ -12528,11 +12627,14 @@ function standings(snapshot, period, windows) {
     const runtime = snapshot.runtime?.[i];
     const combo = snapshot.combos?.[i] ?? snapshot.win_streaks?.[i] ?? 0;
     // A temporary halt or guard can keep a hero off the field without retiring it.
-    const running = !runtime?.state || !["disabled", "stopped", "done"].includes(runtime.state);
+    const running = !["disabled", "stopped", "done", "dead"].includes(runtime?.state);
+    const liveEnabled = running && sz?.live_enabled !== false && !sz?.entries_paused;
+    const lifetime = snapshot.lifetime?.[i];
     return {
       name,
       i,
-      liveEnabled: running && sz?.live_enabled !== false && !sz?.entries_paused,
+      liveEnabled,
+      mark: !liveEnabled ? tr("已停止") : lifetime < 0 ? tr("累计亏损") : "",
       resident,
       boost: sz?.factor,
       bet: snapshot.bet?.[i],
@@ -12542,7 +12644,7 @@ function standings(snapshot, period, windows) {
       runtime: snapshot.runtime?.[i] || null,
       entry,
       win,
-      lifetime: snapshot.lifetime?.[i],
+      lifetime,
       total: 0,
       settled: false,
       activity: 0.65 + 1.35 * (entry ?? 0),
@@ -12553,7 +12655,7 @@ function standings(snapshot, period, windows) {
     stats[row[1]].total += row[6];
   }
   // Compare ratios before display rounding. Remove floating point noise from P&L.
-  const active = stats.filter(stat => stat.liveEnabled);
+  const active = stats.filter(stat => stat.liveEnabled && inScene(stat.i));
   const columns = ["boost", "roi", "betAmount", "entry", "win", "combo", "lifetime"];
   for (const stat of stats) stat.leaders = [];
   for (const key of columns) {
@@ -12610,7 +12712,7 @@ function appendResident(row, actor) {
   if (actor && profile) {
     const action = currentScene === "inferno" ? (profile.inferno ? "炼狱远征" : "未入炼狱")
       : profile.battle ? (profile.ordered === false ? "防守" : "出战") : destinations[actor.activity];
-    const detail = [action && tr(action), ...(profile.equipment ?? [])]
+    const detail = [action && tr(action), profile.blessed && tr("加护"), ...(profile.equipment ?? [])]
       .filter(Boolean)
       .join("  ·  ");
     row.title = [row.title, detail].filter(Boolean).join("  ·  ");
@@ -12660,7 +12762,7 @@ function renderRoster(all) {
     ? document.activeElement.dataset.key
     : null;
   const ranked = stats
-    .slice()
+    .filter(stat => inScene(stat.i))
     .sort(
       (a, b) =>
         Number(b.liveEnabled) - Number(a.liveEnabled) ||
@@ -12671,13 +12773,12 @@ function renderRoster(all) {
   // Latest hourly dynamic-sizing multiplier per strategy (index-aligned), for the boost bar.
   const sizing = data.sizing || [];
   renderMaturity(sizing);
-  const boostMax = Math.max(1, ...stats.map(s =>
+  const boostMax = Math.max(1, ...ranked.map(s =>
     s.liveEnabled && Number.isFinite(s.boost) ? s.boost : 0));
   if (pets) pets.update(stats, id);
-  const active = ranked.filter(stat => stat.liveEnabled);
-  $("#roster-info").textContent = active.length;
+  $("#roster-info").textContent = ranked.length;
   const rows = document.createDocumentFragment();
-  const options = [new Option(tr("全部策略"), -1)];
+  const options = [new Option(tr(currentScene === "inferno" ? "炼狱全队" : "全部策略"), -1)];
   function metric(key, value, leaders = []) {
     const item = element("span", "", "metric metric-" + key);
     const leaderKey = key === "profit" ? "lifetime" : key === "bet" ? "betAmount" : key;
@@ -12714,21 +12815,22 @@ function renderRoster(all) {
     }
     return item;
   }
-  // Retired strategies remain available in the historical data picker.
-  for (const {liveEnabled, name, i} of ranked)
-    options.push(new Option(liveEnabled ? name : "💀 " + name + " · " + tr("实盘已关闭"), i));
-  for (const stat of active) {
-    const { i, name, lifetime, leaders } = stat;
+  for (const stat of ranked) {
+    const { i, name, lifetime, leaders, mark, liveEnabled } = stat;
+    const suffix = liveEnabled ? "" : " · " + (paperView ? tr("已停止") : tr("实盘已关闭"));
+    const option = new Option((mark ? "💀 " : "") + name + suffix, i);
+    if (mark) option.dataset.mark = mark;
+    options.push(option);
     const b = element("button", "", "line" + (paperView ? " training" : "") + (id === i ? " active" : ""));
     b.dataset.strategy = i;
-    b.dataset.live = "on";
+    b.dataset.live = liveEnabled ? "on" : "disabled";
     b.dataset.key = data.keys?.[i] ?? String(i);
     b.setAttribute("aria-pressed", id === i);
     const [entered, opportunities, wins, closed] = data.rates?.[days]?.[i] ?? [];
     const label = element("span", "", "name s" + i);
+    const icon = profiles.get(stat.resident?.key)?.icon ?? pets?.icon(i);
+    if (icon || mark) label.append(markedPortrait(icon, mark));
     if (pets) {
-      const icon = profiles.get(stat.resident?.key)?.icon ?? pets.icon(i);
-      if (icon) label.append(icon);
       b.style.setProperty("--pet", pets.accent(i));
       b.style.setProperty("--hop", 1.6 / stat.activity + "s");
       b.title = icon && pets.species ? name + " · " + pets.species(i) : name;
@@ -12824,8 +12926,8 @@ function renderRoster(all) {
   list.textContent = "";
   list.append(rows);
   list.closest(".ranking").classList.add("unified");
-  if (!active.length)
-    list.append(element("p", tr("暂无在岗英雄"), "empty"));
+  if (!ranked.length)
+    list.append(element("p", tr(currentScene === "inferno" ? "暂无符合条件的炼狱英雄" : "暂无在岗英雄"), "empty"));
   if (focus != null)
     list
       .querySelector('[data-key="' + focus + '"]')
@@ -12842,26 +12944,35 @@ function renderRoster(all) {
 let chartRows = [], chartKey, chartStamp;
 function render() {
   if (!data) return;
+  if (id !== -1 && !inScene(id)) {
+    id = -1;
+    page = 0;
+    selectedTime = lastReplay = null;
+  }
   const all = {};
   view = {};
+  const since = data.ts - days * 86400;
+  const include = row => row[0] >= since && inScene(row[1]);
   for (const key of Object.keys(headings)) {
-    all[key] = (data[key] ?? []).filter((row) => row[0] >= data.ts - days * 86400);
+    all[key] = (data[key] ?? []).filter(include);
     view[key] = all[key].filter((row) => id === -1 || row[1] === id);
   }
   // Keep replay and the settlement journal on actual windows.
   if (data.curve) {
     all.windows = data.curve
-      .filter(([ts]) => ts >= data.ts - days * 86400)
+      .filter(include)
       .map(([ts, i, net]) => [ts, i, null, null, null, null, net]);
   }
   renderRoster(all);
   $("#journal-tabs").hidden = paperView;
   $("#replay").hidden = paperView || journalTab === "actions";
   $("#replay").disabled = paperView || journalTab === "actions" || !view.windows.length;
-  $("#profit-title").textContent = tr(paperView ? "模拟已实现收益" : "实盘已实现收益");
-  $("#plot canvas").setAttribute("aria-label", tr(paperView ? "模拟已实现收益曲线" : "实盘已实现收益曲线"));
+  $("#profit-title").textContent = tr(currentScene === "inferno" ? "炼狱已实现收益"
+    : paperView ? "模拟已实现收益" : "实盘已实现收益");
+  $("#plot canvas").setAttribute("aria-label", tr(currentScene === "inferno" ? "炼狱已实现收益曲线"
+    : paperView ? "模拟已实现收益曲线" : "实盘已实现收益曲线"));
   const rates = data.rates?.[days] ?? [];
-  const counts = id === -1 ? rates : [rates[id]];
+  const counts = id === -1 ? rates.filter((_, i) => inScene(i)) : [rates[id]];
   const [entered, opportunities, wins, closed] = [0, 1, 2, 3].map((i) =>
     counts.reduce((n, row) => n + (row?.[i] ?? 0), 0),
   );
@@ -12887,7 +12998,8 @@ function render() {
       return item;
     }),
   );
-  const key = JSON.stringify([paperView, days, id, data.keys, document.documentElement.lang,
+  const key = JSON.stringify([currentScene, days, id, data.keys, document.documentElement.lang,
+    currentScene === "inferno" ? [...infernoTeam] : null,
     data.names.map((_, i) => strategyInk(i, null))]);
   const changed = key !== chartKey || chartRows.length !== all.windows.length ||
     all.windows.some((row, i) => row[0] !== chartRows[i][0] ||
@@ -13628,6 +13740,12 @@ function sceneData(snapshot, paper) {
 
 const sceneTabs = Array.from(document.querySelectorAll("#scene-switch [data-scene]"));
 let currentScene = "front";
+// Use the same admission decision as the battle. Never renumber live rows:
+// markets, fills, actor selection and the replay journal share these indices.
+let infernoTeam = new Set();
+function inScene(index) {
+  return currentScene !== "inferno" || infernoTeam.has(index);
+}
 function selectScene(tab) {
   const scene = tab.dataset.scene;
   const castle = scene === "castle";
@@ -13687,7 +13805,9 @@ function sceneCounts(town) {
   const paper = visible.filter(a => a.paper).length;
   $("#town-live-count").textContent = town ? visible.length - paper : "—";
   $("#town-paper-count").textContent = town ? paper : "—";
-  const admitted = visible.filter(a => profiles.get(a.key).inferno).length;
+  infernoTeam = new Set(visible.filter(a => !a.paper && profiles.get(a.key).inferno)
+    .map(a => a.index));
+  const admitted = infernoTeam.size;
   $("#town-inferno-count").textContent = town ? admitted : "—";
   if (currentScene === "inferno") {
     $("#raid-count").textContent = admitted ? admitted + " " + tr("出战") : tr("待命");
