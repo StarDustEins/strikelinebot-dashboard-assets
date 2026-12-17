@@ -4796,6 +4796,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     策略: ["Strategy", "戦略"],
     活跃度: ["Speed", "行動速度"],
     动态下注: ["Dynamic sizing", "動的サイジング"],
+    "Boost 已关闭": ["Boost OFF", "Boost オフ"],
+    未启用每小时动态调仓: ["Hourly sizing is off", "毎時の動的サイジングはオフです"],
     成长期: ["Growing", "成長期"],
     成熟期: ["Mature", "成熟期"],
     调仓上限: ["Sizing cap", "配分上限"],
@@ -13306,7 +13308,7 @@ function renderRoster(all) {
   // Heartbeats change status titles independently of the ranking and menu.
   const key = JSON.stringify([
     document.documentElement.lang, currentScene, days, descending, id, data.keys,
-    data.rates?.[days], data.sizing, data.roi, data.bet,
+    data.rates?.[days], data.hourly_sizing, data.sizing, data.roi, data.bet,
     stats.map(s => [s.liveEnabled, s.combo, s.runtime?.state, s.runtime?.reason]),
     stats.map(({ resident, total, settled, lifetime, name }) => {
       const profile = profiles.get(resident?.key);
@@ -13470,7 +13472,10 @@ function renderRoster(all) {
       );
       label.append(line);
     } else {
-      label.append(element("span", "Boost —", "boost-line unavailable"));
+      const off = data.hourly_sizing === false;
+      const line = element("span", off ? tr("Boost 已关闭") : "Boost —", "boost-line unavailable");
+      if (off) line.title = tr("未启用每小时动态调仓");
+      label.append(line);
     }
     b.append(
       label,
