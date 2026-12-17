@@ -13198,7 +13198,7 @@ function standings(snapshot, period, windows) {
       name,
       i,
       liveEnabled,
-      mark: !liveEnabled ? tr("已停止") : lifetime < 0 ? tr("累计亏损") : "",
+      mark: !liveEnabled ? tr("已停止") : "",
       resident,
       boost: sz?.factor,
       bet: snapshot.bet?.[i],
