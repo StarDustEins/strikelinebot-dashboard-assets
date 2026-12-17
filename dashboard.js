@@ -4775,6 +4775,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     降临: ["Arrival", "降臨"],
     退场: ["Retreat", "撤退"],
     狂暴: ["Enraged", "狂暴化"],
+    团队伤害: ["Team damage", "総ダメージ"],
+    宝石: ["Gems", "宝石"],
     蓄力: ["Charging", "詠唱中"],
     进攻: ["Assault", "攻撃"],
     冲击: ["Impact", "衝撃"],
@@ -5210,7 +5212,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     },
     {
       title: "噬星 · 天蚀战歌",
-      bpm: 120,
+      bpm: 160,
       harmony: [
         [26, 38, 45, 53],
         [27, 39, 46, 55],
@@ -5331,8 +5333,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if (lead)
         tone(at, hz(lead), 1.45, 0.14, "triangle", hz(lead) * 1.003, 0.09);
     } else if (scene === 4) {
-      // Low horns over a 3+3+2 drum pattern. Double the pulse in the second phase.
+      // Four bars per six-second assault. Galloping strings answer the brass.
       const rage = Date.now() % 3600000 >= 33000;
+      const pulse = hz(root + [12, 19, 12, 24, 12, 19, 24, 19][n]);
+      tone(at, pulse, 0.15, 0.075, "triangle", pulse, 0.004);
+      if (n === 2 || n === 6) {
+        wind(at, 0.16, 0.13, 1750, 0.004);
+        tone(at, 206, 0.115, 0.1, "sine", 118, 0.004);
+      }
+      if (rage || n % 2) wind(at + 0.094, 0.06, 0.045, 5300, 0.003);
       if (!n || n === 3 || n === 6 || (rage && (n === 2 || n === 7))) {
         tone(at, n ? 126 : 165, 0.32, n ? 0.15 : 0.25, "sine", 38, 0.005);
         wind(at, 0.18, 0.09, n ? 620 : 310, 0.005);
@@ -5346,7 +5355,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         tone(at, hz(lead), 0.47, 0.13, "triangle", hz(lead), 0.04);
         tone(at, hz(lead - 12), 0.4, 0.035, "sawtooth", hz(lead - 12), 0.06);
       }
-      if (rage && n % 2) tone(at, hz(root + 12), 0.16, 0.09, "triangle");
+      if (rage && n % 2) tone(at + 0.094, pulse * 2, 0.09, 0.055, "square");
     } else if (scene === 3) {
       // A short double drum stroke under the low brass, answered by a high bell.
       if (n === 0 || n === 1 || n === 4 || (n === 7 && bar % 2)) {
@@ -10615,6 +10624,26 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const age = (now % 3600000) / 1000;
     return scene === "front" && age < 60 ? age : null;
   }
+  let dreadHour = -1, dreadNet = 0, gems = null;
+  function updateDreadNet(snapshot) {
+    const now = Date.now();
+    const hour = Math.floor(now / 3600000) * 3600;
+    if (hour !== dreadHour) {
+      dreadHour = hour;
+      dreadNet = 0;
+      gems = null;
+    }
+    if (now / 1000 >= hour + 60 || gems != null) return;
+    // Use the unfiltered live curve (including operation-time fees) exactly once.
+    const curve = snapshot.curve;
+    let net = 0;
+    for (const row of curve ?? snapshot.windows ?? []) {
+      const value = row[curve ? 2 : 6];
+      if (row[0] >= hour && row[0] < hour + 57 && row[0] <= snapshot.ts &&
+          Number.isFinite(value)) net += value;
+    }
+    dreadNet = round(net * 1e8) / 1e8;
+  }
   function selectMusic() {
     const now = Date.now();
     const hour = (Math.floor(now / 3600000) + 8) % 24;
@@ -10635,6 +10664,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (!Array.isArray(town?.agents)) {
       clearTimeout(freshnessTimer);
       latest = 0;
+      dreadHour = -1;
+      dreadNet = 0;
+      gems = null;
       chests.length = 0;
       agents.clear();
       live.clear();
@@ -10647,10 +10679,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (snapshot.ts && snapshot.ts < latest) return;
     const first = !latest;
     latest = snapshot.ts ?? 0;
+    updateDreadNet(snapshot);
     generation++;
     const next = new Map();
-    // Assign appearances before filtering so pauses never reshuffle other heroes.
-    identities = art.identities(town.agents, agents);
+    // Reserve colours for the full roster, including heroes awaiting revival.
+    identities = art.identities(town.agents, identities);
+    for (const row of town.agents) identities.get(row.key).name = row.name;
     const roster = town.agents.filter(row => onDuty(snapshot, row));
     live = new Map();
     const now = Date.now() / 1000;
@@ -11347,6 +11381,42 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
   }
   let countdownTimer;
+  // Move only rendered positions. Orders, recovery beds and paths keep their own state.
+  function muster(bodies, age) {
+    const formation = [...bodies].sort((a, b) => a.seed - b.seed);
+    const span = Math.min(210, Math.max(0, formation.length - 1) * 36);
+    const t = paused ? 1 : clamp(Math.min(age, 60 - age) / 2.7, 0, 1);
+    const p = t * t * (3 - 2 * t);
+    formation.forEach((a, i) => {
+      const x = 421 - span * i / Math.max(1, formation.length - 1);
+      const y = formation.length > 10 ? 177 + (i % 3) * 32 : 199 + (i % 2) * 40;
+      a.px += (x - a.px) * p;
+      a.py += (y - a.py) * p;
+    });
+  }
+  function dreadReward(age, taken) {
+    const hour = Math.floor(Date.now() / 3600000) * 3600;
+    const net = hour === dreadHour ? dreadNet : 0;
+    const damage = Math.max(0, net);
+    const end = age >= 57;
+    if (end && hour === dreadHour) gems ??= 10 + Math.floor(damage);
+    const total = hour === dreadHour ? gems ?? 10 : 10;
+    const center = clamp(505, frameBounds.left, frameBounds.right);
+    const title = tr("团队伤害") + " " + damage.toFixed(2) +
+      (end ? "  ·  " + tr("宝石") + " ×" + total : "");
+    label(title, end ? "#7affee" : "#ffe5a5", center, camera.top + camera.height + 46, taken, true);
+    if (!end) return;
+    // The counter carries the exact total even when the particle budget is exhausted.
+    for (let i = 0; i < Math.min(total, 48); i++) {
+      const t = paused ? 1 : clamp((age - 57 - (i % 8) * .085) / 1.35, 0, 1);
+      if (!t) continue;
+      const x = 525 + (i * 73 % 191 - 99) * t;
+      const y = 148 + (99 + 16 * Math.sin(i * 4.23)) * t -
+        (42 + i % 5 * 7) * Math.sin(Math.PI * t);
+      const bounce = paused ? 0 : Math.max(0, 1 - Math.abs(age - 58.55 - (i % 8) * .085) * 5);
+      sprite(0, "crystal", x, y - bounce * 10, 1, paused ? i : Math.floor(age * 11) + i);
+    }
+  }
   // Reconstruct the entire hour encounter from wall time. The pose overrides
   // live for one paint only and never enter the lane, health or settlement state.
   function dreadBattle(age, bodies, taken) {
@@ -11362,20 +11432,20 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const wave = Math.floor((age - 3) / 6);
     const phase = age - 3 - wave * 6;
     const rage = age >= 33;
-    const fighters = bodies.filter(a =>
-      a.battle && a.bed == null && !a.path.length && !a.messages.length);
-    const poses = new Map();
+    const fighters = bodies;
+    const stance = { victory: age >= 57 };
+    const poses = new Map(fighters.map(a => [a, stance]));
     let hit = 0;
     if (active && !paused) {
-      // Rotate through the party. A countershot lands as the boss strikes.
+      // Spread the entire formation's volley over a short window, independent of party size.
       const volley = phase >= 4.55 ? 2 : phase >= 3 ? 1 : 0;
-      const count = Math.min(fighters.length, rage ? 4 : 3);
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < fighters.length; i++) {
+        const a = fighters[i];
+        const rank = (i + wave + volley) % (rage ? 4 : 3);
         const t = volley === 1
-          ? HIT_DELAY + (phase - 4) + i * 0.09
-          : phase - (volley ? 4.55 : 0.45) - i * 0.18;
+          ? HIT_DELAY + (phase - 4) + (i % 4) * 0.09
+          : phase - (volley ? 4.55 : 0.45) - rank * 0.16;
         if (t < 0 || t >= 0.88) continue;
-        const a = fighters[((wave * 3 + volley) * count + i) % fighters.length];
         poses.set(a, { attack: t });
         if (t >= HIT_DELAY) hit = Math.max(hit, 1 - (t - HIT_DELAY) / 0.35);
       }
@@ -11819,7 +11889,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       action = "attack";
       tick = Math.min(7, Math.floor(elapsed * 8));
       dir = 1;
-    } else if (a.bed != null && effect !== "loot" && effect !== "chest" && !message?.replay) {
+    } else if (!dread && a.bed != null && effect !== "loot" && effect !== "chest" && !message?.replay) {
       if (time < a.hurtUntil) {
         action = "hurt";
         sprite(0, "blast", x, y - 9, 1, Math.floor((time + 0.42 - a.hurtUntil) * 16));
@@ -11902,12 +11972,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             (melee ? 17 : 9) - Math.sin(Math.PI * p) * 18,
           1, Math.floor(p * 8));
       }
-    } else if (dread) {
+    } else if (dread?.recoil != null) {
       action = "hurt";
       tick = Math.floor(dread.recoil * 8);
       x -= 9 * Math.sin(Math.PI * dread.recoil);
       y -= 5 * Math.sin(Math.PI * dread.recoil);
       sprite(0, "impact", x + 10, y, -1, tick);
+    } else if (dread) {
+      action = dread.victory ? "greet" : "attack";
+      dir = 1;
+      tick = dread.victory ? Math.floor(time * 9) : Math.floor(time * 4 + a.seed) % 2;
     } else if (a.strike) {
       const { e, start, melee } = a.strike;
       const phase = clamp((time - start) / 0.86, 0, 1);
@@ -11955,7 +12029,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     // Limit the combined offset of pathing, queue changes and interruptible poses.
     // Keep subpixels between frames so a slow walk never sticks or oscillates.
-    if (!paused && a.screenX != null) {
+    if (!paused && !dread && a.screenX != null) {
       const dx = x - a.screenX, dy = y - a.screenY;
       const distance = Math.hypot(dx, dy);
       if (distance > dt * 60) {
@@ -12529,10 +12603,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       bodies.push(a);
     }
     spaceFighters(bodies, vault);
+    if (age != null) muster(bodies, age);
     revealActor(bodies);
     const taken = [];
     // Treat one of the occupied beds in turn. No extra combatant or order is created.
-    const patients = scene === "front"
+    const patients = scene === "front" && age == null
       ? bodies.filter(a => a.bed != null && a.resting > 0 && a.hp < HERO_HP)
       : [];
     const patient = patients.length ? patients[Math.floor(time) % patients.length] : null;
@@ -12578,7 +12653,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     layer(map.foreground ?? []);
     for (const a of bodies) {
-      if (a.bed != null || a.battle) health(a.px, a.headY, a.hp, HERO_HP, false);
+      if (age != null || a.bed != null || a.battle) health(a.px, a.headY, a.hp, HERO_HP, false);
       const healed = time - a.healedAt;
       if (!paused && healed < 0.65 && a.battle && a.bed == null && a.growth >= HALO_STREAK)
         sprite(0, "heal", a.px - 19, a.headY + 11, 1, Math.floor(healed * 12));
@@ -12640,6 +12715,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       )
         budget--;
     }
+    if (age != null && bodies.length) dreadReward(age, taken);
     drawChestPopup();
     view.finish();
   }
@@ -12979,6 +13055,11 @@ function pixelMenu(select) {
     glyph.setAttribute("aria-hidden", "true");
     return markedPortrait(glyph, option.dataset.mark);
   }
+  function optionName(option, cls) {
+    const title = element("span", option.text.replace(/^💀 /, ""), cls);
+    if (option.classList.contains("stopped-name")) title.classList.add("stopped-name");
+    return title;
+  }
   function sync(stats = []) {
     const label = select.getAttribute("aria-label");
     const selected = select.selectedOptions[0];
@@ -12986,7 +13067,7 @@ function pixelMenu(select) {
     const oldKey = list.children[current]?.dataset.key;
     trigger.replaceChildren(
       icon(selected),
-      element("span", selected.text.replace(/^💀 /, ""), "chosen"),
+      optionName(selected, "chosen"),
     );
     trigger.setAttribute("aria-label", label + " · " + selected.text);
     list.setAttribute("aria-label", label);
@@ -12998,7 +13079,7 @@ function pixelMenu(select) {
         row.setAttribute("aria-selected", String(option.selected));
         row.id = list.id + "-" + index;
         row.dataset.key = stat ? data.keys[stat.i] : option.value;
-        row.append(icon(option), element("span", option.text.replace(/^💀 /, ""), "option-title"));
+        row.append(icon(option), optionName(option, "option-title"));
         if (stat) {
           const value = stat.settled ? totalFormat.format(stat.total) + " U" : "—";
           row.append(
@@ -13180,6 +13261,12 @@ function statusTitle(rt) {
   if (rt.updated_ts) parts.push(tr("更新于") + " " + date(rt.updated_ts));
   return parts.join(" · ");
 }
+// A temporary halt or guard can keep a hero off the field without retiring it.
+function heroStopped(snapshot, i) {
+  const sz = snapshot.sizing?.[i];
+  return sz?.live_enabled === false || !!sz?.entries_paused ||
+    ["disabled", "stopped", "done", "dead"].includes(snapshot.runtime?.[i]?.state);
+}
 function standings(snapshot, period, windows) {
   const residents = new Map(
     (snapshot.town?.agents ?? []).filter(a => !a.paper).map(a => [a.index, a]),
@@ -13192,9 +13279,7 @@ function standings(snapshot, period, windows) {
     const sz = snapshot.sizing?.[i];
     const runtime = snapshot.runtime?.[i];
     const combo = snapshot.combos?.[i] ?? snapshot.win_streaks?.[i] ?? 0;
-    // A temporary halt or guard can keep a hero off the field without retiring it.
-    const running = !["disabled", "stopped", "done", "dead"].includes(runtime?.state);
-    const liveEnabled = running && sz?.live_enabled !== false && !sz?.entries_paused;
+    const liveEnabled = !heroStopped(snapshot, i);
     const lifetime = snapshot.lifetime?.[i];
     return {
       name,
@@ -13386,6 +13471,7 @@ function renderRoster(all) {
     const { i, name, lifetime, leaders, mark, liveEnabled } = stat;
     const suffix = liveEnabled ? "" : " · " + (paperView ? tr("已停止") : tr("实盘已关闭"));
     const option = new Option((mark ? "💀 " : "") + name + suffix, i);
+    if (!liveEnabled) option.classList.add("stopped-name");
     if (mark) option.dataset.mark = mark;
     options.push(option);
     const b = element("button", "", "line" + (paperView ? " training" : "") + (id === i ? " active" : ""));
@@ -13622,6 +13708,7 @@ function table() {
   )) {
     const row = element("tr", "");
     const strategy = element("td", data.names[i], "name");
+    if (heroStopped(data, i)) strategy.classList.add("stopped-name");
     if (window.strategyPets)
       strategy.style.setProperty("--dot", window.strategyPets.accent(i));
     if (paperView) {
