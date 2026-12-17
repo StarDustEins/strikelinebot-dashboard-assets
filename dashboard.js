@@ -4667,6 +4667,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       "Polymarket 紹介リンク（新しいタブで開く）",
     ],
     选择策略: ["Choose a strategy", "戦略を選択"],
+    "Telegram 联系 @ElysionEins，在新标签页打开": [
+      "Contact @ElysionEins on Telegram (opens in a new tab)",
+      "Telegramで@ElysionEinsに連絡（新しいタブで開く）",
+    ],
     投票与捐赠: ["Vote & donate", "投票と寄付"],
     本小时投票: ["Vote this hour", "今の時間帯の投票"],
     "每个网络地址每小时一票，投票无需捐赠。": [
@@ -5122,7 +5126,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ;
 
 /* sound.js */
-// Original eight-bar scores, synthesized locally. One shared clock and master fader.
+// Original scores, synthesized locally. One shared clock and master fader.
 (() => {
   "use strict";
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
@@ -5230,8 +5234,50 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         [57, 0, 61, 64, 0, 0, 0, 0],
       ],
     },
+    {
+      title: "极光冰港 · 浮冰上的星光",
+      bpm: 60,
+      // Three slow beats. Gmaj9 opens into a brighter C Lydian middle section.
+      harmony: [
+        [43, 54, 59, 62], [38, 54, 57, 64], [40, 55, 59, 62], [36, 52, 59, 62],
+        [43, 54, 59, 62], [35, 54, 57, 62], [33, 52, 55, 59], [38, 55, 57, 64],
+        [36, 52, 59, 66], [38, 54, 57, 64], [40, 55, 59, 66], [35, 54, 57, 62],
+        [36, 52, 59, 62], [43, 54, 59, 62], [38, 55, 57, 64], [38, 54, 57, 62],
+      ],
+      lead: [
+        [83, 0, 0, 81, 74, 0], [78, 0, 0, 0, 0, 0],
+        [79, 0, 83, 0, 86, 0], [0, 0, 76, 0, 0, 0],
+        [83, 0, 0, 81, 74, 0], [78, 0, 81, 0, 0, 0],
+        [76, 0, 0, 79, 71, 0], [74, 0, 0, 0, 0, 0],
+        [76, 78, 79, 0, 83, 0], [81, 0, 86, 0, 0, 78],
+        [79, 83, 86, 0, 90, 0], [88, 0, 86, 0, 81, 0],
+        [83, 0, 0, 79, 76, 0], [74, 0, 71, 0, 0, 0],
+        [69, 0, 76, 0, 79, 0], [78, 0, 0, 0, 0, 0],
+      ],
+    },
+    {
+      title: "黄金沙海 · 逐日驼铃",
+      bpm: 116,
+      // E Phrygian dominant. A low call, a climbing answer and a drum break.
+      harmony: [
+        [40, 52, 56, 59], [41, 53, 57, 60], [38, 50, 53, 57], [40, 52, 56, 59],
+        [40, 52, 56, 59], [33, 52, 57, 60], [41, 53, 57, 60], [40, 52, 56, 59],
+        [33, 52, 57, 60], [38, 50, 53, 57], [36, 52, 57, 60], [40, 52, 56, 59],
+        [38, 50, 53, 57], [41, 53, 57, 60], [40, 52, 56, 59], [40, 52, 56, 59],
+      ],
+      lead: [
+        [64, 0, 65, 68, 0, 59, 0, 64], [0, 65, 69, 0, 72, 69, 0, 65],
+        [62, 0, 0, 65, 64, 62, 57, 0], [59, 60, 59, 0, 56, 0, 0, 0],
+        [64, 0, 65, 68, 0, 71, 68, 0], [69, 0, 72, 0, 0, 71, 69, 64],
+        [65, 0, 0, 60, 62, 0, 65, 0], [64, 0, 0, 0, 0, 0, 0, 68],
+        [69, 72, 0, 76, 0, 72, 71, 69], [0, 74, 77, 0, 76, 74, 0, 69],
+        [72, 0, 76, 81, 0, 76, 72, 0], [71, 0, 68, 0, 0, 65, 64, 0],
+        [0, 0, 0, 0, 0, 0, 57, 62], [65, 0, 0, 69, 0, 65, 62, 0],
+        [64, 0, 65, 68, 0, 59, 60, 59], [56, 0, 53, 0, 52, 0, 0, 0],
+      ],
+    },
   ];
-  const cueRoot = [62, 60, 57, 52, 50];
+  const cueRoot = [62, 60, 57, 52, 50, 55, 52];
   const hz = (note) => 440 * 2 ** ((note - 69) / 12);
   let performing = false;
   // Use the score's own eighth-note clock and current harmony for the lute.
@@ -5294,11 +5340,72 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     source.start(at, Math.random());
     source.stop(at + duration);
   }
+  function harbor(at, bar, n, root, chord, lead) {
+    const swell = bar >= 8 && bar < 12;
+    if (!n) {
+      tone(at, hz(root), 4.8, 0.17, "sine", hz(root), 0.42);
+      for (const note of chord) {
+        const f = hz(note);
+        tone(at, f, 4.7, 0.055, "sine", f * 1.005, 0.88);
+        if (swell) tone(at, f * 0.997, 4, 0.029, "triangle", f, 0.74);
+      }
+      if (!(bar % 2)) wind(at, 7, 0.071, 960, 2.3);
+    }
+    if (n === 2 || n === 4) tone(at, hz(chord[n / 2]), 1.9, 0.057);
+    if (!lead) return;
+    const f = hz(lead);
+    // Beating glass fundamental, short inharmonic strike and a dotted echo.
+    tone(at, f, 3.2, 0.098);
+    tone(at, f * 1.003, 2.5, 0.044, "sine", f, 0.075);
+    tone(at, f * 2.71, 0.63, 0.023);
+    tone(at, f * 4.12, 0.24, 0.011);
+    tone(at + 0.75, f, 1.8, 0.031);
+  }
+
+  function dunes(at, bar, n, root, chord, lead, eighth) {
+    const half = eighth / 2;
+    // Two sixteenth-note strokes per tick. D = centre, T = rim, k = ghost.
+    const rhythm = [
+      "D..k..T.D.k.T..k",
+      "D..T.kD...T.k.T.",
+      "D.k.T..k.DT..kT.",
+      "D..kT.D.TkTkD.Tk",
+    ][bar % 4 === 3 || bar === 12 ? 3 : bar >= 8 ? 2 : bar % 2];
+    for (let i = 0; i < 2; i++) {
+      const hit = rhythm[n * 2 + i], t = at + i * half;
+      if (hit === "D") {
+        tone(t, 157, 0.34, 0.21, "sine", 74, 0.004);
+        wind(t, 0.09, 0.11, 740, 0.003);
+      } else if (hit === "T" || hit === "k") {
+        const level = hit === "T" ? 0.11 : 0.045;
+        tone(t, 338, 0.115, level, "triangle", 225, 0.002);
+        wind(t, 0.087, level * 1.5, 2900, 0.002);
+      }
+    }
+    if (!n || n === 3 || n === 6)
+      tone(at, hz(n === 3 ? root + 7 : root), 0.62, 0.115, "triangle");
+    if (bar !== 12 && (n === 1 || n === 5)) pluck(at + half, chord[n === 1 ? 0 : 2], 0.056);
+    if (lead) {
+      pluck(at, lead);
+      if (bar >= 8 && bar < 12 && n % 2)
+        pluck(at + half, lead, 0.081);
+    }
+  }
+
+  function pluck(at, note, level = 0.15) {
+    const f = hz(note);
+    tone(at, f * 1.009, 0.64, level, "triangle", f, 0.003);
+    tone(at + 0.008, f * 0.996, 0.42, level * 0.51);
+    tone(at, f * 2, 0.17, level * 0.44, "sawtooth", f * 1.99, 0.002);
+    wind(at, 0.042, level * 0.43, 3600, 0.002);
+  }
+
   function score(at, beat) {
     const track = tracks[scene],
-      bar = Math.floor(beat / 8) % 8,
-      n = beat % 8;
-    const [root, ...chord] = track.harmony[bar % 4];
+      width = track.lead[0].length,
+      bar = Math.floor(beat / width) % track.lead.length,
+      n = beat % width;
+    const [root, ...chord] = track.harmony[bar % track.harmony.length];
     const lead = track.lead[bar][n];
     if (performing && scene !== 4) {
       const f = hz(chord[[0, 1, 2, 1, 0, 2, 1, 2][n]] + 12);
@@ -5306,6 +5413,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       tone(at, f * 2.005, 0.16, 0.034, "sine", f * 2, 0.003);
       if (n === 2 || n === 6) wind(at, 0.095, 0.045, 1420, 0.006);
     }
+    if (scene === 5) return harbor(at, bar, n, root, chord, lead);
+    if (scene === 6) return dunes(at, bar, n, root, chord, lead, 30 / track.bpm);
     if (scene === 0) {
       // A low bowed fifth underneath a plucked melody.
       if (!n) {
@@ -6431,6 +6540,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   window.createTownMap = (
     minute = (Date.now() / 60000 + 480) % 1440,
     scene = "front",
+    theme = "village",
   ) => {
     const castle = scene === "castle";
     function canvas(w, h) {
@@ -6746,7 +6856,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       circle(98, 298, 3, 4, "#ff2251");
       star(97, 297, 1, ice);
     }
-    const air = atmosphere(((minute % 1440) + 1440) % 1440, castle);
+    const polar = scene === "front" && theme === "aurora";
+    const desert = scene === "front" && theme === "dunes";
+    const air = atmosphere(((minute % 1440) + 1440) % 1440, castle || polar || desert);
+    if (desert) {
+      air.zenith = air.sky("#151038", "#4289ae", "#631e59");
+      air.cloud = air.sky("#503a75", "#ffcb7b", "#ff7553");
+      air.haze = air.sky("#bc777a", "#ffedaf", "#ffc652");
+    }
     const { sky, daylight, twilight, haze, zenith, cloud, mist, light } = air;
     box(0, 0, 640, 56, zenith);
     gradient(56, 104, zenith, cloud, haze, mist);
@@ -6814,6 +6931,283 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     // Paint the far ridge into the sky. Passing giants stand between the two
     // ridges, with the closer ridge masking their feet and the forest in front.
     const peaks = new Uint8Array(640), trail = new Uint8Array(640);
+    if (polar || desert) {
+      if (polar) icePort();
+      else caravan();
+      // Shared hospital marker and spawn point stay aligned with scene.js.
+      box(134, 145, 15, 13, ink);
+      for (const s of [-1, 1]) circle(141 + 3 * s, 149, 2, 2, "#79ffd6");
+      for (let j = 0; j < 5; j++) box(137 + j, 150 + j, 9 - j * 2, 1, "#79ffd6");
+      glow(141, 151, 13, 11, "#40ff97");
+      rift();
+      return { skyLayer, background, details, foreground, peaks, trail, air };
+    }
+
+    function icePort() {
+      const snow = sky("#9bceef", "#f6ffff", "#ffe1ce"),
+        blue = sky("#31558a", "#75b5d3", "#9a83aa"),
+        deep = sky("#13274f", "#29537e", "#473764"),
+        frost = "#88fff6";
+      // Folds of light hang behind the peaks.
+      for (let x = 0; x < 640; x++) {
+        const y = 94 + 14 * sin(x / 53) + 6 * sin(x / 22) + 3 * sin(x / 11);
+        const h = 22 + r(21);
+        c.globalAlpha = (0.9 - daylight * 0.55) * (0.6 + r(40) / 100);
+        for (let j = 0; j < h; j += 2) {
+          box(x, y - j, 1, 2, j < 6 ? "#7affdccc" : j < h / 2 ? "#26ffd581" : "#b495ff54");
+        }
+        box(x, y, 1, 1, "#b6ffec");
+      }
+      c.globalAlpha = 1;
+      ridge([[0, 97], [37, 120], [104, 79], [135, 104], [172, 84],
+        [228, 133], [273, 101], [311, 126], [384, 146], [450, 94],
+        [470, 113], [518, 69], [565, 108], [584, 92], [640, 131]], blue, snow, peaks);
+      for (let x = 0; x < 640; x++) {
+        const h = 4 + r(4) + 4 * sin(x / 7);
+        box(x, peaks[x], 1, h, snow);
+        box(x, peaks[x] + h, 1, r(13), snow + "65");
+      }
+      c = background.getContext("2d");
+      ridge([[0, 134], [133, 119], [238, 144], [299, 139], [351, 155],
+        [423, 147], [494, 119], [540, 130], [640, 133]], deep, blue, trail);
+      // Fractured glacier terminus above the fjord.
+      for (let x = 0; x < 640;) {
+        const w = 5 + r(14), y = trail[x] - r(8);
+        box(x, y, w, 167 - y, blue);
+        box(x, y, w, 3, snow);
+        for (let j = 0; j < w; j++) {
+          box(x + j, y + 3, 1, r(13), j < w / 2 ? frost + "98" : deep + "73");
+          box(x + j, 167, 1, -r(18), deep + "9a");
+        }
+        x += w;
+      }
+      gradient(161, 43, deep, "#288fa5", deep);
+      for (let i = 0; i < 270; i++)
+        box(r(640), 162 + r(39), 3 + r(20), 1, snow + "60");
+      for (const x of [233, 361, 471]) {
+        const y = 169 + r(12);
+        for (let j = 0; j < 7; j++) box(x - 16 + j, y + j, 33 - 2 * j, 1, deep);
+        line(x, y, x, y - 32, ink);
+        for (let j = 0; j < 24; j++)
+          box(x - j * 0.58, y - 28 + j, j * 0.58, 1, j % 7 ? snow : blue);
+        line(x, y - 28, x + 10, y - 1, snow);
+        box(x, y - 32, 8, 3, "#ee5752");
+        for (let j = 0; j < 6; j++) box(x - r(9), y + 8 + j * 2, r(11), 1, snow + "65");
+      }
+      for (let i = 0; i < 44; i++) {
+        const x = i < 25 ? r(208) : 497 + r(143);
+        pine(x, 195, 32 + r(56), deep, snow);
+      }
+      // Banded beacon and steep, snow-loaded fishers' houses.
+      for (let j = 0; j < 82; j++) {
+        const w = 8 + Math.floor(j / 12);
+        box(199 - w, 109 + j, 2 * w, 1, j % 32 < 15 ? snow : "#c54449");
+        box(199 - w, 109 + j, w, 1, deep + "92");
+      }
+      for (const y of [97, 109, 165]) beam(185, y, 28, 4);
+      for (let j = 0; j < 4; j++) {
+        for (let u = 168 + (j % 2) * 6; u < 224; u += 12) {
+          box(u, 187 + 4 * j, 12, 4, ink);
+          box(u, 187 + 4 * j, 11, 3, deep);
+          box(u, 187 + 4 * j, 9, 1, blue);
+        }
+      }
+      box(169, 185, 58, 3, snow);
+      box(189, 99, 20, 10, ink);
+      for (let x = 191; x < 208; x += 6) box(x, 100, 4, 8, ice);
+      for (let j = 0; j < 12; j++) box(199 - j, 86 + j, j * 2, 1, deep);
+      glow(199, 104, 40, 21, gold);
+      animate(176, 89, 46, 30, 5, (_, t) => glow(23 + 7 * sin(t), 15, 16, 12, ice));
+      for (const [x, y, w, wall] of [[515, 128, 20, "#995148"], [555, 113, 24, "#347789"],
+        [23, 117, 26, "#337189"], [78, 91, 34, "#a13e41"], [142, 106, 31, "#276081"]]) {
+        for (let j = 0; j < 202 - y; j++) {
+          const a = Math.min(w, round(j * 0.8));
+          box(x - a, y + j, 2 * a + 1, 1, j % 5 ? wall : deep);
+          if (a === w) continue;
+          for (const s of [-1, 1]) {
+            box(x + a * s - 6, y + j, 13, 5, ink);
+            box(x + a * s - 4, y + j - 3, 9, 4 + r(3), snow);
+          }
+        }
+        for (const u of [x - 13, x + 13, x]) {
+          const v = u === x ? y + 22 : 169;
+          box(u - 6, v, 13, 17, ink);
+          for (const dx of [-4, 1])
+            for (const dy of [2, 9]) box(u + dx, v + dy, 4, 6, gold);
+          glow(u, v + 7, 14, 13, gold);
+        }
+        beam(x - 6, 177, 13, 26);
+        beam(x - w, 196, w * 2, 7);
+      }
+      // Quay, frozen shelf and ice floes below the walkable strip.
+      gradient(202, 118, blue, deep, "#071936");
+      for (let y = 204; y < 243; y += 6) {
+        box(0, y, 640, 1, deep);
+        for (let x = r(73); x < 640; x += 70 + r(38)) box(x, y, 1, 6, deep);
+      }
+      for (let i = 0; i < 400; i++) box(r(640), 198 + r(46), r(22), 1, snow + "51");
+      for (let x = 0; x < 640; x += 5) {
+        box(x, 244, 5, 9 + r(8), deep);
+        box(x, 243, 5, 4 + r(9), blue);
+        box(x, 241 + r(3), 6, 4, snow);
+      }
+      for (let i = 0; i < 32; i++) {
+        const x = r(640), y = 264 + i * 2, w = 9 + r(40), h = 3 + r(7);
+        for (let j = 0; j < h; j++) {
+          const u = x - w + Math.abs(j - h * 0.3) * 3;
+          const len = x + w - u - Math.abs(j - h * 0.68) * 4;
+          if (len < 1) continue;
+          box(u, y + j, len, 7, deep);
+          box(u, y + j, len, 5, blue);
+          box(u, y + j, len, 1, snow);
+          box(u, y + j, len * 0.34, 1, blue + "66");
+        }
+      }
+      animate(0, 243, 640, 74, 6, (_, t) => {
+        for (let j = 0; j < 108; j++) {
+          const x = (j * 157) % 640, y = 10 + (j * 37) % 61;
+          c.globalAlpha = 0.5 + 0.5 * sin(t + j);
+          box(x + 5 * sin(t + j), y, 4 + j % 17, 1, frost);
+          if (j % 8 === 0) {
+            glow(x, 11, 24, 12, frost);
+            star(x, 5, 2, frost);
+          }
+        }
+        c.globalAlpha = 1;
+      }, 16);
+      foreground.push(details.pop());
+    }
+
+    function caravan() {
+      const sand = sky("#b17476", "#ffdc80", "#ffb354"),
+        ochre = sky("#774765", "#e89744", "#ce5642"),
+        rust = sky("#462c54", "#a04e37", "#83334b"),
+        jade = sky("#13505b", "#1d9482", "#266364"),
+        tile = sky("#216186", "#30b6bc", "#5598ac");
+      // Asymmetric slip faces with wind combs along each crest.
+      function dune(base, phase, height, shade, crest, profile) {
+        for (let x = 0; x < 640; x++) {
+          const a = x / 48 + phase;
+          const y = round(base + height * (sin(a) + 0.26 * sin(2 * a)) + 4 * sin(x / 21));
+          if (profile) profile[x] = y;
+          box(x, y, 1, 320 - y, shade);
+          const d = round((1 + cos(a)) * height * 0.82);
+          box(x, y, 1, d + 1, crest);
+          box(x, y + d + 4, 1, 1, crest + "8a");
+          if (r(3)) box(x, y, 1, 1, ice + "8a");
+        }
+      }
+      dune(111, 1, 18, ochre, sand, peaks);
+      c = background.getContext("2d");
+      dune(146, 4, 13, rust, ochre, trail);
+      dune(166, 2, 11, ochre, sand);
+      circle(383, 186, 184, 21, sand);
+      circle(383, 187, 177, 19, jade);
+      circle(376, 184, 159, 14, tile);
+      for (let j = 0; j < 210; j++)
+        box(248 + r(259), 173 + r(24), 3 + r(14), 1, j % 3 ? ice + "65" : jade);
+      function palm(x, y, h, dir) {
+        const u = x + dir * 14, v = y - h;
+        for (let j = 0; j < h; j++) {
+          const a = x + dir * 14 * (j / h) ** 2;
+          box(a - 3, y - j, 6, 1, j % 5 ? timber : rust);
+          box(a + 1, y - j, 2, 1, j % 5 ? ochre : sand);
+        }
+        for (const s of [-1, 1]) {
+          for (let k = 0; k < 5; k++) {
+            const len = 14 + r(16), lift = 23 - k * 7;
+            for (let j = 0; j < len; j++) {
+              const t = j / len, top = v - lift * sin(2.4 * t) + 15 * t * t;
+              box(u + j * s, top, 2, 3 + r(6), k % 2 ? "#15384a" : jade);
+              box(u + j * s, top, 1, 2, k % 2 ? jade : "#8bb751");
+            }
+          }
+          circle(u + s * 3, v + 7, 3, 4, timber);
+        }
+      }
+      palm(274, 178, 41, 1);
+      palm(465, 179, 52, -1);
+      palm(489, 182, 37, 1);
+      function pavilion(x, y, w, col) {
+        box(x - w, y, 2 * w, 205 - y, rust);
+        box(x - w + 3, y, w * 1.4, 205 - y, ochre);
+        for (let u = x - w + 7; u < x + w - 4; u += 11) {
+          circle(u, y + 15, 4, 6, ink);
+          box(u - 4, y + 15, 9, 11, ink);
+          box(u - 1, y + 15, 3, 9, gold);
+        }
+        beam(x - w - 3, y, 2 * w + 6, 5);
+        box(x - w - 2, y, 2 * w + 4, 2, sand);
+        const top = y - w - 3;
+        line(x, top - 12, x, top, gold, 2);
+        star(x, top - 10, 3, gold);
+        for (let j = 0; j < w + 3; j++) {
+          const t = j / (w + 3), a = round(w * sin(t * 2.1) ** 1.3);
+          box(x - a, top + j, 2 * a + 1, 1, col);
+          box(x - a, top + j, a * 0.72, 1, ink + "77");
+          for (let k = -3; k <= 3; k++)
+            box(x + a * sin(k * 0.41), top + j, 1, 1, ice + "8a");
+          box(x + a * 0.5, top + j, a * 0.24, 1, ice + "63");
+        }
+      }
+      pavilion(42, 132, 23, tile);
+      pavilion(105, 122, 38, gold);
+      pavilion(171, 140, 27, tile);
+      pavilion(213, 109, 14, gold);
+      pavilion(570, 139, 27, gold);
+      pavilion(624, 109, 13, tile);
+      palm(523, 201, 89, 1);
+      palm(250, 202, 72, -1);
+      palm(9, 202, 91, 1);
+      for (const x of [34, 90, 146, 202]) {
+        box(x - 27, 158, 54, 45, ink);
+        for (let j = -27; j < 27; j += 6) {
+          const y = 153 + 7 * cos(j / 18);
+          const col = (j + 27) % 12 ? sand : x < 100 ? "#c82f56" : jade;
+          box(x + j, y - 10, 6, 16, col);
+          circle(x + j + 2, round(y + 6), 3, 3, col);
+          box(x + j, y + 4, 6, 1, gold);
+        }
+        beam(x - 27, 158, 4, 48);
+        beam(x - 26, 193, 53, 12);
+        lamp(x - 20, 168);
+        for (let j = 0; j < 4; j++) {
+          const u = x - 9 + j * 9, y = 188 - r(5);
+          circle(u, y, 4, 193 - y, [rust, jade, "#cd4254", ochre][j]);
+          box(u - 3, y - 5, 7, 2, gold);
+          box(u, y, 3, 2, sand);
+        }
+      }
+      gradient(204, 116, ochre, rust, ink);
+      for (let j = 0; j < 550; j++)
+        box(r(640), 202 + r(42), r(12), 1, j % 3 ? sand + "55" : rust + "53");
+      dune(258, 3, 9, rust, ochre);
+      dune(282, 0, 16, ink, rust);
+      for (let j = 0; j < 240; j++) {
+        const x = r(640), y = 268 + r(43);
+        const slope = cos(x / 48) * 3;
+        line(x, y, x + 5 + r(14), y + slope, sand + "28");
+      }
+      for (const x of [20, 80, 197, 450, 527, 612]) {
+        for (let j = 0; j < 32; j++) {
+          const w = r(48) - 24;
+          line(x, 314, x + w, 279 + r(28) + Math.abs(w), ink, 3);
+        }
+      }
+      for (const y of [121, 249]) {
+        animate(0, y, 640, 60, 9, (i, t) => {
+          for (let j = 0; j < 120; j++) {
+            const u = (j * 137 + 5 * i) % 160 + 160 * (j % 4);
+            const v = 10 + (j * 31) % 40 + 7 * sin(t + j);
+            c.globalAlpha = 0.58 * sin(PI * (u % 160) / 160);
+            box(u, v, j % 5 ? 2 : 19, 1, sand);
+          }
+          c.globalAlpha = 1;
+        }, 32);
+      }
+      foreground.push(details.pop());
+    }
+
     function ridge(points, shadow, lit, profile) {
       let rough = 0;
       for (let j = 1; j < points.length; j++) {
@@ -10389,17 +10783,21 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   const epoch = Date.now() / 1000;
   let landscape = 0;
   let minute, minuteTimer;
+  const frontThemes = ["village", "aurora", "dunes"];
+  const beijingMinute = now => (Math.floor(now / 60000) + 480) % 1440;
+  const themeAt = current =>
+    scene === "front" ? frontThemes[Math.floor(current / 5) % frontThemes.length] : undefined;
   function refreshMap(force = false) {
     const now = Date.now();
-    const current = (Math.floor(now / 60000) + 480) % 1440;
+    const current = beijingMinute(now);
     if (force || current !== minute) {
       minute = current;
       // The eclipse in the vault has no daylight cycle.
       if (force || scene !== "inferno") {
-        map = window.createTownMap(minute, scene);
+        map = window.createTownMap(minute, scene, themeAt(minute));
         generation += 2;
       }
-      selectMusic();
+      selectMusic(now);
     }
     if (paused && !minuteTimer) {
       minuteTimer = setTimeout(
@@ -10644,11 +11042,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     dreadNet = round(net * 1e8) / 1e8;
   }
-  function selectMusic() {
-    const now = Date.now();
-    const hour = (Math.floor(now / 3600000) + 8) % 24;
-    const daylightTrack = hour < 6 || hour >= 20 ? 2 : hour < 16 ? 0 : 1;
-    window.sceneSound?.select?.(scene === "inferno" ? 3 : dreadAge(now) != null ? 4 : daylightTrack);
+  function selectMusic(now = Date.now()) {
+    const current = beijingMinute(now);
+    const hour = Math.floor(current / 60);
+    const theme = themeAt(current);
+    let track = hour < 6 || hour >= 20 ? 2 : hour < 16 ? 0 : 1;
+    if (scene === "inferno") track = 3;
+    else if (dreadAge(now) != null) track = 4;
+    else if (theme === "aurora") track = 5;
+    else if (theme === "dunes") track = 6;
+    window.sceneSound?.select?.(track);
   }
   function onDuty(snapshot, row) {
     const sizing = row.paper ? snapshot.training?.[row.key] : snapshot.sizing?.[row.index];
