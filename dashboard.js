@@ -4771,6 +4771,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     累计亏损: ["Lifetime loss", "累計損失"],
     光环: ["Halo", "光輪"],
     羽翼: ["Wings", "翼"],
+    噬星魔君: ["Star Devourer", "星喰いの魔君"],
+    降临: ["Arrival", "降臨"],
+    退场: ["Retreat", "撤退"],
+    狂暴: ["Enraged", "狂暴化"],
+    蓄力: ["Charging", "詠唱中"],
+    进攻: ["Assault", "攻撃"],
+    冲击: ["Impact", "衝撃"],
+    暴击: ["Critical", "会心"],
     回到最新: ["Latest", "最新へ"],
     实盘已实现收益曲线: ["Live realized P&L chart", "実取引の実現損益チャート"],
     查看指定时间累计收益: [
@@ -5197,7 +5205,28 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         [51, 0, 0, 54, 0, 57, 59, 0],
       ],
     },
+    {
+      title: "噬星 · 天蚀战歌",
+      bpm: 120,
+      harmony: [
+        [26, 38, 45, 53],
+        [27, 39, 46, 55],
+        [26, 38, 44, 53],
+        [33, 40, 49, 55],
+      ],
+      lead: [
+        [62, 0, 0, 57, 63, 62, 0, 0],
+        [58, 0, 55, 0, 0, 51, 0, 0],
+        [56, 0, 0, 53, 62, 0, 56, 0],
+        [57, 0, 0, 0, 61, 0, 64, 0],
+        [65, 0, 62, 0, 69, 0, 0, 62],
+        [70, 0, 67, 0, 63, 0, 0, 58],
+        [68, 0, 65, 0, 62, 0, 56, 0],
+        [57, 0, 61, 64, 0, 0, 0, 0],
+      ],
+    },
   ];
+  const cueRoot = [62, 60, 57, 52, 50];
   const hz = (note) => 440 * 2 ** ((note - 69) / 12);
   let performing = false;
   // Use the score's own eighth-note clock and current harmony for the lute.
@@ -5266,7 +5295,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       n = beat % 8;
     const [root, ...chord] = track.harmony[bar % 4];
     const lead = track.lead[bar][n];
-    if (performing) {
+    if (performing && scene !== 4) {
       const f = hz(chord[[0, 1, 2, 1, 0, 2, 1, 2][n]] + 12);
       tone(at, f, 0.56, 0.11, "triangle", f, 0.004);
       tone(at, f * 2.005, 0.16, 0.034, "sine", f * 2, 0.003);
@@ -5298,6 +5327,23 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
       if (lead)
         tone(at, hz(lead), 1.45, 0.14, "triangle", hz(lead) * 1.003, 0.09);
+    } else if (scene === 4) {
+      // Low horns over a 3+3+2 drum pattern. Double the pulse in the second phase.
+      const rage = Date.now() % 3600000 >= 33000;
+      if (!n || n === 3 || n === 6 || (rage && (n === 2 || n === 7))) {
+        tone(at, n ? 126 : 165, 0.32, n ? 0.15 : 0.25, "sine", 38, 0.005);
+        wind(at, 0.18, 0.09, n ? 620 : 310, 0.005);
+      }
+      if (!n) {
+        tone(at, hz(root), 1.96, 0.19, "triangle", hz(root), 0.05);
+        for (const note of chord)
+          tone(at, hz(note), 1.8, 0.047, "sine", hz(note), 0.24);
+      }
+      if (lead) {
+        tone(at, hz(lead), 0.47, 0.13, "triangle", hz(lead), 0.04);
+        tone(at, hz(lead - 12), 0.4, 0.035, "sawtooth", hz(lead - 12), 0.06);
+      }
+      if (rage && n % 2) tone(at, hz(root + 12), 0.16, 0.09, "triangle");
     } else if (scene === 3) {
       // A short double drum stroke under the low brass, answered by a high bell.
       if (n === 0 || n === 1 || n === 4 || (n === 7 && bar % 2)) {
@@ -5415,7 +5461,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     music.gain.cancelScheduledValues(now);
     music.gain.setTargetAtTime(0.24, now, 0.022);
     music.gain.setTargetAtTime(1, at + 1.08, 0.21);
-    const root = [62, 60, 57][scene];
+    const root = cueRoot[scene];
     if (profit > 0) {
       // Major triad up two registers, then a sparkling octave.
       [0, 4, 7, 12, 16, 19].forEach((offset, i) => {
@@ -5462,7 +5508,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const at = onset("order", 0.09);
     if (!at) return;
     // A crisp two-note confirm, with a different upper note for each class.
-    const f = hz([74, 72, 69][scene]);
+    const f = hz(cueRoot[scene] + 12);
     const top = f * [1.5, 1.25, 2, 4 / 3][job & 3];
     tone(at, f, 0.085, 0.14, "triangle", f, 0.002, bus);
     tone(at, f * 2, 0.045, 0.045, "square", f * 2, 0.002, bus);
@@ -5541,7 +5587,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const chest = kind === "chest";
     const at = onset(kind, chest ? 0.28 : 0.12);
     if (!at) return;
-    const base = [74, 72, 69][scene];
+    const base = cueRoot[scene] + 12;
     if (kind === "hurt") {
       wind(at, 0.12, 0.21, 1150, 0.002, bus);
       tone(at, 210, 0.25, 0.24, "sine", 48, 0.003, bus);
@@ -8150,6 +8196,314 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       draw("aide-spark", buildSpark, round(u) - 4, round(v) - 4, i + Math.floor(time * 9));
     }
   };
+
+  // 噬星魔君. Each plate is scan converted once on the sprite's pixel grid.
+  // Only sprite positions and scale change continuously during the encounter.
+  (() => {
+    const voidInk = "#100b20", black = "#080818", iron = "#312344",
+      mid = "#503465", edge = "#93639f", glint = "#ebaece",
+      bone = "#fff2c7", ivory = "#d59b84", rust = "#893751";
+    const clamp = t => Math.min(1, Math.max(0, t));
+    const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
+    // Replace the ordinary sky during totality so its sun or moon never shines through.
+    window.drawTownEclipse = (draw, age, sun, paused) => {
+      const phase = paused ? 1 : ease(Math.min(age, 60 - age) / 3);
+      const key = sun ? "dread/solar" : "dread/lunar";
+      const rim = sun ? "#fff7ac" : "#ff8260";
+      const glow = sun ? "#ff882d" : "#fb184c";
+      const x = 383, y = 90;
+      draw(key, () => strip(0, 0, 640, 104, 1, (box, oval) => {
+        for (let j = 0; j < 104; j++) {
+          const t = (j / 104) ** 1.6;
+          const rgb = (sun ? [171,54,17] : [101,13,39]).map(v => round(v * t));
+          box(0, j, 640, 1, `rgb(${9+rgb[0]},${9+rgb[1]},${31+rgb[2]})`);
+        }
+        for (let j = 1; j <= 117; j++)
+          box((j * 223) % 640, (j * 71) % 67, j % 6 ? 1 : 2, 1, "#ffdeda99");
+        for (let r = 76; r >= 22; r -= 3)
+          oval(x, y - 56, r + 2, r, glow + "10");
+        for (let j = 0; j < 80; j++) {
+          const angle = j * PI / 40;
+          const length = 24 + (j * 11 % 13) + (j % 10 ? 0 : 11);
+          for (let r = 22; r < length; r++)
+            box(x + r * Math.cos(angle), y - 56 + r * sin(angle), 1, 1, glow + "89");
+        }
+        box(x - 83, y - 56, 167, 1, rim + "88");
+      }), 0, 56, 0, 1, 1, ease(phase * 2));
+      draw(key + "/disc", () => strip(-24, -24, 49, 49, 17, (box, oval, frame) => {
+        oval(0, 0, 24, 24, glow + "77");
+        oval(0, 0, 22, 22, rim);
+        oval(0, 0, 20, 20, sun ? "#ffbd49" : "#ffccaa");
+        const shift = round((16 - frame) * 2.6);
+        for (let j = -20; j <= 20; j++) {
+          const w = round(Math.sqrt(410 - j * j));
+          if (shift <= 2 * w)
+            box(shift - w, j, 2 * w - shift + 1, 1,
+              sun ? "#10091d" : `rgb(${148 + 4*j},${35 + j},42)`);
+        }
+        if (!sun) {
+          for (const [u,v,r] of [[-9,5,4],[8,-7,5],[3,11,2],[-5,-8,2],[11,3,2]])
+            oval(u, v, r, r, "#380d3459");
+        }
+      }), x - 24, y - 24, round(16 * phase), 1, 1, ease(phase * 2));
+    };
+    function facets(box, side = 1, x = 0, y = 0) {
+      return (color, ...points) => {
+        const ys = points.filter((_, i) => i % 2);
+        const end = Math.max(...ys);
+        for (let j = Math.min(...ys); j < end; j++) {
+          const xs = [];
+          for (let a = points.length - 2, b = 0; b < points.length; a = b, b += 2) {
+            const u = points[a + 1], v = points[b + 1];
+            if ((u > j) === (v > j)) continue;
+            xs.push(round((points[b] - points[a]) * (j - u) / (v - u) + points[a]));
+          }
+          xs.sort((a, b) => a - b);
+          for (let i = 0; i < xs.length; i += 2)
+            box(x + side * xs[side > 0 ? i : i + 1], y + j, xs[i + 1] - xs[i] + 1, 1, color);
+        }
+      };
+    }
+    function forge(rage) {
+      const plasma = rage ? "#ff2953" : "#e043ff",
+        ember = rage ? "#ff8b31" : "#ff4581",
+        hot = rage ? "#fff079" : "#ffbc71",
+        violet = rage ? "#ae154b" : "#841de0";
+      const gate = () => strip(-80, -86, 161, 173, 6, (box, oval, frame) => {
+        oval(0, 66, 70, 11, "#29093188");
+        oval(0, 64, 58, 6, plasma + "77");
+        for (let j = -81; j <= 70; j++) {
+          const span = Math.sqrt(1 - ((j + 6) / 76) ** 2);
+          const d = round(59 * span + 2 * sin(j / 4 + frame * PI / 3) + sin(j * 3));
+          for (const [offset, color] of [[13, violet + "23"], [8, plasma + "46"],
+            [4, violet], [1, plasma], [-1, "#ffdddf"], [-3, plasma],
+            [-6, "#611695"], [-10, "#320e57"], [-16, voidInk]]) {
+            const r = d + offset;
+            if (r > 0) box(-r, j, r * 2 + 1, 1, color);
+          }
+        }
+        for (let i = 0; i < 54; i++) {
+          const a = i * 2.4 + frame * PI / 3;
+          const x = round(Math.cos(a) * (55 + i % 19)), y = round(73 * sin(a)) - 6;
+          box(x, y, 2, 3, i % 3 ? plasma : bone);
+          if (!(i % 5)) box(x - 2, y + 1, 6, 1, bone);
+        }
+      });
+      const cuirass = () => strip(-81, -60, 163, 111, 1, (box, oval) => {
+        oval(0, 0, 64, 46, voidInk);
+        for (const s of [-1, 1]) {
+          const p = facets(box, s);
+          for (let i = 0; i < 3; i++) {
+            const a = facets(box, s, 0, i * 12);
+            a(black, 19,-28, 49,-41, 78,-55, 68,-29, 80,-6, 51,-15, 26,6);
+            a(iron, 22,-26, 56,-39, 74,-50, 65,-28, 75,-10, 50,-19, 27,1);
+            a(mid, 24,-26, 55,-38, 73,-49, 61,-28, 48,-30, 30,-12);
+            a(edge, 30,-29, 55,-39, 74,-50, 59,-36, 44,-32);
+            a(plasma, 50,-35, 64,-40, 53,-34, 45,-25);
+            a(glint, 65,-44, 75,-51, 69,-44);
+            a(violet, 70,-21, 77,-9, 55,-16, 73,-13);
+          }
+          for (let i = 0; i < 3; i++) {
+            const a = facets(box, s, 0, i * 9);
+            a(black, 0,11, 48,-4, 36,16, 0,32);
+            a(mid, 0,13, 43,0, 31,13, 0,28);
+            a(iron, 0,16, 40,2, 22,16, 0,26);
+            a(i === 2 ? edge : ember, 3,25, 30,13, 17,21);
+          }
+          p(rust, 0,9, 14,22, 0,45);
+          p(hot, 0,13, 10,22, 0,40);
+          p(ember, 0,16, 7,22, 0,36);
+        }
+        box(-1, 17, 3, 15, bone);
+      });
+      const head = (box, oval) => {
+        oval(0, -1, 37, 37, black);
+        oval(0, 19, 25, 25, black);
+        for (const s of [-1, 1]) {
+          const p = facets(box, s);
+          // Swept horns with broken bands of reflected light.
+          p(voidInk, 14,-21, 39,-32, 52,-47, 48,-68, 63,-51, 65,-33, 54,-12, 26,2);
+          p(rust, 18,-20, 41,-30, 55,-46, 50,-64, 61,-49, 62,-34, 51,-14, 29,-3);
+          p(ivory, 27,-20, 44,-30, 55,-46, 50,-64, 60,-48, 58,-35, 47,-21);
+          p(bone, 50,-64, 58,-49, 56,-39, 55,-49);
+          p(iron, 35,-13, 52,-23, 62,-40, 59,-30, 50,-16);
+          for (let i = 0; i < 4; i++) {
+            const a = facets(box, s, s * (35 + 6 * i), -27 - i * (i + 2));
+            a(voidInk, 0,0, 10,-1, 17-i*2,10, 9,2);
+            a(bone, 1,2, 8,3, 10,6);
+          }
+          p(black, 4,-24, 24,-54, 27,-29, 44,-17, 34,10, 49,3, 29,29, 12,44, 0,50);
+          p(mid, 0,-27, 22,-49, 23,-26, 39,-17, 21,-5, 0,4);
+          p(edge, 0,-27, 22,-49, 15,-29, 29,-23, 16,-23, 0,-8);
+          p(glint, 12,-38, 22,-49, 17,-39);
+          p(iron, 0,-24, 19,-39, 11,-23, 26,-18, 0,0);
+          p(black, 2,-7, 34,-21, 29,4, 9,9);
+          p(mid, 0,0, 39,-14, 28,-3, 10,5);
+          p(edge, 1,1, 38,-13, 23,-5);
+          p(iron, 13,16, 44,6, 29,26, 12,36, 24,21);
+          p(edge, 14,16, 44,6, 30,15, 24,20, 26,14);
+          p(plasma, 22,25, 38,13, 30,22);
+          p(mid, 0,38, 24,30, 0,47);
+          p(glint, 0,45, 17,35, 0,48);
+          // Upper sabres, lower tusks and the smaller serrated incisors.
+          p(rust, 9,18, 20,15, 17,30, 10,37, 13,26);
+          p(bone, 10,19, 18,17, 16,27, 11,35, 13,26);
+          p(ivory, 17,35, 23,21, 24,31);
+          p(bone, 19,32, 23,21, 22,29);
+          for (let i = 0; i < 2; i++) {
+            const a = facets(box, s, s * i * 5, -i);
+            a(ivory, 0,20, 5,19, 3,25);
+            a(bone, 0,37, 2,31, 5,36);
+          }
+          p(mid, 0,1, 9,11, 0,18);
+          p(edge, 0,2, 5,12, 0,10);
+          p(black, 0,-43, 14,-20, 0,1);
+          p(plasma, 0,-39, 11,-20, 0,-4);
+          p(iron, 0,-35, 10,-20, 0,-6);
+        }
+        oval(0, 29, 8, 2, ember);
+        box(-4, 28, 9, 1, hot);
+        oval(0, -20, 7, 9, hot);
+        oval(0, -20, 2, 8, black);
+        box(-4, -25, 3, 3, bone);
+        for (const s of [-1, 1]) {
+          for (const [x,y,r] of [[16,6,10],[23,-10,6],[27,10,4]]) {
+            const p = facets(box, s, s*x, y);
+            p(ember, -r,0, r,round(-r*.7), r-2,2, 0,5);
+            p(hot, 1-r,0, r-1,round(-r*.5), r-3,1, 0,4);
+            box(x*s-1, y-2, 3, 6, black);
+            box(x*s-3, y-1, 2, 2, bone);
+          }
+        }
+      };
+      const skull = () => {
+        const sheet = strip(-68, -70, 137, 122, 4, head);
+        const ctx = sheet.frames[0].getContext("2d");
+        ctx.resetTransform();
+        ctx.globalCompositeOperation = "source-atop";
+        ["#ffeaea45", "#fff3db83", "#fffaddc0"].forEach((color, i) => {
+          ctx.fillStyle = color;
+          ctx.fillRect((i+1)*sheet.w, 0, sheet.w, sheet.h);
+        });
+        return sheet;
+      };
+      const arm = () => strip(-22, -22, 45, 45, 1, (box, oval) => {
+        oval(0, 0, 21, 21, black);
+        oval(0, 0, 18, 18, iron);
+        const p = facets(box);
+        p(mid, -18,-5, -8,-17, 15,-10, -4,1, -14,10);
+        p(edge, -17,-7, -8,-17, 7,-13, -8,-13);
+        p(plasma, -13,8, 4,-6, 14,-6, 2,-3);
+      });
+      const claw = () => strip(-30, -27, 62, 63, 3, (box, oval, grip) => {
+        oval(0, -2, 26, 22, black);
+        oval(0, -4, 22, 18, mid);
+        const p = facets(box);
+        p(edge, -22,-8, -6,-23, 19,-17, -3,-18);
+        p(plasma, -18,-7, -2,-16, 12,-13, -2,-12);
+        for (let i = 3; i >= 0; i--) {
+          const a = facets(box, 1, (i-1)*12-6, Math.abs(i*2-3)*-3);
+          const tip = 36 - grip * 6;
+          a(black, -9,4, -3,-4, 9,2, 11,18, 5,tip, -3,tip+2, 0,20, -9,15);
+          a(iron, -7,5, -3,-1, 6,3, 9,15, -5,15);
+          a(edge, -7,6, -3,-1, 6,3, -2,3);
+          a(rust, -5,13, 7,11, 8,20, -1,tip, 0,21);
+          a(ivory, -5,13, 5,12, 5,20, -1,tip, 0,21);
+          a(bone, -5,13, 1,13, 2,22, -1,tip, 0,21);
+        }
+      });
+      const star = () => strip(-16, -16, 33, 33, 4, (box, oval, i) => {
+        const r = 7 + 3*i;
+        oval(0, 0, r, r, plasma+"44");
+        oval(0, 0, r-4, r-4, ember+"88");
+        box(-r, 0, r*2+1, 1, hot);
+        box(0, -r, 1, r*2+1, hot);
+        oval(0, 0, i+1, i+1, bone);
+      });
+      const debris = () => strip(-6, -6, 13, 13, 3, (box, oval, i) => {
+        const p = facets(box);
+        p(iron, -5,0, 3,-6, 5,2, -2,6);
+        p([plasma, hot, edge][i], -5,0, 3,-6, -2,1, -2,6);
+      });
+      const miasma = () => strip(-33, -30, 67, 45, 8, (box, oval, frame) => {
+        const vapor = rage ? "#ff427e" : "#41e7b8";
+        const angle = frame * PI / 4;
+        for (let j = 0; j < 9; j++) {
+          const h = round(4 * sin(angle + j * 1.1));
+          const u = -23 + j * 6;
+          oval(u, h, 9, 8, "#170e35a3");
+          oval(u, h - 3, 8, 6, vapor + "35");
+          oval(u, h - 6, 6, 3, vapor + "30");
+        }
+        for (let j = 0; j < 3; j++) {
+          for (let k = 0; k < 22; k++) {
+            const u = j * 18 - 18 + 5 * sin(k * .29 + angle + j);
+            box(u, -k - 3, 5 - Math.floor(k / 5), 1, vapor + "72");
+          }
+          const t = (frame + 3 * j) % 8;
+          box(j * 15 - 17 + 3 * sin(angle), -9 - 3 * t, 2, 2, vapor);
+        }
+      });
+      return { gate, cuirass, skull, arm, claw, star, debris, miasma };
+    }
+    const forms = [forge(false), forge(true)];
+    window.drawTownDread = (draw, age, hit, paused) => {
+      if (age <= 0 || age >= 60) return;
+      const rage = Number(age >= 33), assets = forms[rage];
+      const phase = age < 3 || age >= 57 || paused ? 0 : (age - 3) % 6;
+      const charge = ease((phase-2)/1.7) * (1-ease((phase-3.7)/0.3));
+      const strike = ease((phase-3.7)/0.3) * (1-ease((phase-4)/1.15));
+      const time = paused ? 0 : age, tick = Math.floor(time*9);
+      const breath = sin(time * (rage ? 4 : 2.5));
+      const exit = ease((age-57)/2.6);
+      const size = paused ? 1 : ease((age-.55)/2.45) * (1-exit);
+      const x = round(599 - size*(74 + strike*8 - charge*6));
+      const y = round(179 - size*(34 - breath*2 + charge*4 - strike*5));
+      function stamp(name, cx, cy, dx, dy, frame = 0, scale = size, dir = 1) {
+        if (scale < 0.01) return;
+        draw("dread/"+rage+"/"+name, assets[name], round(cx-dx*scale*dir),
+          round(cy-dy*scale), frame, dir, scale);
+      }
+      const open = paused ? 1 : ease(age/1.8)*(1-ease((age-58)/2));
+      stamp("gate", 599-29*open, 179-25*open, 80, 86, tick, .46+.54*open);
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          const t = (time * (rage ? .44 : .3) + i / 3) % 1;
+          stamp("miasma", x + s * (79 + 8 * sin(t * PI * 2)) * size,
+            y + (73 - t * 112) * size, 33, 30, tick + i * 3,
+            size * sin(t * PI) * .98, s);
+        }
+      }
+      stamp("cuirass", x+23*size, y+(32-breath)*size, 81, 60);
+
+
+      for (const s of [-1, 1]) {
+        const swing = s < 0 || rage ? 1 : .28;
+        const cx = x + size*((s < 0 ? -50 : 68) + swing*(-6*charge-15*strike));
+        const cy = y + size*(47 - breath*2 - swing*(56*charge-5*strike));
+        const shoulder = x + (s < 0 ? -27 : 64)*size;
+        stamp("arm", (cx+shoulder)/2, (cy+y+23*size)/2, 22, 22, 0, size, -s);
+        stamp("claw", cx, cy, 30, 27, round(2*charge), size, -s);
+        if (charge) stamp("star", cx, cy-8, 16, 16, tick, charge);
+      }
+      stamp("skull", x, y, 68, 70, paused ? 0 : Math.ceil(clamp(hit)*3));
+      for (let i = 0; i < 4; i++)
+        stamp("miasma", x + (i * 39 - 48 + 6 * sin(time + i)) * size,
+          y + (76 + 4 * sin(time * 2 + i)) * size, 33, 30, tick + i * 2, size * .88);
+      if (charge || (rage && !paused))
+        stamp("star", x, y-20*size, 16, 16, round(3*charge), .55+.45*charge);
+      if (exit && !paused) {
+        for (let i = 0; i < 36; i++) {
+          const t = clamp((age-57-i%9*.16)/1.55);
+          if (t <= 0 || t >= 1) continue;
+          const u = 525 + 69*sin(i*7) + 32*sin(i*4)*t;
+          const v = 150 + 55*Math.cos(i*3) - 38*t;
+          stamp("debris", u+(599-u)*t*t, v+(179-v)*t*t, 6, 6, i,
+            sin(t*PI)*(.5+i%4*.24));
+        }
+      }
+    };
+  })();
 })();
 
 ;
@@ -9888,6 +10242,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   const art = window.TownActors;
   const HALO_STREAK = 8;
   const WINGS_STREAK = 11;
+  const HERO_HP = 100;
+  const HEAL_PER_SECOND = 5;
+  const MONSTER_DAMAGE = 20;
+  const WOUNDED_HP = 20;
+  const CRIT_CHANCE = 0.15;
+  const HIT_DELAY = 0.53;
 
   const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   let paused = !!motion?.matches,
@@ -9962,6 +10322,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     return restore;
   }
   let restoreViewport;
+  let previousFrontPan = null;
+  function frameDread(active) {
+    if (active === (previousFrontPan != null)) return;
+    // Frame the gate once, leaving the camera free for taps and manual panning.
+    if (active) {
+      previousFrontPan = panPosition.front;
+      panPosition.front = 1;
+    } else {
+      panPosition.front = previousFrontPan;
+      previousFrontPan = null;
+    }
+    if (scene === "front") restoreViewport?.();
+  }
   function revealActor(bodies) {
     if (!locate) return;
     const a = bodies.find(actor => actor.key === locate);
@@ -10180,7 +10553,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     let bed = 0;
     while (occupiedBeds.has(bed)) bed++;
     a.bed = bed;
-    a.hp = 1;
+    a.hp = WOUNDED_HP;
     a.hurtUntil = time + 0.42;
     a.resting = 0;
     a.roaming = false;
@@ -10192,8 +10565,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       if (time < a.hurtUntil) return;
       if (!a.path.length) {
         a.resting += dt;
-        a.hp = Math.min(5, 1 + Math.floor(a.resting));
-        if (a.resting >= 4.5) {
+        a.hp = Math.min(HERO_HP, WOUNDED_HP + Math.floor(a.resting) * HEAL_PER_SECOND);
+        if (a.hp === HERO_HP) {
           a.bed = null;
           route(a, a.battle ? position(a.slot) : townStop(a, a.home));
         }
@@ -10235,10 +10608,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       a.y += (dy * step) / len;
     }
   }
+  function dreadAge(now) {
+    const age = (now % 3600000) / 1000;
+    return scene === "front" && age < 60 ? age : null;
+  }
   function selectMusic() {
-    const hour = (Math.floor(Date.now() / 3600000) + 8) % 24;
+    const now = Date.now();
+    const hour = (Math.floor(now / 3600000) + 8) % 24;
     const daylightTrack = hour < 6 || hour >= 20 ? 2 : hour < 16 ? 0 : 1;
-    window.sceneSound?.select?.(scene === "inferno" ? 3 : daylightTrack);
+    window.sceneSound?.select?.(scene === "inferno" ? 3 : dreadAge(now) != null ? 4 : daylightTrack);
   }
   function onDuty(snapshot, row) {
     const sizing = row.paper ? snapshot.training?.[row.key] : snapshot.sizing?.[row.index];
@@ -10313,7 +10691,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         const seed = art.hash(row.key);
         a = {
           seed,
-          hp: 5,
+          hp: HERO_HP,
           paper: row.paper,
           lane: ((seed % 3) - 1) * 4,
           dir: 1,
@@ -10514,7 +10892,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       ctx = world.getContext("2d");
       ctx.imageSmoothingEnabled = false;
     }
-    function draw(key, build, x, y, index = 0, dir = 1, scale = 1) {
+    function draw(key, build, x, y, index = 0, dir = 1, scale = 1, opacity = 1) {
       let asset = cache.get(key);
       if (!asset) {
         asset = build();
@@ -10544,6 +10922,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       const top = y - camera.top;
       if (ctx) {
         const r = camera.scale;
+        ctx.globalAlpha = opacity;
         ctx.setTransform(r * dir * scale, 0, 0, r * scale, r * x, r * top);
         ctx.drawImage(
           frames[frame % frames.length],
@@ -10570,6 +10949,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         node.textures = asset.textures;
 
       node.visible = true;
+      node.alpha = opacity;
       node.position.set(x, top);
       node.scale.set(dir * scale, scale);
       node.gotoAndStop(frame);
@@ -10699,6 +11079,18 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       round(y),
     );
   }
+  function regenerate(a, dt) {
+    if (!a.battle || a.bed != null || a.growth < HALO_STREAK || a.hp >= HERO_HP) {
+      a.regen = 0;
+      return;
+    }
+    a.regen = (a.regen ?? 0) + dt;
+    if (a.regen >= 1) {
+      a.hp = Math.min(HERO_HP, a.hp + HEAL_PER_SECOND);
+      a.regen = a.hp === HERO_HP ? 0 : a.regen - 1;
+      a.healedAt = time;
+    }
+  }
   function fight(a, e, rank) {
     const role = art.job(a.look);
     if (!a.strike && e.hp && time >= e.born + 0.36) {
@@ -10712,11 +11104,27 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const strike = a.strike;
     if (!strike) return;
     const t = time - strike.start;
-    if (t >= 0.53 && !strike.hit && e.hp) {
+    // Roll once when the swing starts, after the lane's stagger delay.
+    if (t >= 0 && e.hp && !paused && strike.critical == null)
+      strike.critical = a.growth >= WINGS_STREAK && Math.random() < CRIT_CHANCE;
+    if (a.growth < WINGS_STREAK && strike.critical) strike.critical = false;
+    if (t >= HIT_DELAY && !strike.hit && e.hp) {
       strike.hit = true;
-      damage(e, 1, strike.counter);
+      damage(e, strike.critical ? 2 : 1, strike.critical || strike.counter);
+      if (strike.critical) e.criticalAt = time;
     }
     if (t >= 0.86) a.strike = null;
+  }
+  function wingLift(a) {
+    if (paused || !a.strike?.critical || a.strike.hit) return 0;
+    const t = clamp((time - a.strike.start) / HIT_DELAY, 0, 1);
+    return 34 * Math.sin(Math.PI * t) ** 2;
+  }
+  function criticalCaption(e, taken) {
+    const age = time - e.criticalAt;
+    if (!paused && age < 0.65)
+      label(tr("暴击") + " ×2", "#ffdf65", round(e.x),
+        round(e.y - (e.kind === "archfiend" ? 56 : 12) - age * 24), taken);
   }
   function damage(e, points, heavy) {
     if (!e?.hp) return;
@@ -10782,7 +11190,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         window.sceneSound?.settlement?.(msg.amount, art.job(a.look), msg.effect);
     }
   }
-  function invasion(crowd) {
+  function invasion(crowd, dread) {
     // A staggered charge rolls down the ranks, with room to rally between waves.
     const surge = time % 3.45;
     const groups = lanes.map(() => []);
@@ -10827,7 +11235,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         e.x =
           599 +
           p *
-            (lane.x -
+            ((dread && imp ? 607 : lane.x) -
               599 +
               8 * windup -
               lane.reach * dash +
@@ -10857,7 +11265,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             target.hit = time;
             // Stagger simulated retreats so a wave cannot empty the whole line.
             // A real loss still sends its own strategy home immediately.
-            if (target.hp > 2) target.hp--;
+            if (target.hp - MONSTER_DAMAGE > WOUNDED_HP) target.hp -= MONSTER_DAMAGE;
             else if (ready > Math.max(1, Math.floor(deployed * 2 / 3))) {
               withdraw(target);
               ready--;
@@ -10884,8 +11292,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const { target, start, duration, storm } = e.shot;
     const t = (time - start) / duration;
     const end = target.screenX ?? target.x,
-      floor = target.screenY ?? target.y;
+      floor = (target.screenY ?? target.y) - wingLift(target);
     const tick = Math.floor(t * 8);
+    if (scene === "front" && !paused && e.kind !== "elite") {
+      if (t < 0.35) sprite(0, "spark", x - 11, y - 7, 1, Math.floor(t * 22));
+      if (t >= 0.35) sprite(0, "omen", end, floor + 7, 1, tick, 0, 1, 0.7);
+    }
     if (e.kind === "elite" || e.kind === "archfiend") {
       // A contracting ring marks the living target before the leap lands.
       sprite(+storm, "omen", end, floor + 8, 1, tick);
@@ -10931,6 +11343,100 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       }
     }
   }
+  let countdownTimer;
+  // Reconstruct the entire hour encounter from wall time. The pose overrides
+  // live for one paint only and never enter the lane, health or settlement state.
+  function dreadBattle(age, bodies, taken) {
+    // In reduced motion only the clock needs a refresh, never a RAF loop.
+    if (paused && !countdownTimer) {
+      countdownTimer = setTimeout(() => {
+        countdownTimer = undefined;
+        if (paused && scene === "front") request();
+      }, 1000 - Date.now() % 1000);
+      countdownTimer.unref?.();
+    }
+    const active = age >= 3 && age < 57;
+    const wave = Math.floor((age - 3) / 6);
+    const phase = age - 3 - wave * 6;
+    const rage = age >= 33;
+    const fighters = bodies.filter(a =>
+      a.battle && a.bed == null && !a.path.length && !a.messages.length);
+    const poses = new Map();
+    let hit = 0;
+    if (active && !paused) {
+      // Rotate through the party. A countershot lands as the boss strikes.
+      const volley = phase >= 4.55 ? 2 : phase >= 3 ? 1 : 0;
+      const count = Math.min(fighters.length, rage ? 4 : 3);
+      for (let i = 0; i < count; i++) {
+        const t = volley === 1
+          ? HIT_DELAY + (phase - 4) + i * 0.09
+          : phase - (volley ? 4.55 : 0.45) - i * 0.18;
+        if (t < 0 || t >= 0.88) continue;
+        const a = fighters[((wave * 3 + volley) * count + i) % fighters.length];
+        poses.set(a, { attack: t });
+        if (t >= HIT_DELAY) hit = Math.max(hit, 1 - (t - HIT_DELAY) / 0.35);
+      }
+    }
+    window.drawTownDread?.(view.draw, age, hit, paused);
+    const warning = active && phase >= 2 && phase < 4;
+    const status = age < 3 ? "降临" : age >= 57 ? "退场" :
+      warning ? "蓄力" : phase < 4 ? "进攻" : "冲击";
+    const title = [tr("噬星魔君"), rage && active ? tr("狂暴") : "",
+      tr(status), Math.ceil(60 - age) + "s"].filter(Boolean).join(" · ");
+    const center = clamp(525, frameBounds.left, frameBounds.right);
+    label(title, warning || rage ? "#ff967d" : "#ffe29a", center,
+      camera.top + 55 + Math.ceil(15 * frameBounds.labelScale), taken, true);
+    if (hit) sprite(1, "impact", 525, 162, 1, Math.floor((1 - hit) * 8));
+
+    // Staggered ranks fan out from the gate. Shrink at the front
+    // line so even an undefended bridge never accumulates extra actors.
+    const run = paused ? 1.5 : age - (rage ? 33 : 1);
+    const period = rage ? 1.8 : 2;
+    const ranks = paused ? 1 : rage ? 4 : 3;
+    for (let row = 0; row < ranks; row++) {
+      for (let i = 0; i < 8; i++) {
+        const delay = row * 0.34 + (i % 3) * 0.09;
+        const t = run - delay;
+        if (t < 0 && !rage) continue;
+        const p = ((t + period) % period) / 1.72;
+        if (p <= 0 || p >= 1 || (!paused && age - p * 1.72 >= 57)) continue;
+        const kind = ["hound", "revenant", "imp"][(i + row) % 3];
+        const x = 565 - (134 + (i * 17 % 49)) * p;
+        const y = 200 + (i * 10 - 27) * p - (kind === "imp" ? 25 : 0);
+        const scale = (0.4 + 0.34 * p) * Math.min(1, (1 - p) * 6, p * 9);
+        sprite(0, kind, x, y, 1, Math.floor(run * 16) + i, 0, 1, scale);
+      }
+    }
+    if (!active || paused) return poses;
+    const count = Math.min(rage ? 3 : 2, Math.max(1, fighters.length));
+    for (let i = 0; i < count; i++) {
+      const a = fighters.length ? fighters[(wave + i) % fighters.length] : null;
+      const x = a?.screenX ?? a?.px ?? 397;
+      const y = a?.screenY ?? a?.py ?? 231;
+      if (warning) {
+        sprite(+rage, "omen", x, y + 9, 1, Math.floor((phase - 2) * 4));
+        const travel = clamp((phase - 3.3) / 0.7, 0, 1);
+        const size = 0.6 + (phase - 2) * 0.6;
+        sprite(+rage, "wisp", 525 + (x - 525) * travel,
+          155 + (y - 155) * travel - 24 * Math.sin(Math.PI * travel),
+          -1, Math.floor(phase * 12), 0, 1, size);
+      }
+      const impact = phase - 4;
+      if (impact >= 0 && impact < 0.5) {
+        const tick = Math.floor(impact * 16);
+        sprite(0, "shock", x, y + 6, 1, tick);
+        if (rage && tick < 4) sprite(0, "thunder", x, y, 1, 7);
+        if (a) poses.set(a, { recoil: impact * 2 });
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      const t = phase - 4 - i * 0.085;
+      if (t >= 0 && t < 0.4)
+        sprite(0, "rift", 455 - i * 27, 246, 1, Math.floor(t * 20));
+    }
+    return poses;
+  }
+
   function drawInvasion(taken) {
     for (const { enemy: e } of lanes) {
       const age = time - e.born;
@@ -10974,6 +11480,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         taken.push([x - 18, y - offset, 36, offset]);
       }
       if (e.shot) hostileAttack(e, x, y);
+      criticalCaption(e, taken);
       if (dead) {
         if (death < 0.57) sprite(0, "vanish", x, y, 1, Math.floor(death * 14));
         const t = clamp((death - 0.12) / 0.58, 0, 1);
@@ -10998,7 +11505,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   let encounter = null;
   const phaseText = document.getElementById("inferno-phase");
   function expedition(a) {
-    const body = a.raider ??= { owner: a, hp: 5, battle: true, messages: [], path: [] };
+    const body = a.raider ??= { owner: a, hp: HERO_HP, battle: true, messages: [], path: [] };
     const { key, name, seed, look, gear, stage, color, streak, aura, status, focus, priority, rank } = a;
     return Object.assign(body, {
       key, name, seed, look, gear, stage, color, streak, aura, status, focus, priority, rank,
@@ -11013,7 +11520,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     for (const a of party) {
       a.strike = null;
-      a.hp = 5;
+      a.hp = HERO_HP;
+      a.regen = 0;
     }
     return {
       waiting: !party.length,
@@ -11070,6 +11578,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     for (const e of [lord, ...guards]) {
       const boss = e === lord;
+      criticalCaption(e, taken);
       if (!e.hp) {
         bounty(e, boss);
         continue;
@@ -11089,7 +11598,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         const a = e.shot.target;
         a.hit = time;
         if (boss) a.special = time;
-        a.hp = Math.max(1, a.hp - 1);
+        a.hp = Math.max(WOUNDED_HP, a.hp - MONSTER_DAMAGE);
         e.shot = null;
       }
       const leap = e.shot ? Math.sin(Math.PI * (time - e.shot.start) / e.shot.duration) : 0;
@@ -11276,9 +11785,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       line[i].px = round(clamp(line[i].px, min, max));
     }
   }
-  function poseHero(a, dt) {
+  function poseHero(a, dt, dread) {
     const scale = a.scale;
     const halo = a.growth >= HALO_STREAK;
+    const lift = wingLift(a);
     const message = a.messages[0];
     const elapsed = message ? time - message.start : 0;
     const effect = elapsed >= 0 && !paused ? message?.effect : null;
@@ -11374,12 +11884,33 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
             tick,
           );
       }
+    } else if (dread?.attack != null) {
+      const t = dread.attack;
+      action = "attack";
+      dir = 1;
+      tick = Math.floor(t * 9);
+      const role = art.job(a.look);
+      const melee = role === 0 || role === 3;
+      const p = clamp((t - 0.14) / (HIT_DELAY - 0.14), 0, 1);
+      if (p > 0 && p < 1) {
+        sprite(a.look, melee ? "slash" : role === 2 ? "arrow" : "bolt",
+          x + 12 + (525 - x - 12) * p,
+          y - lift - 16 + (145 - y + lift + 16) * p +
+            (melee ? 17 : 9) - Math.sin(Math.PI * p) * 18,
+          1, Math.floor(p * 8));
+      }
+    } else if (dread) {
+      action = "hurt";
+      tick = Math.floor(dread.recoil * 8);
+      x -= 9 * Math.sin(Math.PI * dread.recoil);
+      y -= 5 * Math.sin(Math.PI * dread.recoil);
+      sprite(0, "impact", x + 10, y, -1, tick);
     } else if (a.strike) {
       const { e, start, melee } = a.strike;
       const phase = clamp((time - start) / 0.86, 0, 1);
       tick = Math.floor(phase * 8);
       if (a.strike.counter && phase > 0.19 && phase < 0.62)
-        sprite(1, "rush", x - 8, y, -1, tick);
+        sprite(1, "rush", x - 8, y - lift, -1, tick);
       if (melee) {
         const [dx, dy] = lunge(a);
         x += dx;
@@ -11387,10 +11918,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         if (phase > 0.28 && phase < 0.76) {
           const p = clamp((phase - 0.28) / 0.34, 0, 1);
           sprite(a.look, "slash", x + 18 + (e.x - x - 18) * p,
-            y + (e.y - y) * p, 1, Math.floor((phase - 0.28) * 16));
+            y - lift + (e.y - y + lift) * p, 1, Math.floor((phase - 0.28) * 16));
         }
       } else {
-        const t = clamp((time - start - 0.1) / 0.43, 0, 1);
+        const t = clamp((time - start - 0.1) / (HIT_DELAY - 0.1), 0, 1);
         x -= 4 * Math.sin(Math.PI * t);
         const arrow = art.job(a.look) === 2;
         if (t > 0 && t < 1)
@@ -11400,20 +11931,24 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
               a.look,
               arrow ? "arrow" : "bolt",
               x + 12 + (e.x - x - 12) * p,
-              y - 6 + (e.y - y) * p - Math.sin(Math.PI * p) * (arrow ? 5 : 16),
+              y - lift - 6 + (e.y - y + lift) * p - Math.sin(Math.PI * p) * (arrow ? 5 : 16),
               1,
               4 - j,
             );
           }
       }
     }
-    if (!effect && !walking && a.bed == null && time - a.hit < 0.38) {
+    if (!dread && !effect && !walking && a.bed == null && time - a.hit < 0.38) {
       const p = (time - a.hit) / 0.38;
       const heavy = a.special === a.hit;
+      if (scene === "front" && !paused && p < 0.45) {
+        action = "hurt";
+        tick = Math.floor(p * 16);
+      }
       x -= (heavy ? 7 : 4) * Math.sin(Math.PI * p);
       y -= (heavy ? 3 : 1) * Math.sin(Math.PI * p);
       if (p < 0.7)
-        sprite(heavy ? 1 : 0, "impact", x + 11, y, -1, Math.floor(p * 11));
+        sprite(heavy ? 1 : 0, "impact", x + 11, y - lift, -1, Math.floor(p * 11));
     }
     // Limit the combined offset of pathing, queue changes and interruptible poses.
     // Keep subpixels between frames so a slow walk never sticks or oscillates.
@@ -11429,12 +11964,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     a.screenX = x;
     a.screenY = y;
     x = a.px = round(x);
-    y = a.py = round(y);
+    // Keep movement smoothing and the shadow on the ground during the dive.
+    y = a.py = round(y - lift);
     a.headY = round(y - (halo ? 43 : 35) * scale);
-    view.draw("shadow", () => still(shade), round(x - 11 * scale), round(y - 4 * scale), 0, 1, scale);
+    view.draw("shadow", () => still(shade), round(x - 11 * scale), round(a.screenY - 4 * scale), 0, 1, scale);
     if (a.aura) sprite(a.aura, "aura", x, y, 1, Math.floor(time * 12), 0, 1, scale);
     if (halo)
-      sprite(a.growth >= WINGS_STREAK ? 1 : 0, "blessing", x, y, 1, Math.floor(time * 6), 0, 1, scale);
+      sprite(a.growth >= WINGS_STREAK ? 1 : 0, "blessing", x, y, 1,
+        Math.floor(time * (lift ? 18 : 6)), 0, 1, scale);
     a.pose = action;
     a.facing = dir;
     a.tick = tick;
@@ -11593,7 +12130,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     if (!a.status && !a.streak) return;
     const kind = a.status ?? "flame",
       [color, pattern] = badges[kind];
-    const count = a.status ? "" : a.streak > WINGS_STREAK ? WINGS_STREAK + "+" : String(a.streak);
+    const count = a.status ? "" : String(a.streak);
     const w = 9 + count.length * 5,
       h = 10;
     for (const dx of [0, -9, 9]) {
@@ -11894,12 +12431,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   function paint(dt) {
     refreshMap();
     const vault = scene === "inferno";
+    const age = dreadAge(Date.now());
+    frameDread(age != null);
     view.draw(map.skyLayer, () => still(map.skyLayer), 0, 0);
     if (!vault) {
       if (!paused) weather?.(view.draw, landscape, scene, map.air, true);
       flight?.(view.draw, landscape);
       window.drawTownGiant?.(view.draw, epoch + landscape, map);
     }
+    if (age != null) window.drawTownEclipse(view.draw, age, map.air.sun, paused);
     view.draw(map.background, () => still(map.background), 0, 0);
     layer(map.details);
     if (!vault && !paused) weather?.(view.draw, landscape, scene, map.air, false);
@@ -11925,10 +12465,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       a.rank = ((a.seed % 997) + Math.floor(time / 4) * 283) % 997;
       if (vault && a.inferno) crowd.push(expedition(a));
     }
+    if (dt && scene !== "castle")
+      for (const a of crowd) regenerate(a, dt);
     if (scene === "front") {
-      invasion(live.values());
-      const age = time - general.start;
-      window.drawTownGeneral(view.draw, time, age < 2.2 ? general.pose : "idle", age);
+      invasion(live.values(), age != null);
+      const gestureAge = time - general.start;
+      window.drawTownGeneral(view.draw, time, gestureAge < 2.2 ? general.pose : "idle", gestureAge);
     }
     // Station users and recovering fighters reserve their spot before queues.
     const flexible = (a) =>
@@ -11988,14 +12530,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     const taken = [];
     // Treat one of the occupied beds in turn. No extra combatant or order is created.
     const patients = scene === "front"
-      ? bodies.filter(a => a.bed != null && a.resting > 0 && a.hp < 5)
+      ? bodies.filter(a => a.bed != null && a.resting > 0 && a.hp < HERO_HP)
       : [];
     const patient = patients.length ? patients[Math.floor(time) % patients.length] : null;
-    const playing = scene === "front" ? !patient && time % 16 < 8 : !!music?.playing;
+    const playing = scene === "front" ? age == null && !patient && time % 16 < 8 : !!music?.playing;
     const beat = window.sceneSound?.minstrel?.(playing && !paused);
     if (music) music.beat = Math.max(0, beat ?? concert * 1.5);
     reactions(bodies, music);
     if (!vault) crossing();
+    let dread;
     if (scene === "front") {
       const rhythm = Math.max(0, beat ?? time * 1.5);
       window.drawTownAide(view.draw, time, playing ? rhythm : time * 0.4, patient);
@@ -12006,6 +12549,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         }
       taken.push([136, 124, 89, 61]);
       startledFlock();
+      if (age != null) dread = dreadBattle(age, bodies, taken);
       drawInvasion(taken);
     } else if (vault) {
       inferno(bodies, taken, dt);
@@ -12017,7 +12561,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     targetsOnScreen = [...bodies].sort((a, b) =>
       Number(a.focus) - Number(b.focus) || a.py - b.py || a.seed - b.seed);
     // Render all halos and wings behind the party, clear of adjacent faces.
-    for (const a of targetsOnScreen) poseHero(a, dt);
+    for (const a of targetsOnScreen) poseHero(a, dt, dread?.get(a));
     for (const a of targetsOnScreen) drawHero(a);
     if (music) drawNotes(music);
     for (const a of bodies) {
@@ -12031,7 +12575,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     }
     layer(map.foreground ?? []);
     for (const a of bodies) {
-      if (a.bed != null || a.battle) health(a.px, a.headY, a.hp, 5, false);
+      if (a.bed != null || a.battle) health(a.px, a.headY, a.hp, HERO_HP, false);
+      const healed = time - a.healedAt;
+      if (!paused && healed < 0.65 && a.battle && a.bed == null && a.growth >= HALO_STREAK)
+        sprite(0, "heal", a.px - 19, a.headY + 11, 1, Math.floor(healed * 12));
     }
     for (const a of bodies) {
       const effect = a.messages?.[0]?.effect;
